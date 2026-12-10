@@ -1,0 +1,256 @@
+/* Vono Academy: hours and absence math.
+   Pure functions, no network. Used by every page and by the tests. */
+(function (root) {
+  'use strict';
+
+  // ---------- Dates and time zones ----------
+
+  function partsIn(date, tz) {
+    var f = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    var o = {};
+    f.formatToParts(date).forEach(function (p) { o[p.type] = p.value; });
+    return { y: +o.year, m: +o.month, d: +o.day, hh: +o.hour, mm: +o.minute, ss: +o.second };
+  }
+
+  function tzOffsetMs(date, tz) {
+    var p = partsIn(date, tz);
+    var asUtc = Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm, p.ss);
+    return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  // "YYYY-MM-DD" of an instant, in the school's time zone
+  function localDate(date, tz) {
+    var p = partsIn(date, tz);
+    return p.y + '-' + pad(p.m) + '-' + pad(p.d);
+  }
+
+  // Minutes after midnight of an instant, in the school's time zone
+  function localMinutes(date, tz) {
+    var p = partsIn(date, tz);
+    return p.hh * 60 + p.mm;
+  }
+
+  // The instant for a wall-clock date and time in the school's time zone
+  function zoned(dateStr, timeStr, tz) {
+    var a = dateStr.split('-').map(Number);
+    var b = String(timeStr).split(':').map(Number);
+    var guess = Date.UTC(a[0], a[1] - 1, a[2], b[0] || 0, b[1] || 0, b[2] || 0);
+    var off = tzOffsetMs(new Date(guess), tz);
+    var t = guess - off;
+    var off2 = tzOffsetMs(new Date(t), tz);
+    if (off2 !== off) t = guess - off2;
+    return new Date(t);
+  }
+
+  function addDays(dateStr, n) {
+    var a = dateStr.split('-').map(Number);
+    var d = new Date(Date.UTC(a[0], a[1] - 1, a[2] + n));
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+
+  function dow(dateStr) {
+    var a = dateStr.split('-').map(Number);
+    return new Date(Date.UTC(a[0], a[1] - 1, a[2])).getUTCDay();
+  }
+
+  function timeToMin(t) {
+    var b = String(t).split(':').map(Number);
+    return b[0] * 60 + (b[1] || 0);
+  }
+
+  // ---------- Schedule ----------
+
+  function isClassDay(dateStr, cls, school) {
+    if (!cls) return false;
+    if ((school.closed_dates || []).indexOf(dateStr) !== -1) return false;
+    return (cls.days || []).indexOf(dow(dateStr)) !== -1;
+  }
+
+  // Minutes a student is expected to work on a class day (lunch excluded)
+  function requiredMinutes(cls) {
+    return Math.max(0, timeToMin(cls.end_time) - timeToMin(cls.start_time) - (cls.lunch_minutes || 0));
+  }
+
+  // ---------- One day of punches ----------
+
+  function msToMin(ms) { return ms / 60000; }
+
+  function punchEnd(p, now) { return p.out_at ? new Date(p.out_at) : now; }
+
+  // Minutes worked in a day (all punches), lunch taken out when deducted automatically
+  function dayWorked(dayPunches, cls, now) {
+    var raw = 0;
+    dayPunches.forEach(function (p) {
+      raw += Math.max(0, msToMin(punchEnd(p, now) - new Date(p.in_at)));
+    });
+    if (cls && cls.lunch_mode === 'auto') {
+      var windowMin = timeToMin(cls.end_time) - timeToMin(cls.start_time);
+      if (raw > windowMin / 2) raw -= (cls.lunch_minutes || 0);
+    }
+    return Math.max(0, raw);
+  }
+
+  // Absence minutes for one scheduled day
+  function dayAbsence(dateStr, dayPunches, cls, school, now) {
+    var tz = school.timezone;
+    var ws = zoned(dateStr, cls.start_time, tz).getTime();
+    var we = zoned(dateStr, cls.end_time, tz).getTime();
+    var grace = (school.grace_minutes || 0) * 60000;
+    var sorted = dayPunches.slice().sort(function (a, b) { return new Date(a.in_at) - new Date(b.in_at); });
+    var spans = [];
+    var lateMin = 0;
+    sorted.forEach(function (p, i) {
+      var s = new Date(p.in_at).getTime();
+      var e = punchEnd(p, now).getTime();
+      if (i === 0 && s > ws) {
+        if (s - ws <= grace) s = ws;
+        else lateMin = Math.round(msToMin(s - ws));
+      }
+      s = Math.max(s, ws); e = Math.min(e, we);
+      if (e > s) spans.push([s, e]);
+    });
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var covered = 0, curS = null, curE = null;
+    spans.forEach(function (sp) {
+      if (curE === null || sp[0] > curE) {
+        if (curE !== null) covered += curE - curS;
+        curS = sp[0]; curE = sp[1];
+      } else if (sp[1] > curE) curE = sp[1];
+    });
+    if (curE !== null) covered += curE - curS;
+    var lunchAllowed = cls.lunch_mode === 'clock' ? (cls.lunch_minutes || 0) : 0;
+    var missing = Math.max(0, msToMin(we - ws - covered) - lunchAllowed);
+    missing = Math.round(missing);
+    var label = '';
+    if (missing > 0) {
+      if (!sorted.length) label = 'Absent';
+      else if (lateMin > 0 && missing <= lateMin + 1) label = 'Late ' + lateMin + ' min';
+      else if (lateMin > 0) label = 'Late ' + lateMin + ' min, partial day';
+      else label = 'Partial day';
+    }
+    return { date: dateStr, missing: missing, label: label, lateMin: lateMin };
+  }
+
+  function groupByDay(punches, tz) {
+    var by = {};
+    punches.forEach(function (p) {
+      var k = localDate(new Date(p.in_at), tz);
+      (by[k] = by[k] || []).push(p);
+    });
+    return by;
+  }
+
+  // ---------- A student's whole picture ----------
+
+  // punches: this student's punches covering at least the semester
+  // workedMinutes: all-time total from the database (student_totals)
+  function studentSummary(student, cls, school, punches, workedMinutes, now) {
+    now = now || new Date();
+    var tz = school.timezone;
+    var today = localDate(now, tz);
+    var byDay = groupByDay(punches, tz);
+    var result = {
+      totalHours: (Number(student.starting_hours) || 0) + (workedMinutes || 0) / 60,
+      requiredHours: Number(school.required_hours) || 0,
+      absenceMinutes: 0,
+      absenceLimitMinutes: (Number(school.absence_limit_hours) || 0) * 60,
+      absenceDays: [],
+      expectedMinutes: 0,
+      behindMinutes: 0,
+      weekMinutes: 0,
+      clockedIn: null,
+      level: null
+    };
+
+    var open = punches.filter(function (p) { return !p.out_at; })
+      .sort(function (a, b) { return new Date(b.in_at) - new Date(a.in_at); })[0];
+    if (open) result.clockedIn = open.in_at;
+
+    // This week (Sunday to today)
+    var weekStart = addDays(today, -dow(today));
+    Object.keys(byDay).forEach(function (d) {
+      if (d >= weekStart && d <= today) result.weekMinutes += dayWorked(byDay[d], cls, now);
+    });
+
+    if (!cls) return finish(result, school);
+
+    var endedToday = localMinutes(now, tz) >= timeToMin(cls.end_time);
+    var lastDay = endedToday ? today : addDays(today, -1);
+    var start = student.start_date;
+
+    // Expected work since the student started, for "behind schedule"
+    for (var d = start; d && d <= lastDay; d = addDays(d, 1)) {
+      if (isClassDay(d, cls, school)) result.expectedMinutes += requiredMinutes(cls);
+    }
+    result.behindMinutes = Math.round(result.expectedMinutes - (workedMinutes || 0));
+
+    // Absences within this semester
+    var semStart = school.semester_start && school.semester_start > start ? school.semester_start : start;
+    var semEnd = school.semester_end && school.semester_end < lastDay ? school.semester_end : lastDay;
+    for (var e = semStart; e && e <= semEnd; e = addDays(e, 1)) {
+      if (!isClassDay(e, cls, school)) continue;
+      var a = dayAbsence(e, byDay[e] || [], cls, school, now);
+      if (a.missing > 0) {
+        result.absenceMinutes += a.missing;
+        result.absenceDays.push(a);
+      }
+    }
+    result.absenceDays.reverse();
+    // Absence hours carried over from before tracking started (for example, from Discovery Pro)
+    var carried = (Number(student.starting_absence_hours) || 0) * 60;
+    if (carried && (!school.semester_start || start >= school.semester_start) && (!school.semester_end || start <= school.semester_end)) {
+      result.absenceMinutes += carried;
+      result.carriedAbsenceMinutes = carried;
+    }
+    return finish(result, school);
+  }
+
+  function finish(r, school) {
+    r.level = warningLevel(r.absenceMinutes, r.absenceLimitMinutes, school);
+    return r;
+  }
+
+  function warningLevel(used, limit, school) {
+    if (!limit) return null;
+    var f = used / limit;
+    if (f >= (Number(school.warn_alert) || 0.9)) return 'alert';
+    if (f >= (Number(school.warn_serious) || 0.75)) return 'serious';
+    if (f >= (Number(school.warn_headsup) || 0.5)) return 'headsup';
+    return null;
+  }
+
+  // ---------- Formatting ----------
+
+  function hrs(minutes, digits) {
+    var h = (minutes || 0) / 60;
+    var dgt = digits === undefined ? 1 : digits;
+    var s = h.toFixed(dgt);
+    if (dgt > 0 && /\.0+$/.test(s)) s = String(Math.round(h));
+    return Number(s).toLocaleString('en-US', { maximumFractionDigits: dgt });
+  }
+
+  function fmtTime(date, tz) {
+    return new Date(date).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+  }
+
+  function fmtDate(dateStr) {
+    var a = dateStr.split('-').map(Number);
+    return new Date(Date.UTC(a[0], a[1] - 1, a[2])).toLocaleDateString('en-US',
+      { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  var api = {
+    partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
+    addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay,
+    requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
+    groupByDay: groupByDay, studentSummary: studentSummary, warningLevel: warningLevel,
+    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.VACalc = api;
+})(this);

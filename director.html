@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vono Academy · Dashboard</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<style>
+body { min-height: 100dvh; }
+.shell { display: flex; flex-wrap: wrap; min-height: 100dvh; }
+.side { flex: 1 1 220px; max-width: 260px; background: var(--navy); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+.side .brand img { width: 18px; height: 30px; }
+.side .brand .name { font-size: 20px; }
+.side .school { font-size: 13px; color: var(--soft); margin: 6px 0 18px 2px; }
+.side a.nav { color: var(--soft); padding: 12px 14px; text-decoration: none; font-size: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+.side a.nav.on { color: #fff; background: rgba(255,255,255,0.1); font-weight: 600; }
+.side a.nav .cnt { background: #F59E0B; color: #1F1300; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; }
+.side .foot { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.side .foot .who { font-size: 13px; color: var(--soft); padding: 0 4px; }
+.side .clockbtn { background: var(--teal); color: #fff; }
+.side .outbtn { background: rgba(255,255,255,0.08); color: #fff; }
+main { flex: 999 1 560px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.head h1 { font-size: 28px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.stat { background: #fff; border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.stat .k { font-size: 13px; color: var(--muted); }
+.stat .v { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; margin-top: 6px; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.red { border-top: 4px solid var(--red); } .stat.red .v { color: var(--red); }
+.stat.amber { border-top: 4px solid var(--amber-line); } .stat.amber .v { color: var(--amber-ink); }
+section.card h2 { font-size: 20px; margin-bottom: 12px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.toolbar .field { flex: 1 1 200px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kv div .k { font-size: 12px; color: var(--muted); }
+.kv div .v { font-size: 16px; font-weight: 600; margin-top: 2px; }
+.flag { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.flag:last-child { border-bottom: 0; }
+.flag .t { font-weight: 600; }
+.flag .d { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.classcard { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.datechip { display: inline-flex; align-items: center; gap: 6px; background: #EEF0F4; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; margin: 0 6px 6px 0; }
+.datechip button { border: 0; background: none; cursor: pointer; font-size: 15px; color: var(--muted); }
+@media (max-width: 720px) { .side { max-width: none; flex-basis: 100%; } main { padding: 18px 14px; } .side .foot { flex-direction: row; flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side">
+    <div id="brand"></div>
+    <div class="school" id="schoolname"></div>
+    <a class="nav" href="#dashboard" data-v="dashboard">Dashboard</a>
+    <a class="nav" href="#students" data-v="students">Students</a>
+    <a class="nav" href="#flags" data-v="flags">Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
+    <a class="nav dir" href="#settings" data-v="settings">School settings</a>
+    <a class="nav dir" href="#staff" data-v="staff">Staff</a>
+    <div class="foot">
+      <a class="btn clockbtn" href="kiosk.html">Open time clock</a>
+      <button class="btn outbtn" id="out" type="button">Sign out</button>
+      <div class="who" id="whoami"></div>
+    </div>
+  </nav>
+  <main id="main"><div class="loading">Loading…</div></main>
+</div>
+<script>
+(async function () {
+  var sb = VA.sb, C = VACalc, esc = VA.esc;
+  document.getElementById('brand').innerHTML = VA.brandHTML();
+  var who = await VA.requireRole(['director', 'instructor']);
+  if (!who) return;
+  var isDir = who.role === 'director';
+  document.querySelectorAll('.nav.dir').forEach(function (a) { a.hidden = !isDir; });
+  document.getElementById('out').onclick = VA.signOut;
+
+  var S = {};   // everything loaded from the database
+  var main = document.getElementById('main');
+
+  // ---------- Loading ----------
+  async function load() {
+    S.school = VA.must(await sb.from('va_schools').select('*').single());
+    S.classes = VA.must(await sb.from('va_classes').select('*').order('created_at'));
+    S.classById = {}; S.classes.forEach(function (c) { S.classById[c.id] = c; });
+    S.students = await VA.fetchAll(function () { return sb.from('va_students').select('*').order('last_name').order('first_name'); });
+    S.studentById = {}; S.students.forEach(function (s) { S.studentById[s.id] = s; });
+    S.me = VA.must(await sb.from('va_staff').select('*').eq('user_id', who.user.id).single());
+    try { await sb.rpc('va_close_stale_punches'); } catch (e) {}
+
+    var tz = S.school.timezone, today = C.localDate(new Date(), tz);
+    var starts = S.students.filter(function (s) { return s.active; }).map(function (s) { return s.start_date; });
+    var from = S.school.semester_start || (starts.length ? starts.sort()[0] : today);
+    if (from > today) from = today;
+    S.from = from;
+    var rows = await VA.fetchAll(function () {
+      return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,flag_reviewed,source')
+        .gte('in_at', C.zoned(from, '00:00', tz).toISOString()).order('in_at');
+    });
+    S.punchesBy = {}; rows.forEach(function (p) { (S.punchesBy[p.student_id] = S.punchesBy[p.student_id] || []).push(p); });
+    S.totals = {}; VA.must(await sb.rpc('va_student_totals')).forEach(function (r) { S.totals[r.student_id] = Number(r.worked_minutes); });
+    S.sum = {};
+    var now = new Date();
+    S.students.forEach(function (s) {
+      S.sum[s.id] = C.studentSummary(s, S.classById[s.class_id], S.school, S.punchesBy[s.id] || [], S.totals[s.id] || 0, now);
+    });
+    S.autoFlags = VA.must(await sb.from('va_punches').select('id,student_id,in_at,out_at').eq('auto_closed', true).eq('flag_reviewed', false).order('in_at', { ascending: false }));
+    S.editFlags = VA.must(await sb.from('va_punch_edits').select('*').eq('reviewed', false).order('edited_at', { ascending: false }));
+    var n = S.autoFlags.length + S.editFlags.length;
+    var fc = document.getElementById('flagcnt'); fc.textContent = n; fc.hidden = !n;
+    document.getElementById('schoolname').textContent = S.school.name;
+    document.getElementById('whoami').textContent = (S.me.name || S.me.email) + ' · ' + (isDir ? 'Director' : 'Instructor');
+  }
+
+  // Reloads data, then shows whatever page is current by then
+  async function reload(view) {
+    if (view && location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+    try { await load(); route(); } catch (e) { console.error(e); main.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; }
+  }
+
+  // ---------- Helpers ----------
+  function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
+  function chip(level) {
+    if (!level) return '<span class="chip ok">OK</span>';
+    return '<span class="chip ' + level + '">' + { headsup: 'Heads-up', serious: 'Serious', alert: 'Director alert' }[level] + '</span>';
+  }
+  function tz() { return S.school.timezone; }
+  function fmtDT(iso) { return iso ? C.fmtDate(C.localDate(new Date(iso), tz())) + ', ' + C.fmtTime(iso, tz()) : '—'; }
+  function clockedInNow(id) { return (S.punchesBy[id] || []).some(function (p) { return !p.out_at; }); }
+  function activeStudents() { return S.students.filter(function (s) { return s.active; }); }
+  function atRisk() {
+    return activeStudents().filter(function (s) { return S.sum[s.id].level; })
+      .sort(function (a, b) { return S.sum[b.id].absenceMinutes - S.sum[a.id].absenceMinutes; });
+  }
+  function head(title, sub, right) {
+    return '<div class="head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<div class="muted" style="margin-top:4px;font-size:15px">' + sub + '</div>' : '') + '</div>' + (right || '') + '</div>';
+  }
+  function studentRows(list) {
+    return list.map(function (s) {
+      var m = S.sum[s.id], cls = S.classById[s.class_id];
+      return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(fullName(s)) + (s.active ? '' : ' <span class="chip grey">Inactive</span>') + '</th>' +
+        '<td>' + esc(s.student_code) + '</td><td>' + esc(cls ? cls.name : '—') + '</td>' +
+        '<td class="num">' + C.hrs(m.totalHours * 60, 0) + '</td>' +
+        '<td class="num">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</td>' +
+        '<td class="num">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) : '—') + '</td>' +
+        '<td>' + chip(m.level) + (clockedInNow(s.id) ? ' <span class="chip ok">In now</span>' : '') + '</td></tr>';
+    }).join('');
+  }
+  var TABLE_HEAD = '<thead><tr><th scope="col">Student</th><th scope="col">ID</th><th scope="col">Class</th><th scope="col" class="num">Total hrs</th><th scope="col" class="num">Absence hrs used</th><th scope="col" class="num">Hrs behind</th><th scope="col">Status</th></tr></thead>';
+  function bindRows() {
+    main.querySelectorAll('tr[data-sid]').forEach(function (tr) { tr.onclick = function () { location.hash = 'student/' + tr.dataset.sid; }; });
+  }
+
+  // ---------- Dashboard ----------
+  function viewDashboard() {
+    var t = tz(), today = C.localDate(new Date(), t);
+    var hour = +new Date().toLocaleString('en-US', { timeZone: t, hour: 'numeric', hourCycle: 'h23' });
+    var greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    var sub = new Date().toLocaleDateString('en-US', { timeZone: t, weekday: 'long', month: 'long', day: 'numeric' });
+    if (S.school.semester_start && S.school.semester_start <= today) {
+      var wk = Math.floor((Date.parse(today) - Date.parse(S.school.semester_start)) / 86400000 / 7) + 1;
+      sub += ' · Semester week ' + wk;
+    }
+    var act = activeStudents(), inNow = act.filter(function (s) { return clockedInNow(s.id); });
+    var lateToday = inNow.filter(function (s) {
+      var cls = S.classById[s.class_id]; if (!cls) return false;
+      var ps = (S.punchesBy[s.id] || []).filter(function (p) { return C.localDate(new Date(p.in_at), t) === today; });
+      if (!ps.length) return false;
+      var late = (new Date(ps[0].in_at) - C.zoned(today, cls.start_time, t)) / 60000;
+      return late > S.school.grace_minutes;
+    }).length;
+    var risk = atRisk(), flags = S.autoFlags.length + S.editFlags.length;
+    var setup = '';
+    if (isDir && (!S.school.semester_start || !S.school.semester_end || !act.length)) {
+      setup = '<section class="card" style="border-left:0;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">Finish setting up</h2>' +
+        '<div style="line-height:1.6">' + (!S.school.semester_start || !S.school.semester_end ? '• <a href="#settings">Set this semester’s start and end dates</a> so absences are counted.<br>' : '') +
+        (!act.length ? '• <a href="#students">Add your students</a>, then <a href="#staff">invite your instructors</a>.' : '') + '</div></section>';
+    }
+    main.innerHTML = head(greet + ', ' + ((S.me.name || '').split(' ')[0] || 'there'), esc(sub)) + setup +
+      '<div class="stats">' +
+      '<div class="stat"><div class="k">Students enrolled</div><div class="v">' + act.length + '</div><div class="s">' + S.classes.length + ' class' + (S.classes.length === 1 ? '' : 'es') + '</div></div>' +
+      '<div class="stat"><div class="k">Clocked in now</div><div class="v">' + inNow.length + '</div><div class="s">' + lateToday + ' late today</div></div>' +
+      '<div class="stat red"><div class="k">At risk</div><div class="v">' + risk.length + '</div><div class="s">Absence warnings</div></div>' +
+      '<div class="stat amber"><div class="k">Flags to review</div><div class="v">' + flags + '</div><div class="s">Auto clock-outs and edits</div></div></div>' +
+      '<section class="card"><h2>Students at risk</h2>' + (risk.length
+        ? '<div class="table-wrap"><table class="t">' + TABLE_HEAD + '<tbody>' + studentRows(risk) + '</tbody></table></div>'
+        : '<div class="muted">No students have absence warnings right now.</div>') + '</section>';
+    bindRows();
+  }
+
+  // ---------- Students list ----------
+  var filt = { q: '', cls: '', inactive: false };
+  function viewStudents() {
+    main.innerHTML = head('Students', activeStudents().length + ' active', isDir ? '<button class="btn" id="add" type="button">Add student</button>' : '') +
+      '<div class="toolbar"><div class="field"><label for="q">Search</label><input id="q" placeholder="Name or ID" value="' + esc(filt.q) + '"></div>' +
+      '<div class="field"><label for="fc">Class</label><select id="fc"><option value="">All classes</option>' +
+      S.classes.map(function (c) { return '<option value="' + c.id + '"' + (filt.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+      '<label style="display:flex;align-items:center;gap:6px;font-size:14px;min-height:46px"><input type="checkbox" id="fi"' + (filt.inactive ? ' checked' : '') + '> Show inactive</label></div>' +
+      '<section class="card"><div class="table-wrap"><table class="t">' + TABLE_HEAD + '<tbody id="rows"></tbody></table></div><div id="empty" class="muted" hidden style="padding:12px 0">No students match.</div></section>';
+    function draw() {
+      var q = filt.q.toLowerCase();
+      var list = S.students.filter(function (s) {
+        if (!filt.inactive && !s.active) return false;
+        if (filt.cls && s.class_id !== filt.cls) return false;
+        return !q || fullName(s).toLowerCase().indexOf(q) !== -1 || String(s.student_code).toLowerCase().indexOf(q) !== -1;
+      });
+      document.getElementById('rows').innerHTML = studentRows(list);
+      document.getElementById('empty').hidden = list.length > 0;
+      bindRows();
+    }
+    document.getElementById('q').oninput = function () { filt.q = this.value; draw(); };
+    document.getElementById('fc').onchange = function () { filt.cls = this.value; draw(); };
+    document.getElementById('fi').onchange = function () { filt.inactive = this.checked; draw(); };
+    if (isDir) document.getElementById('add').onclick = function () { studentForm(null); };
+    draw();
+  }
+
+  function studentForm(s) {
+    var m = VA.modal('<h2>' + (s ? 'Edit student' : 'Add student') + '</h2>' +
+      '<div class="row"><div class="field"><label for="f1">First name</label><input id="f1" value="' + esc(s ? s.first_name : '') + '"></div>' +
+      '<div class="field"><label for="f2">Last name</label><input id="f2" value="' + esc(s ? s.last_name : '') + '"></div></div>' +
+      '<div class="row"><div class="field"><label for="f3">Student ID</label><input id="f3" value="' + esc(s ? s.student_code : '') + '"><span class="hint">Used to clock in</span></div>' +
+      '<div class="field"><label for="f5">Class</label><select id="f5"><option value="">No class</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (s && s.class_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field"><label for="f4">Email</label><input id="f4" type="email" value="' + esc(s ? s.email || '' : '') + '"><span class="hint">The student creates an account with this email to see their hours.</span></div>' +
+      '<div class="field"><label for="f6">Tracking start date</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint">The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.</span></div>' +
+      '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro</span></div>' +
+      '<div class="field"><label for="f8">Absence hours already used this semester</label><input id="f8" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_absence_hours || 0 : 0) + '"><span class="hint">Before the tracking start date</span></div></div>' +
+      '<div class="error-box" id="fe" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="fx" type="button">Cancel</button><button class="btn" id="fs" type="button">Save</button></div>');
+    m.el.querySelector('#fx').onclick = m.close;
+    m.el.querySelector('#fs').onclick = async function () {
+      var v = function (id) { return m.el.querySelector(id).value.trim(); };
+      var rec = { first_name: v('#f1'), last_name: v('#f2'), student_code: v('#f3'), email: v('#f4') || null,
+        class_id: v('#f5') || null, start_date: v('#f6'), starting_hours: Number(v('#f7') || 0), starting_absence_hours: Number(v('#f8') || 0) };
+      var e = m.el.querySelector('#fe');
+      if (!rec.first_name || !rec.last_name || !rec.student_code || !rec.start_date) { e.textContent = 'First name, last name, student ID and start date are required.'; e.hidden = false; return; }
+      this.disabled = true;
+      var r = s ? await sb.from('va_students').update(rec).eq('id', s.id)
+                : await sb.from('va_students').insert(Object.assign({ school_id: S.school.id }, rec));
+      this.disabled = false;
+      if (r.error) {
+        var msg = VA.errText(r.error);
+        if (/va_students_code_uq/.test(msg)) msg = 'Another student already has that student ID.';
+        if (/va_students_email_uq/.test(msg)) msg = 'Another student already has that email.';
+        e.textContent = msg; e.hidden = false; return;
+      }
+      m.close(); VA.toast(s ? 'Student saved' : 'Student added');
+      reload(s ? 'student/' + s.id : 'students');
+    };
+  }
+
+  // ---------- One student ----------
+  async function viewStudent(id) {
+    var s = S.studentById[id];
+    if (!s) { main.innerHTML = '<div class="error-box">Student not found.</div>'; return; }
+    var m = S.sum[id], cls = S.classById[s.class_id], t = tz();
+    var ps = (S.punchesBy[id] || []).slice().reverse();
+    main.innerHTML = '<div><a href="#students">← All students</a></div>' +
+      head(fullName(s), 'ID ' + esc(s.student_code) + ' · ' + esc(cls ? cls.name : 'No class') + (s.active ? '' : ' · Inactive'),
+        isDir ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="ed" type="button">Edit info</button><button class="btn ' + (s.active ? 'danger' : 'secondary') + '" id="act" type="button">' + (s.active ? 'Mark inactive' : 'Reactivate') + '</button></div>' : '') +
+      '<section class="card"><div class="kv">' +
+      '<div><div class="k">Total hours</div><div class="v">' + C.hrs(m.totalHours * 60) + ' of ' + C.hrs(m.requiredHours * 60, 0) + '</div></div>' +
+      '<div><div class="k">Absence hours used</div><div class="v">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</div></div>' +
+      '<div><div class="k">Schedule</div><div class="v">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind' : m.behindMinutes < -30 ? C.hrs(-m.behindMinutes) + ' hrs ahead' : 'On schedule') + '</div></div>' +
+      '<div><div class="k">Warning</div><div class="v">' + chip(m.level) + '</div></div>' +
+      '<div><div class="k">Tracking since</div><div class="v">' + C.fmtDate(s.start_date) + '</div></div>' +
+      '<div><div class="k">Carried over</div><div class="v">' + C.hrs((Number(s.starting_hours) || 0) * 60) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
+      '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +
+      '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? 'Connected' : 'Not yet') + '</div></div>' +
+      '</div></section>' +
+      '<section class="card"><div class="head" style="margin-bottom:12px"><h2 style="margin:0">Time records</h2><button class="btn secondary small" id="addt" type="button">Add missed time</button></div>' +
+      (ps.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" class="num">Hours</th><th scope="col">Note</th><th scope="col"><br></th></tr></thead><tbody>' +
+        ps.map(function (p) {
+          var dur = ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000;
+          var note = p.auto_closed ? '<span class="chip serious">Auto clock-out</span>' : p.source === 'manual' ? '<span class="chip grey">Added by staff</span>' : p.source === 'offline' ? '<span class="chip grey">Saved offline</span>' : '';
+          return '<tr><td>' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + '</td><td>' + C.fmtTime(p.in_at, t) + '</td><td>' + (p.out_at ? C.fmtTime(p.out_at, t) : '<span class="chip ok">In now</span>') + '</td>' +
+            '<td class="num">' + C.hrs(dur) + '</td><td>' + note + '</td><td><button class="btn secondary small" data-edit="' + p.id + '" type="button">Edit</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="muted">No time records since ' + C.fmtDate(S.from) + '.</div>') +
+      '</section><section class="card"><h2>Absences this semester</h2>' +
+      (m.carriedAbsenceMinutes ? '<div class="flag"><div><div class="t">Before ' + C.fmtDate(s.start_date) + '</div><div class="d">Carried over</div></div><div style="font-weight:700">' + C.hrs(m.carriedAbsenceMinutes) + ' hrs</div></div>' : '') +
+      (m.absenceDays.length ? m.absenceDays.map(function (a) {
+        return '<div class="flag"><div><div class="t">' + C.fmtDate(a.date) + '</div><div class="d">' + esc(a.label) + '</div></div><div style="font-weight:700">' + C.hrs(a.missing) + ' hrs</div></div>';
+      }).join('') : (m.carriedAbsenceMinutes ? '' : '<div class="muted">No absences.</div>')) + '</section>' +
+      '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>';
+
+    if (isDir) {
+      document.getElementById('ed').onclick = function () { studentForm(s); };
+      document.getElementById('act').onclick = async function () {
+        if (s.active && !confirm('Mark ' + fullName(s) + ' inactive? They won’t be able to clock in. Their records are kept.')) return;
+        var r = await sb.from('va_students').update({ active: !s.active }).eq('id', s.id);
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        reload('student/' + s.id);
+      };
+    }
+    document.getElementById('addt').onclick = function () { punchForm(s, null); };
+    main.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { punchForm(s, (S.punchesBy[id] || []).find(function (p) { return p.id === b.dataset.edit; })); };
+    });
+    try {
+      var hist = VA.must(await sb.from('va_punch_edits').select('*').eq('student_id', id).order('edited_at', { ascending: false }));
+      document.getElementById('hist').innerHTML = hist.length ? hist.map(editLine).join('') : 'No changes have been made to this student’s time records.';
+      document.getElementById('hist').classList.remove('muted');
+    } catch (e) { document.getElementById('hist').textContent = VA.errText(e); }
+  }
+
+  function editWhat(e) {
+    return e.action === 'add'
+      ? 'Added ' + fmtDT(e.new_in) + ' – ' + C.fmtTime(e.new_out, tz())
+      : 'Changed ' + fmtDT(e.old_in) + ' – ' + (e.old_out ? C.fmtTime(e.old_out, tz()) : 'open') + ' to ' + fmtDT(e.new_in) + ' – ' + (e.new_out ? C.fmtTime(e.new_out, tz()) : 'open');
+  }
+  function editDetail(e) {
+    return 'Reason: ' + esc(e.reason) + '<br>By ' + esc(e.edited_by_name || 'staff') + ' · ' + fmtDT(e.edited_at);
+  }
+  function editLine(e) {
+    return '<div class="flag"><div><div class="t">' + esc(editWhat(e)) + '</div><div class="d">' + editDetail(e) + '</div></div></div>';
+  }
+
+  function punchForm(s, p) {
+    var t = tz();
+    var m = VA.modal('<h2>' + (p ? 'Fix time record' : 'Add missed time') + '</h2><div class="muted" style="font-size:14px">' + esc(fullName(s)) + '. Every change is saved with your name and the reason.</div>' +
+      '<div class="row"><div class="field"><label for="pi">Clock in</label><input id="pi" type="datetime-local" value="' + (p ? VA.toLocalInput(p.in_at, t) : '') + '"></div>' +
+      '<div class="field"><label for="po">Clock out</label><input id="po" type="datetime-local" value="' + (p ? VA.toLocalInput(p.out_at, t) : '') + '"></div></div>' +
+      '<div class="field"><label for="pr">Reason</label><input id="pr" placeholder="For example: Tablet was offline"></div>' +
+      '<div class="error-box" id="pe" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="px" type="button">Cancel</button><button class="btn" id="ps" type="button">Save</button></div>');
+    m.el.querySelector('#px').onclick = m.close;
+    m.el.querySelector('#ps').onclick = async function () {
+      var inV = VA.fromLocalInput(m.el.querySelector('#pi').value, t), outV = VA.fromLocalInput(m.el.querySelector('#po').value, t);
+      var reason = m.el.querySelector('#pr').value;
+      this.disabled = true;
+      var r = p ? await sb.rpc('va_edit_punch', { p_id: p.id, p_in: inV, p_out: outV, p_reason: reason })
+                : await sb.rpc('va_add_punch', { p_student: s.id, p_in: inV, p_out: outV, p_reason: reason });
+      this.disabled = false;
+      if (r.error) { var e = m.el.querySelector('#pe'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); VA.toast('Time record saved');
+      reload(location.hash.slice(1) || 'dashboard');
+    };
+  }
+
+  // ---------- Flags ----------
+  function viewFlags() {
+    var t = tz();
+    main.innerHTML = head('Flags to review', 'Auto clock-outs and time changes that need a second look') +
+      '<section class="card"><h2>Auto clock-outs</h2>' + (S.autoFlags.length ? S.autoFlags.map(function (p) {
+        var s = S.studentById[p.student_id];
+        return '<div class="flag"><div><div class="t">' + esc(fullName(s)) + '</div><div class="d">' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + ' · In ' + C.fmtTime(p.in_at, t) + ', clocked out automatically at ' + C.fmtTime(p.out_at, t) + '</div></div>' +
+          '<div class="row" style="flex:0 0 auto"><button class="btn secondary small" data-fix="' + p.id + '" type="button">Fix time</button><button class="btn small" data-ok="' + p.id + '" type="button">Looks right</button></div></div>';
+      }).join('') : '<div class="muted">Nothing to review.</div>') + '</section>' +
+      '<section class="card"><h2>Time changes</h2>' + (S.editFlags.length ? S.editFlags.map(function (e) {
+        var s = S.studentById[e.student_id];
+        return '<div class="flag"><div><div class="t">' + esc(fullName(s)) + '</div><div class="d">' + esc(editWhat(e)) + '<br>' + editDetail(e) + '</div></div>' +
+          '<button class="btn small" data-rev="' + e.id + '" type="button">Mark reviewed</button></div>';
+      }).join('') : '<div class="muted">Nothing to review.</div>') + '</section>';
+    main.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = function () { review('auto', b.dataset.ok); }; });
+    main.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { review('edit', b.dataset.rev); }; });
+    main.querySelectorAll('[data-fix]').forEach(function (b) {
+      b.onclick = function () {
+        var p = S.autoFlags.find(function (x) { return x.id === b.dataset.fix; });
+        punchForm(S.studentById[p.student_id], p);
+      };
+    });
+  }
+  async function review(kind, id) {
+    var r = await sb.rpc('va_review_flag', { p_kind: kind, p_id: id });
+    if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+    reload('flags');
+  }
+
+  // ---------- Settings (director) ----------
+  var ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function viewSettings() {
+    var sc = S.school, closed = (sc.closed_dates || []).slice().sort();
+    var pct = function (x) { return Math.round(Number(x) * 100); };
+    main.innerHTML = head('School settings', 'These rules decide how hours and absences are counted') +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">School</h2>' +
+      '<div class="row"><div class="field"><label for="s1">School name</label><input id="s1" value="' + esc(sc.name) + '"></div>' +
+      '<div class="field"><label for="s2">Time zone</label><select id="s2">' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (sc.timezone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="row"><div class="field"><label for="s3">Hours required to graduate</label><input id="s3" type="number" min="0" value="' + esc(sc.required_hours) + '"></div>' +
+      '<div class="field"><label for="s4">Absence hours allowed per semester</label><input id="s4" type="number" min="0" step="0.5" value="' + esc(sc.absence_limit_hours) + '"></div>' +
+      '<div class="field"><label for="s5">Late grace period (minutes)</label><input id="s5" type="number" min="0" value="' + esc(sc.grace_minutes) + '"></div></div>' +
+      '<div class="row"><div class="field"><label for="s6">Semester starts</label><input id="s6" type="date" value="' + esc(sc.semester_start || '') + '"></div>' +
+      '<div class="field"><label for="s7">Semester ends</label><input id="s7" type="date" value="' + esc(sc.semester_end || '') + '"></div></div>' +
+      '<div class="label-caps" style="margin-top:4px">Warnings, as a share of allowed absence hours</div>' +
+      '<div class="row"><div class="field"><label for="w1">Heads-up at (%)</label><input id="w1" type="number" min="1" max="100" value="' + pct(sc.warn_headsup) + '"></div>' +
+      '<div class="field"><label for="w2">Serious warning at (%)</label><input id="w2" type="number" min="1" max="100" value="' + pct(sc.warn_serious) + '"></div>' +
+      '<div class="field"><label for="w3">Director alert at (%)</label><input id="w3" type="number" min="1" max="100" value="' + pct(sc.warn_alert) + '"></div></div>' +
+      '<div class="field"><label for="cd">Days the school is closed (holidays, breaks)</label><div class="row" style="flex-wrap:nowrap"><input id="cd" type="date" style="flex:1"><button class="btn secondary" id="cda" type="button" style="flex:0 0 auto">Add day</button></div>' +
+      '<div id="cdl" style="margin-top:8px"></div><span class="hint">No absences are counted on these days.</span></div>' +
+      '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
+
+    function drawClosed() {
+      document.getElementById('cdl').innerHTML = closed.map(function (d, i) { return '<span class="datechip">' + C.fmtDate(d) + ' <button type="button" aria-label="Remove ' + d + '" data-rm="' + i + '">×</button></span>'; }).join('') || '<span class="muted" style="font-size:14px">None added.</span>';
+      document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { closed.splice(+b.dataset.rm, 1); drawClosed(); }; });
+    }
+    drawClosed();
+    document.getElementById('cda').onclick = function () {
+      var v = document.getElementById('cd').value;
+      if (v && closed.indexOf(v) === -1) { closed.push(v); closed.sort(); drawClosed(); }
+    };
+    document.getElementById('ss').onclick = async function () {
+      var g = function (id) { return document.getElementById(id).value; };
+      var rec = { name: g('s1').trim(), timezone: g('s2'), required_hours: Number(g('s3')), absence_limit_hours: Number(g('s4')),
+        grace_minutes: Number(g('s5')), semester_start: g('s6') || null, semester_end: g('s7') || null,
+        warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100, closed_dates: closed };
+      var e = document.getElementById('se');
+      if (rec.semester_start && rec.semester_end && rec.semester_end < rec.semester_start) { e.textContent = 'The semester must end after it starts.'; e.hidden = false; return; }
+      this.disabled = true;
+      var r = await sb.from('va_schools').update(rec).eq('id', sc.id);
+      this.disabled = false;
+      if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      VA.toast('School settings saved'); reload('settings');
+    };
+
+    var box = document.getElementById('cls');
+    function classCard(c) {
+      var k = c ? c.id : 'new';
+      var hhmm = function (x) { return String(x || '').slice(0, 5); };
+      return '<div class="classcard" data-k="' + k + '">' +
+        '<div class="row"><div class="field"><label>Class name</label><input data-f="name" value="' + esc(c ? c.name : '') + '"></div></div>' +
+        '<div class="field"><label>Class days</label><div class="days">' + DAYS.map(function (d, i) { return '<label><input type="checkbox" data-day="' + i + '"' + ((c ? c.days : [1, 2, 3, 4, 5]).indexOf(i) !== -1 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div></div>' +
+        '<div class="row"><div class="field"><label>Starts</label><input type="time" data-f="start_time" value="' + hhmm(c ? c.start_time : '08:00') + '"></div>' +
+        '<div class="field"><label>Ends</label><input type="time" data-f="end_time" value="' + hhmm(c ? c.end_time : '16:00') + '"></div>' +
+        '<div class="field"><label>Auto clock-out at</label><input type="time" data-f="auto_clockout" value="' + hhmm(c ? c.auto_clockout : '17:00') + '"></div></div>' +
+        '<div class="row"><div class="field"><label>Lunch (minutes)</label><input type="number" min="0" data-f="lunch_minutes" value="' + (c ? c.lunch_minutes : 30) + '"></div>' +
+        '<div class="field"><label>Lunch handling</label><select data-f="lunch_mode"><option value="auto"' + (!c || c.lunch_mode === 'auto' ? ' selected' : '') + '>Taken out automatically</option><option value="clock"' + (c && c.lunch_mode === 'clock' ? ' selected' : '') + '>Students clock out and back in</option></select></div></div>' +
+        '<div class="error-box" data-err hidden></div>' +
+        '<div class="row" style="justify-content:flex-start"><button class="btn small" data-save type="button" style="flex:0 0 auto">' + (c ? 'Save class' : 'Add class') + '</button>' +
+        (c ? '<button class="btn danger small" data-del type="button" style="flex:0 0 auto">Delete class</button>' : '<button class="btn secondary small" data-cancel type="button" style="flex:0 0 auto">Cancel</button>') + '</div></div>';
+    }
+    box.innerHTML = S.classes.map(classCard).join('') || '<div class="muted">No classes yet.</div>';
+    document.getElementById('ac').onclick = function () {
+      if (box.querySelector('[data-k="new"]')) return;
+      box.insertAdjacentHTML('beforeend', classCard(null)); bindClasses();
+    };
+    function bindClasses() {
+      box.querySelectorAll('.classcard').forEach(function (card) {
+        var k = card.dataset.k;
+        var err = card.querySelector('[data-err]');
+        card.querySelector('[data-save]').onclick = async function () {
+          var rec = {};
+          card.querySelectorAll('[data-f]').forEach(function (i) { rec[i.dataset.f] = i.value; });
+          rec.lunch_minutes = Number(rec.lunch_minutes || 0);
+          rec.days = Array.prototype.map.call(card.querySelectorAll('[data-day]:checked'), function (i) { return +i.dataset.day; });
+          if (!rec.name.trim()) { err.textContent = 'Enter a class name.'; err.hidden = false; return; }
+          if (!rec.start_time || !rec.end_time || rec.end_time <= rec.start_time) { err.textContent = 'The class must end after it starts.'; err.hidden = false; return; }
+          if (!rec.days.length) { err.textContent = 'Pick at least one class day.'; err.hidden = false; return; }
+          var r = k === 'new' ? await sb.from('va_classes').insert(Object.assign({ school_id: S.school.id }, rec)) : await sb.from('va_classes').update(rec).eq('id', k);
+          if (r.error) { err.textContent = VA.errText(r.error); err.hidden = false; return; }
+          VA.toast('Class saved'); reload('settings');
+        };
+        var del = card.querySelector('[data-del]');
+        if (del) del.onclick = async function () {
+          var n = S.students.filter(function (s) { return s.class_id === k; }).length;
+          if (n) { err.textContent = n + ' student' + (n === 1 ? ' is' : 's are') + ' in this class. Move them to another class first.'; err.hidden = false; return; }
+          if (!confirm('Delete this class?')) return;
+          var r = await sb.from('va_classes').delete().eq('id', k);
+          if (r.error) { err.textContent = VA.errText(r.error); err.hidden = false; return; }
+          reload('settings');
+        };
+        var cancel = card.querySelector('[data-cancel]');
+        if (cancel) cancel.onclick = function () { card.remove(); };
+      });
+    }
+    bindClasses();
+  }
+
+  // ---------- Staff (director) ----------
+  async function viewStaff() {
+    main.innerHTML = head('Staff', 'Instructors can run the time clock, see students and fix time records') + '<div class="loading">Loading…</div>';
+    var staff, invites;
+    try {
+      staff = VA.must(await sb.from('va_staff').select('*').order('created_at'));
+      invites = VA.must(await sb.from('va_staff_invites').select('*').order('created_at'));
+    } catch (e) { main.innerHTML += '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    var site = location.origin + location.pathname.replace(/director\.html$/, '');
+    main.innerHTML = head('Staff', 'Instructors can run the time clock, see students and fix time records') +
+      '<section class="card"><h2>Staff</h2>' + staff.map(function (p) {
+        return '<div class="flag"><div><div class="t">' + esc(p.name || p.email) + '</div><div class="d">' + esc(p.email || '') + ' · ' + (p.role === 'director' ? 'Director' : 'Instructor') + '</div></div>' +
+          (p.role !== 'director' ? '<button class="btn danger small" data-rm="' + p.user_id + '" type="button">Remove</button>' : '') + '</div>';
+      }).join('') + '</section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Invite an instructor</h2>' +
+      '<div class="row"><div class="field"><label for="in1">Name</label><input id="in1"></div><div class="field"><label for="in2">Email</label><input id="in2" type="email"></div></div>' +
+      '<div class="error-box" id="ine" hidden></div><div><button class="btn" id="ins" type="button">Add invite</button></div>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5">Then ask them to create an account at <b>' + esc(site) + '</b> using that same email. They’re connected automatically.</div>' +
+      (invites.length ? '<div class="label-caps" style="margin-top:6px">Waiting to sign up</div>' + invites.map(function (i) {
+        return '<div class="flag"><div><div class="t">' + esc(i.name || i.email) + '</div><div class="d">' + esc(i.email) + '</div></div><button class="btn secondary small" data-cx="' + i.id + '" type="button">Cancel invite</button></div>';
+      }).join('') : '') + '</section>';
+    document.getElementById('ins').onclick = async function () {
+      var name = document.getElementById('in1').value.trim(), email = document.getElementById('in2').value.trim().toLowerCase();
+      var e = document.getElementById('ine');
+      if (!email) { e.textContent = 'Enter their email.'; e.hidden = false; return; }
+      var r = await sb.from('va_staff_invites').insert({ school_id: S.school.id, email: email, name: name || null, role: 'instructor' });
+      if (r.error) { e.textContent = /va_staff_invites_uq/.test(VA.errText(r.error)) ? 'That email is already invited.' : VA.errText(r.error); e.hidden = false; return; }
+      VA.toast('Invite added'); viewStaff();
+    };
+    main.querySelectorAll('[data-cx]').forEach(function (b) {
+      b.onclick = async function () {
+        var r = await sb.from('va_staff_invites').delete().eq('id', b.dataset.cx);
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        viewStaff();
+      };
+    });
+    main.querySelectorAll('[data-rm]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Remove this instructor? They will lose access right away.')) return;
+        var r = await sb.from('va_staff').delete().eq('user_id', b.dataset.rm);
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        viewStaff();
+      };
+    });
+  }
+
+  // ---------- Router ----------
+  function route() {
+    var h = location.hash.slice(1) || 'dashboard';
+    var top = h.split('/')[0];
+    if (!isDir && (top === 'settings' || top === 'staff')) { h = top = 'dashboard'; }
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'student' ? 'students' : top)); });
+    window.scrollTo(0, 0);
+    if (top === 'students') viewStudents();
+    else if (top === 'student') viewStudent(h.split('/')[1]);
+    else if (top === 'flags') viewFlags();
+    else if (top === 'settings') viewSettings();
+    else if (top === 'staff') viewStaff();
+    else viewDashboard();
+  }
+  window.addEventListener('hashchange', function () { route(); });
+  await reload();
+})();
+</script>
+</body>
+</html>

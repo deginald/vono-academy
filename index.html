@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vono Academy · Sign in</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<style>
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+.top { background: var(--navy); padding: 22px 20px; padding-top: max(22px, env(safe-area-inset-top)); }
+.top .brand img { width: 20px; height: 34px; }
+.top .brand .name { font-size: 22px; }
+.top .brand .sub { font-size: 14px; }
+main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
+.panel { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+.panel h1 { font-size: 26px; }
+.switch { font-size: 14px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<header class="top"><div id="brand"></div></header>
+<main>
+  <!-- Sign in -->
+  <form class="panel card" id="v-signin" hidden>
+    <h1>Sign in</h1>
+    <div class="field"><label for="si-email">Email</label><input id="si-email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="si-pass">Password</label><input id="si-pass" type="password" autocomplete="current-password" required></div>
+    <div class="error-box" id="si-err" hidden></div>
+    <button class="btn block" type="submit">Sign in</button>
+    <div class="switch"><button type="button" class="linkbtn" data-go="forgot">Forgot password?</button></div>
+    <div class="switch">New here? <button type="button" class="linkbtn" data-go="signup">Create your account</button></div>
+  </form>
+
+  <!-- Create account -->
+  <form class="panel card" id="v-signup" hidden>
+    <h1>Create your account</h1>
+    <p class="muted" style="margin:0;font-size:14px;line-height:1.5">Use the email your school has on file for you. Your account connects to your school automatically.</p>
+    <div class="field"><label for="su-email">Email</label><input id="su-email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="su-pass">Password</label><input id="su-pass" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters</span></div>
+    <div class="field"><label for="su-pass2">Confirm password</label><input id="su-pass2" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="error-box" id="su-err" hidden></div>
+    <div class="ok-box" id="su-ok" hidden></div>
+    <button class="btn block" type="submit">Create account</button>
+    <div class="switch">Already have an account? <button type="button" class="linkbtn" data-go="signin">Sign in</button></div>
+  </form>
+
+  <!-- Forgot password -->
+  <form class="panel card" id="v-forgot" hidden>
+    <h1>Reset password</h1>
+    <div class="field"><label for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="email" required></div>
+    <div class="error-box" id="fp-err" hidden></div>
+    <div class="ok-box" id="fp-ok" hidden></div>
+    <button class="btn block" type="submit">Email me a reset link</button>
+    <div class="switch"><button type="button" class="linkbtn" data-go="signin">Back to sign in</button></div>
+  </form>
+
+  <!-- New password (from reset email) -->
+  <form class="panel card" id="v-newpass" hidden>
+    <h1>Choose a new password</h1>
+    <div class="field"><label for="np-pass">New password</label><input id="np-pass" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="error-box" id="np-err" hidden></div>
+    <button class="btn block" type="submit">Save password</button>
+  </form>
+
+  <!-- Signed in, but not connected to a school -->
+  <div class="panel" id="v-unlinked" hidden>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <h1>Almost there</h1>
+      <p style="margin:0;line-height:1.5">Your account (<b id="ul-email"></b>) isn't connected to a school yet.</p>
+      <p class="muted" style="margin:0;line-height:1.5;font-size:14px">Students and instructors: ask your director to add this exact email address, then sign in again.</p>
+      <div class="row"><button class="btn secondary" id="ul-retry" type="button">Check again</button><button class="btn secondary" id="ul-out" type="button">Sign out</button></div>
+    </div>
+    <form class="card" id="cs-form" style="display:flex;flex-direction:column;gap:14px">
+      <h2 style="font-size:20px">Setting up a new school?</h2>
+      <p class="muted" style="margin:0;font-size:14px;line-height:1.5">Directors only. You'll be the director, and you can add classes, students and instructors next.</p>
+      <div class="field"><label for="cs-school">School name</label><input id="cs-school" required></div>
+      <div class="field"><label for="cs-name">Your name</label><input id="cs-name" required></div>
+      <div class="error-box" id="cs-err" hidden></div>
+      <button class="btn block" type="submit">Create school</button>
+    </form>
+  </div>
+
+  <div class="panel card" id="v-setup" hidden>
+    <h1>Almost ready</h1>
+    <p style="margin:0;line-height:1.5">This copy of Vono Academy isn't connected to a database yet. Add the Supabase Project URL and anon key to <b>config.js</b>.</p>
+  </div>
+
+  <div class="loading" id="v-loading">Loading…</div>
+</main>
+<script>
+(function () {
+  var sb = VA.sb;
+  document.getElementById('brand').innerHTML = VA.brandHTML();
+  var views = ['signin', 'signup', 'forgot', 'newpass', 'unlinked', 'setup', 'loading'];
+  function show(v) { views.forEach(function (n) { document.getElementById('v-' + n).hidden = n !== v; }); }
+  function err(id, msg) { var el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { show(b.dataset.go); }; });
+
+  if (!VA.configured) { show('setup'); return; }
+
+  var recovering = /type=recovery/.test(location.hash);
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') { recovering = true; show('newpass'); } });
+
+  async function route() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) { show('signin'); return; }
+    if (recovering) { show('newpass'); return; }
+    try {
+      var who = await VA.link();
+      if (who && who.role) { location.replace(VA.homeFor(who.role)); return; }
+      document.getElementById('ul-email').textContent = s.user.email;
+      show('unlinked');
+    } catch (e) { show('signin'); err('si-err', VA.errText(e)); }
+  }
+
+  document.getElementById('v-signin').onsubmit = async function (e) {
+    e.preventDefault(); err('si-err');
+    var b = this.querySelector('button[type=submit]'); b.disabled = true;
+    var r = await sb.auth.signInWithPassword({
+      email: document.getElementById('si-email').value.trim(),
+      password: document.getElementById('si-pass').value
+    });
+    b.disabled = false;
+    if (r.error) {
+      var m = VA.errText(r.error);
+      if (/confirm/i.test(m)) m += ' Check your inbox for the confirmation email.';
+      err('si-err', m); return;
+    }
+    route();
+  };
+
+  document.getElementById('v-signup').onsubmit = async function (e) {
+    e.preventDefault(); err('su-err'); err('su-ok');
+    var p1 = document.getElementById('su-pass').value, p2 = document.getElementById('su-pass2').value;
+    if (p1 !== p2) { err('su-err', 'The passwords don’t match.'); return; }
+    var b = this.querySelector('button[type=submit]'); b.disabled = true;
+    var r = await sb.auth.signUp({
+      email: document.getElementById('su-email').value.trim(), password: p1,
+      options: { emailRedirectTo: location.origin + location.pathname }
+    });
+    b.disabled = false;
+    if (r.error) { err('su-err', VA.errText(r.error)); return; }
+    if (r.data.session) { route(); return; }
+    err('su-ok', 'Check your email and tap the confirmation link. Then come back and sign in.');
+  };
+
+  document.getElementById('v-forgot').onsubmit = async function (e) {
+    e.preventDefault(); err('fp-err'); err('fp-ok');
+    var r = await sb.auth.resetPasswordForEmail(document.getElementById('fp-email').value.trim(),
+      { redirectTo: location.origin + location.pathname });
+    if (r.error) { err('fp-err', VA.errText(r.error)); return; }
+    err('fp-ok', 'If that email has an account, a reset link is on its way.');
+  };
+
+  document.getElementById('v-newpass').onsubmit = async function (e) {
+    e.preventDefault(); err('np-err');
+    var r = await sb.auth.updateUser({ password: document.getElementById('np-pass').value });
+    if (r.error) { err('np-err', VA.errText(r.error)); return; }
+    recovering = false;
+    history.replaceState(null, '', location.pathname);
+    VA.toast('Password saved');
+    route();
+  };
+
+  document.getElementById('ul-retry').onclick = route;
+  document.getElementById('ul-out').onclick = VA.signOut;
+
+  document.getElementById('cs-form').onsubmit = async function (e) {
+    e.preventDefault(); err('cs-err');
+    var b = this.querySelector('button[type=submit]'); b.disabled = true;
+    var r = await sb.rpc('va_create_school', {
+      p_school_name: document.getElementById('cs-school').value,
+      p_your_name: document.getElementById('cs-name').value
+    });
+    b.disabled = false;
+    if (r.error) { err('cs-err', VA.errText(r.error)); return; }
+    location.replace('director.html#settings');
+  };
+
+  route();
+})();
+</script>
+</body>
+</html>

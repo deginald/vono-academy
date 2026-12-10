@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vono Academy · My hours</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<style>
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+.app { width: 100%; max-width: 560px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+header { background: var(--navy); color: #fff; padding: 22px 20px 22px; padding-top: max(22px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; }
+header .where { font-size: 13px; color: var(--soft); margin-top: 12px; }
+header h1 { font-size: 28px; }
+.status { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.status .d { width: 10px; height: 10px; border-radius: 50%; background: var(--green-dot); }
+.status .d.off { background: #64748B; }
+main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 100px; }
+.banner { border-radius: 14px; padding: 14px; display: flex; gap: 12px; border: 1px solid; }
+.banner.headsup { background: var(--blue-bg); border-color: #7DD3FC; color: var(--blue-ink); }
+.banner.serious { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber-deep); }
+.banner.alert { background: var(--red-bg); border-color: #FCA5A5; color: var(--red-ink); }
+.banner b { display: block; font-size: 15px; margin-bottom: 4px; }
+.banner p { margin: 0; font-size: 14px; line-height: 1.4; }
+.big { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; }
+.bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.bar > div { height: 100%; background: var(--teal); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { background: #fff; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-top: 4px; }
+.line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 4px 12px; }
+nav button { border: 0; background: none; min-height: 48px; font: 500 13px Inter, sans-serif; color: var(--muted); cursor: pointer; }
+nav button.on { font-weight: 700; color: var(--teal); }
+.day { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; justify-content: space-between; gap: 12px; }
+.day .times { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div id="brand"></div>
+    <div class="where" id="where"></div>
+    <h1 id="hello">Hi</h1>
+    <div class="status" id="status"></div>
+  </header>
+  <main id="home"><div class="loading">Loading…</div></main>
+  <main id="hours" hidden></main>
+</div>
+<nav><div class="in">
+  <button class="on" data-tab="home" type="button">Home</button>
+  <button data-tab="hours" type="button">Hours</button>
+  <button id="out" type="button">Sign out</button>
+</div></nav>
+<script>
+(async function () {
+  var sb = VA.sb, C = VACalc;
+  document.getElementById('brand').innerHTML = VA.brandHTML();
+  var who = await VA.requireRole(['student']);
+  if (!who) return;
+
+  document.getElementById('out').onclick = VA.signOut;
+  document.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.getElementById('home').hidden = b.dataset.tab !== 'home';
+      document.getElementById('hours').hidden = b.dataset.tab !== 'hours';
+      window.scrollTo(0, 0);
+    };
+  });
+
+  try {
+    var school = VA.must(await sb.from('va_schools').select('*').single());
+    var me = VA.must(await sb.from('va_students').select('*').eq('user_id', who.user.id).limit(1).single());
+    var cls = me.class_id ? VA.must(await sb.from('va_classes').select('*').eq('id', me.class_id).maybeSingle()) : null;
+    var tz = school.timezone, now = new Date(), today = C.localDate(now, tz);
+    var absStart = school.semester_start && school.semester_start > me.start_date ? school.semester_start : me.start_date;
+    var from = absStart < C.addDays(today, -40) ? absStart : C.addDays(today, -40);
+    var punches = await VA.fetchAll(function () {
+      return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
+        .gte('in_at', C.zoned(from, '00:00', tz).toISOString()).order('in_at');
+    });
+    var totals = VA.must(await sb.rpc('va_student_totals'));
+    var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
+    var s = C.studentSummary(me, cls, school, punches, worked, now);
+    render(school, me, cls, punches, s);
+  } catch (e) {
+    document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
+  }
+
+  function render(school, me, cls, punches, s) {
+    var tz = school.timezone;
+    document.getElementById('where').textContent = school.name + (cls ? ' · ' + cls.name : '');
+    document.getElementById('hello').textContent = 'Hi, ' + me.first_name;
+    document.getElementById('status').innerHTML = s.clockedIn
+      ? '<span class="d"></span><span>Clocked in at ' + C.fmtTime(s.clockedIn, tz) + '</span>'
+      : '<span class="d off"></span><span>Not clocked in</span>';
+
+    var used = s.absenceMinutes, limit = s.absenceLimitMinutes, left = Math.max(0, limit - used);
+    var banner = '';
+    if (s.level) {
+      var title = { headsup: 'Attendance heads-up', serious: 'Attendance warning', alert: 'Absence limit alert' }[s.level];
+      var msg = used > limit
+        ? 'You’ve used ' + C.hrs(used) + ' absence hours, which is over the ' + C.hrs(limit) + ' allowed this semester. See your director.'
+        : used === limit
+        ? 'You’ve used all ' + C.hrs(limit) + ' allowed absence hours this semester. See your director.'
+        : 'You’ve used ' + C.hrs(used) + ' of ' + C.hrs(limit) + ' allowed absence hours this semester. ' + C.hrs(left) + ' hours left.' + (s.level === 'alert' ? ' See your director.' : '');
+      banner = '<div class="banner ' + s.level + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg><div><b>' + title + '</b><p>' + msg + '</p></div></div>';
+    }
+
+    var pct = s.requiredHours ? Math.min(100, s.totalHours / s.requiredHours * 100) : 0;
+    var toGo = Math.max(0, s.requiredHours - s.totalHours);
+    var pace = '';
+    if (cls) {
+      if (s.behindMinutes > 30) pace = '<span style="color:var(--red);font-weight:600">' + C.hrs(s.behindMinutes) + ' hrs behind schedule</span>';
+      else if (s.behindMinutes < -30) pace = '<span style="color:var(--green);font-weight:600">' + C.hrs(-s.behindMinutes) + ' hrs ahead</span>';
+      else pace = '<span style="color:var(--green);font-weight:600">On schedule</span>';
+    }
+
+    var absList = s.absenceDays.slice(0, 6).map(function (a) {
+      return '<div class="line"><span>' + C.fmtDate(a.date) + '</span><span style="font-weight:600">' +
+        (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : VA.esc(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + '</span></div>';
+    }).join('') || '<div class="muted" style="font-size:14px">No absences this semester.</div>';
+
+    document.getElementById('home').innerHTML = banner +
+      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Total hours</div>' +
+      '<div style="display:flex;align-items:baseline;gap:6px"><span class="big">' + C.hrs(s.totalHours * 60, 0) + '</span><span class="muted" style="font-size:16px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
+      '<div class="bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hrs(toGo * 60, 0) + ' hours to go</span>' + pace + '</div></div>' +
+      '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
+      '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
+      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences</div>' + absList + '</div>';
+
+    // Hours tab: last 30 days
+    var byDay = C.groupByDay(punches, tz), days = Object.keys(byDay).sort().reverse().slice(0, 30);
+    var html = '<h2 style="font-size:20px">Recent days</h2>';
+    html += days.map(function (d) {
+      var ps = byDay[d];
+      var times = ps.map(function (p) {
+        return C.fmtTime(p.in_at, tz) + ' – ' + (p.out_at ? C.fmtTime(p.out_at, tz) : 'now') + (p.auto_closed ? ' (auto clock-out)' : '');
+      }).join('<br>');
+      return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + '</div><div class="times">' + times + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(C.dayWorked(ps, cls, new Date())) + ' hrs</div></div>';
+    }).join('') || '<div class="muted">No clock-ins yet.</div>';
+    html += '<p class="muted" style="font-size:13px;line-height:1.5">See something wrong? Ask your instructor to correct it. Every correction is recorded.</p>';
+    document.getElementById('hours').innerHTML = html;
+  }
+})();
+</script>
+</body>
+</html>
