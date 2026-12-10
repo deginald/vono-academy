@@ -85,14 +85,15 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var cls = me.class_id ? VA.must(await sb.from('va_classes').select('*').eq('id', me.class_id).maybeSingle()) : null;
     var tz = school.timezone, now = new Date(), today = C.localDate(now, tz);
     var absStart = school.semester_start && school.semester_start > me.start_date ? school.semester_start : me.start_date;
-    var from = absStart < C.addDays(today, -40) ? absStart : C.addDays(today, -40);
+    var from = [absStart, me.start_date, C.addDays(today, -40)].sort()[0];
     var punches = await VA.fetchAll(function () {
       return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
         .gte('in_at', C.zoned(from, '00:00', tz).toISOString()).order('in_at');
     });
     var totals = VA.must(await sb.rpc('va_student_totals'));
     var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
-    var s = C.studentSummary(me, cls, school, punches, worked, now);
+    var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
+    var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
     render(school, me, cls, punches, s);
   } catch (e) {
     document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
@@ -142,14 +143,31 @@ nav button.on { font-weight: 700; color: var(--teal); }
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences</div>' + absList + '</div>';
 
     // Hours tab: last 30 days
-    var byDay = C.groupByDay(punches, tz), days = Object.keys(byDay).sort().reverse().slice(0, 30);
+    var byDay = C.groupByDay(punches, tz), online = {};
+    s.onlineDays.forEach(function (o) { online[o.date] = o; });
+    var days = Object.keys(byDay).concat(Object.keys(online).filter(function (d) { return !byDay[d]; }))
+      .sort().reverse().slice(0, 30);
     var html = '<h2 style="font-size:20px">Recent days</h2>';
+    if (s.onlineCapMinutes != null && s.onlineDays.length) html += '<div class="muted" style="font-size:14px">' + C.hrs(s.onlineMinutes) + ' of ' + C.hrs(s.onlineCapMinutes, 0) + ' allowed online hours used</div>';
     html += days.map(function (d) {
+      if (!byDay[d]) {
+        var o = online[d];
+        var note = o.removal ? '<span style="color:var(--red);font-weight:600">Credit removed</span> · ' + VA.esc(o.removal.reason)
+          : o.capped ? 'Online limit reached' : 'Credited automatically';
+        return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + ' · <span style="color:var(--teal)">Online day</span></div><div class="times">' + note + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(o.minutes) + ' hrs</div></div>';
+      }
       var ps = byDay[d];
       var times = ps.map(function (p) {
         return C.fmtTime(p.in_at, tz) + ' – ' + (p.out_at ? C.fmtTime(p.out_at, tz) : 'now') + (p.auto_closed ? ' (auto clock-out)' : '');
       }).join('<br>');
-      return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + '</div><div class="times">' + times + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(C.dayWorked(ps, cls, new Date())) + ' hrs</div></div>';
+      var dayMin = C.dayWorked(ps, cls, new Date());
+      var od = online[d];
+      if (od) {
+        times += '<br><span style="color:var(--teal);font-weight:600">Online day</span> · ' +
+          (od.clockedIn ? 'came in person, clocked hours count' : od.removal ? '<span style="color:var(--red)">credit removed</span>' : C.hrs(od.minutes) + ' hrs credited');
+        dayMin += od.minutes;
+      }
+      return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + '</div><div class="times">' + times + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(dayMin) + ' hrs</div></div>';
     }).join('') || '<div class="muted">No clock-ins yet.</div>';
     html += '<p class="muted" style="font-size:13px;line-height:1.5">See something wrong? Ask your instructor to correct it. Every correction is recorded.</p>';
     document.getElementById('hours').innerHTML = html;

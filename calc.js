@@ -65,10 +65,24 @@
 
   // ---------- Schedule ----------
 
+  // Closed for a holiday or break (single days or date ranges)
+  function isClosed(dateStr, school) {
+    if ((school.closed_dates || []).indexOf(dateStr) !== -1) return true;
+    return (school.breaks || []).some(function (b) { return b.start <= dateStr && dateStr <= (b.end || b.start); });
+  }
+
+  // An in-person class day (students clock in)
   function isClassDay(dateStr, cls, school) {
     if (!cls) return false;
-    if ((school.closed_dates || []).indexOf(dateStr) !== -1) return false;
+    if (isClosed(dateStr, school)) return false;
     return (cls.days || []).indexOf(dow(dateStr)) !== -1;
+  }
+
+  // Hours credited for an online day (0 if not an online day)
+  function onlineHours(dateStr, cls, school) {
+    if (!cls || !cls.online_days || isClosed(dateStr, school)) return 0;
+    var h = Number(cls.online_days[String(dow(dateStr))]);
+    return h > 0 ? h : 0;
   }
 
   // Minutes a student is expected to work on a class day (lunch excluded)
@@ -149,7 +163,8 @@
 
   // punches: this student's punches covering at least the semester
   // workedMinutes: all-time total from the database (student_totals)
-  function studentSummary(student, cls, school, punches, workedMinutes, now) {
+  // removals: this student's online-credit removals ({day, restored_at, ...})
+  function studentSummary(student, cls, school, punches, workedMinutes, now, removals) {
     now = now || new Date();
     var tz = school.timezone;
     var today = localDate(now, tz);
@@ -163,6 +178,8 @@
       expectedMinutes: 0,
       behindMinutes: 0,
       weekMinutes: 0,
+      onlineMinutes: 0,
+      onlineDays: [],
       clockedIn: null,
       level: null
     };
@@ -187,7 +204,31 @@
     for (var d = start; d && d <= lastDay; d = addDays(d, 1)) {
       if (isClassDay(d, cls, school)) result.expectedMinutes += requiredMinutes(cls);
     }
-    result.behindMinutes = Math.round(result.expectedMinutes - (workedMinutes || 0));
+
+    // Online days: credited automatically from the day they arrive, up to the school's limit
+    var removedBy = {};
+    (removals || []).forEach(function (r) { if (!r.restored_at) removedBy[r.day] = r; });
+    var capMin = school.online_hours_cap === null || school.online_hours_cap === undefined || school.online_hours_cap === ''
+      ? Infinity : Number(school.online_hours_cap) * 60;
+    for (var o = start; o && o <= today; o = addDays(o, 1)) {
+      var oh = onlineHours(o, cls, school);
+      if (!oh) continue;
+      result.expectedMinutes += oh * 60;
+      // Clocking in on an online day replaces the online credit
+      var od = { date: o, hours: oh, minutes: 0, removal: removedBy[o] || null, capped: false, clockedIn: !!(byDay[o] && byDay[o].length) };
+      if (!od.removal && !od.clockedIn) {
+        var room = Math.max(0, capMin - result.onlineMinutes);
+        od.minutes = Math.min(oh * 60, room);
+        od.capped = od.minutes < oh * 60;
+        result.onlineMinutes += od.minutes;
+        if (o >= weekStart) result.weekMinutes += od.minutes;
+      }
+      result.onlineDays.push(od);
+    }
+    result.onlineDays.reverse();
+    result.onlineCapMinutes = capMin === Infinity ? null : capMin;
+    result.totalHours += result.onlineMinutes / 60;
+    result.behindMinutes = Math.round(result.expectedMinutes - (workedMinutes || 0) - result.onlineMinutes);
 
     // Absences within this semester
     var semStart = school.semester_start && school.semester_start > start ? school.semester_start : start;
@@ -246,7 +287,7 @@
 
   var api = {
     partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
-    addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay,
+    addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
     groupByDay: groupByDay, studentSummary: studentSummary, warningLevel: warningLevel,
     hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate

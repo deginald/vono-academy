@@ -53,3 +53,47 @@ const morning = C.zoned('2026-12-08','10:00', tz);
 const s2 = C.studentSummary({start_date:'2026-11-30', starting_hours: 0}, cls, school, punches, worked, morning);
 assert.strictEqual(s2.absenceMinutes, 480);
 console.log('calc tests passed');
+// ---- breaks and online days ----
+{
+  const sch = Object.assign({}, school, { closed_dates: [], breaks: [{ name: 'Thanksgiving', start: '2026-11-25', end: '2026-11-27' }], online_hours_cap: 10 });
+  assert.strictEqual(C.isClosed('2026-11-26', sch), true);
+  assert.strictEqual(C.isClosed('2026-11-24', sch), false);
+  // Mon-Thu in person, Fri online 6 hrs
+  const hy = Object.assign({}, cls, { days: [1,2,3,4], online_days: { '5': 6 } });
+  assert.strictEqual(C.onlineHours('2026-12-04', hy, sch), 6);
+  assert.strictEqual(C.onlineHours('2026-11-27', hy, sch), 0); // break
+  assert.strictEqual(C.isClassDay('2026-12-04', hy, sch), false);
+  // Student starts Mon Nov 30; now Tue Dec 15 17:00. Fridays: Dec 4, Dec 11. No punches at all.
+  const nowX = C.zoned('2026-12-15','17:00', tz);
+  const sx = C.studentSummary({ start_date: '2026-11-30', starting_hours: 0 }, hy, sch, [], 0, nowX, []);
+  assert.strictEqual(sx.onlineMinutes, 10 * 60); // capped at 10 hrs (6 + 4)
+  assert.strictEqual(sx.onlineDays[0].capped, true);
+  // online days never count as absences: only Mon-Thu absences (Nov30-Dec3, Dec7-10, Dec14-15 = 10 days)
+  assert.strictEqual(sx.absenceMinutes, 10 * 480);
+  // removal: Dec 4 removed -> only Dec 11 credited (6 hrs), no extra absence
+  const sr = C.studentSummary({ start_date: '2026-11-30', starting_hours: 0 }, hy, sch, [], 0, nowX, [{ day: '2026-12-04', restored_at: null }]);
+  assert.strictEqual(sr.onlineMinutes, 6 * 60);
+  assert.strictEqual(sr.absenceMinutes, 10 * 480);
+  // restored removal counts again
+  const sr2 = C.studentSummary({ start_date: '2026-11-30', starting_hours: 0 }, hy, sch, [], 0, nowX, [{ day: '2026-12-04', restored_at: '2026-12-05' }]);
+  assert.strictEqual(sr2.onlineMinutes, 10 * 60);
+  // no cap
+  const sn = C.studentSummary({ start_date: '2026-11-30', starting_hours: 0 }, hy, Object.assign({}, sch, { online_hours_cap: null }), [], 0, nowX, []);
+  assert.strictEqual(sn.onlineMinutes, 12 * 60);
+  assert.ok(Math.abs(sn.totalHours - 12) < 1e-9);
+  console.log('break and online tests passed');
+}
+
+// clocking in on an online day replaces the online credit
+{
+  const sch = Object.assign({}, school, { closed_dates: [], breaks: [], online_hours_cap: null });
+  const hy = Object.assign({}, cls, { days: [1,2,3,4], online_days: { '5': 6 } });
+  const nowX = C.zoned('2026-12-15','17:00', tz);
+  const ps = [{ in_at: C.zoned('2026-12-04','09:00',tz).toISOString(), out_at: C.zoned('2026-12-04','12:00',tz).toISOString() }];
+  const s = C.studentSummary({ start_date: '2026-11-30', starting_hours: 0 }, hy, sch, ps, 180, nowX, []);
+  assert.strictEqual(s.onlineMinutes, 6 * 60); // only Dec 11 credited
+  const dec4 = s.onlineDays.find(o => o.date === '2026-12-04');
+  assert.strictEqual(dec4.clockedIn, true); assert.strictEqual(dec4.minutes, 0);
+  assert.ok(Math.abs(s.totalHours - (3 + 6)) < 1e-9);
+  console.log('online replace tests passed');
+}

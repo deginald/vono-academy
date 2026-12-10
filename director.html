@@ -49,6 +49,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 .flag .t { font-weight: 600; }
 .flag .d { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
 .classcard { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.daygrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.dayopt { border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dayopt .dn { font-weight: 700; font-size: 14px; text-align: center; }
+.dayopt button { min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); font: 600 12px Inter, sans-serif; cursor: pointer; padding: 0 4px; }
+.dayopt[data-mode=off] [data-m=off] { background: var(--muted); border-color: var(--muted); color: #fff; }
+.dayopt[data-mode=in] [data-m=in] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.dayopt[data-mode=online] [data-m=online] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.dayopt .oh { display: none; flex-direction: column; gap: 4px; }
+.dayopt[data-mode=online] .oh { display: flex; }
+.dayopt .oh label { font-size: 11px; font-weight: 600; color: var(--muted); }
+.dayopt .oh input { min-height: 36px; border-radius: 8px; border: 1px solid var(--field); padding: 0 8px; font: 600 15px Inter, sans-serif; width: 100%; box-sizing: border-box; }
+@media (max-width: 900px) { .daygrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .datechip { display: inline-flex; align-items: center; gap: 6px; background: #EEF0F4; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; margin: 0 6px 6px 0; }
 .datechip button { border: 0; background: none; cursor: pointer; font-size: 15px; color: var(--muted); }
 @media (max-width: 720px) { .side { max-width: none; flex-basis: 100%; } main { padding: 18px 14px; } .side .foot { flex-direction: row; flex-wrap: wrap; } }
@@ -97,7 +109,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     var tz = S.school.timezone, today = C.localDate(new Date(), tz);
     var starts = S.students.filter(function (s) { return s.active; }).map(function (s) { return s.start_date; });
-    var from = S.school.semester_start || (starts.length ? starts.sort()[0] : today);
+    // From the earliest tracking start, so online days can tell whether a student came in person
+    var from = starts.length ? starts.sort()[0] : today;
+    if (S.school.semester_start && S.school.semester_start < from) from = S.school.semester_start;
     if (from > today) from = today;
     S.from = from;
     var rows = await VA.fetchAll(function () {
@@ -106,10 +120,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     });
     S.punchesBy = {}; rows.forEach(function (p) { (S.punchesBy[p.student_id] = S.punchesBy[p.student_id] || []).push(p); });
     S.totals = {}; VA.must(await sb.rpc('va_student_totals')).forEach(function (r) { S.totals[r.student_id] = Number(r.worked_minutes); });
+    var removals = await VA.fetchAll(function () { return sb.from('va_online_removals').select('*').order('removed_at', { ascending: false }); });
+    S.removalsBy = {}; removals.forEach(function (r) { (S.removalsBy[r.student_id] = S.removalsBy[r.student_id] || []).push(r); });
     S.sum = {};
     var now = new Date();
     S.students.forEach(function (s) {
-      S.sum[s.id] = C.studentSummary(s, S.classById[s.class_id], S.school, S.punchesBy[s.id] || [], S.totals[s.id] || 0, now);
+      S.sum[s.id] = C.studentSummary(s, S.classById[s.class_id], S.school, S.punchesBy[s.id] || [], S.totals[s.id] || 0, now, S.removalsBy[s.id] || []);
     });
     S.autoFlags = VA.must(await sb.from('va_punches').select('id,student_id,in_at,out_at').eq('auto_closed', true).eq('flag_reviewed', false).order('in_at', { ascending: false }));
     S.editFlags = VA.must(await sb.from('va_punch_edits').select('*').eq('reviewed', false).order('edited_at', { ascending: false }));
@@ -283,7 +299,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           return '<tr><td>' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + '</td><td>' + C.fmtTime(p.in_at, t) + '</td><td>' + (p.out_at ? C.fmtTime(p.out_at, t) : '<span class="chip ok">In now</span>') + '</td>' +
             '<td class="num">' + C.hrs(dur) + '</td><td>' + note + '</td><td><button class="btn secondary small" data-edit="' + p.id + '" type="button">Edit</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="muted">No time records since ' + C.fmtDate(S.from) + '.</div>') +
-      '</section><section class="card"><h2>Absences this semester</h2>' +
+      '</section>' + onlineSection(s, m) + '<section class="card"><h2>Absences this semester</h2>' +
       (m.carriedAbsenceMinutes ? '<div class="flag"><div><div class="t">Before ' + C.fmtDate(s.start_date) + '</div><div class="d">Carried over</div></div><div style="font-weight:700">' + C.hrs(m.carriedAbsenceMinutes) + ' hrs</div></div>' : '') +
       (m.absenceDays.length ? m.absenceDays.map(function (a) {
         return '<div class="flag"><div><div class="t">' + C.fmtDate(a.date) + '</div><div class="d">' + esc(a.label) + '</div></div><div style="font-weight:700">' + C.hrs(a.missing) + ' hrs</div></div>';
@@ -300,14 +316,69 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       };
     }
     document.getElementById('addt').onclick = function () { punchForm(s, null); };
+    bindOnline(s);
     main.querySelectorAll('[data-edit]').forEach(function (b) {
       b.onclick = function () { punchForm(s, (S.punchesBy[id] || []).find(function (p) { return p.id === b.dataset.edit; })); };
     });
     try {
       var hist = VA.must(await sb.from('va_punch_edits').select('*').eq('student_id', id).order('edited_at', { ascending: false }));
-      document.getElementById('hist').innerHTML = hist.length ? hist.map(editLine).join('') : 'No changes have been made to this student’s time records.';
+      var items = hist.map(function (e) { return { at: e.edited_at, html: editLine(e) }; });
+      (S.removalsBy[id] || []).forEach(function (r) {
+        items.push({ at: r.removed_at, html: '<div class="flag"><div><div class="t">Removed online credit for ' + C.fmtDate(r.day) + '</div><div class="d">Reason: ' + esc(r.reason) + '<br>By ' + esc(r.removed_by_name || 'staff') + ' · ' + fmtDT(r.removed_at) + '</div></div></div>' });
+        if (r.restored_at) items.push({ at: r.restored_at, html: '<div class="flag"><div><div class="t">Restored online credit for ' + C.fmtDate(r.day) + '</div><div class="d">By ' + esc(r.restored_by_name || 'staff') + ' · ' + fmtDT(r.restored_at) + '</div></div></div>' });
+      });
+      items.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+      document.getElementById('hist').innerHTML = items.length ? items.map(function (x) { return x.html; }).join('') : 'No changes have been made to this student’s time records.';
       document.getElementById('hist').classList.remove('muted');
     } catch (e) { document.getElementById('hist').textContent = VA.errText(e); }
+  }
+
+  function onlineSection(s, m) {
+    if (!m.onlineDays.length) return '';
+    var cap = m.onlineCapMinutes;
+    return '<section class="card"><h2>Online days</h2><div class="muted" style="font-size:14px;margin:-6px 0 6px">' +
+      C.hrs(m.onlineMinutes) + ' online hrs credited' + (cap != null ? ' of the ' + C.hrs(cap, 0) + ' allowed' : '') + '</div>' +
+      m.onlineDays.slice(0, 40).map(function (o) {
+        var line, btn;
+        if (o.clockedIn && !o.removal) {
+          return '<div class="flag"><div><div class="t">' + C.fmtDate(o.date) + ' · Online day</div><div class="d">Came in person. Clocked hours count instead of online credit.</div></div></div>';
+        }
+        if (o.removal) {
+          line = '<div class="t">' + C.fmtDate(o.date) + ' · Online day · <span style="color:var(--red)">Credit removed</span></div><div class="d">By ' + esc(o.removal.removed_by_name || 'staff') + ': ' + esc(o.removal.reason) + '. No hours credited; not counted as an absence.</div>';
+          btn = '<button class="btn secondary small" type="button" data-restore="' + o.removal.id + '">Restore credit</button>';
+        } else {
+          line = '<div class="t">' + C.fmtDate(o.date) + ' · Online day</div><div class="d">' + (o.capped ? C.hrs(o.minutes) + ' of ' + C.hrs(o.hours * 60) + ' hrs credited (online limit reached)' : C.hrs(o.hours * 60) + ' hrs credited automatically') + '</div>';
+          btn = '<button class="btn danger small" type="button" data-remove="' + o.date + '">Remove credit</button>';
+        }
+        return '<div class="flag"><div>' + line + '</div>' + btn + '</div>';
+      }).join('') + '</section>';
+  }
+
+  function bindOnline(s) {
+    main.querySelectorAll('[data-remove]').forEach(function (b) {
+      b.onclick = function () {
+        var day = b.dataset.remove;
+        var m = VA.modal('<h2>Remove online credit</h2><div class="muted" style="font-size:14px">' + esc(fullName(s)) + ' · ' + C.fmtDate(day) + '. The student won’t get these hours. It won’t count as an absence.</div>' +
+          '<div class="field"><label for="rr">Reason</label><input id="rr" placeholder="For example: Didn’t complete the online module"></div>' +
+          '<div class="error-box" id="re" hidden></div><div class="row"><button class="btn secondary" id="rx" type="button">Cancel</button><button class="btn" id="rs" type="button">Remove credit</button></div>');
+        m.el.querySelector('#rx').onclick = m.close;
+        m.el.querySelector('#rs').onclick = async function () {
+          this.disabled = true;
+          var r = await sb.rpc('va_remove_online_credit', { p_student: s.id, p_day: day, p_reason: m.el.querySelector('#rr').value });
+          this.disabled = false;
+          if (r.error) { var e = m.el.querySelector('#re'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+          m.close(); VA.toast('Online credit removed'); reload('student/' + s.id);
+        };
+      };
+    });
+    main.querySelectorAll('[data-restore]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Restore the online credit for this day?')) return;
+        var r = await sb.rpc('va_restore_online_credit', { p_id: b.dataset.restore });
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        VA.toast('Online credit restored'); reload('student/' + s.id);
+      };
+    });
   }
 
   function editWhat(e) {
@@ -377,7 +448,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   var ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function viewSettings() {
-    var sc = S.school, closed = (sc.closed_dates || []).slice().sort();
+    var sc = S.school;
+    // Breaks are date ranges; older single closed days are shown as one-day breaks
+    var breaks = (sc.breaks || []).map(function (b) { return { name: b.name, start: b.start, end: b.end || b.start }; })
+      .concat((sc.closed_dates || []).map(function (d) { return { name: 'Closed', start: d, end: d }; }))
+      .sort(function (a, b) { return a.start < b.start ? -1 : 1; });
     var pct = function (x) { return Math.round(Number(x) * 100); };
     main.innerHTML = head('School settings', 'These rules decide how hours and absences are counted') +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">School</h2>' +
@@ -392,25 +467,50 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><div class="field"><label for="w1">Heads-up at (%)</label><input id="w1" type="number" min="1" max="100" value="' + pct(sc.warn_headsup) + '"></div>' +
       '<div class="field"><label for="w2">Serious warning at (%)</label><input id="w2" type="number" min="1" max="100" value="' + pct(sc.warn_serious) + '"></div>' +
       '<div class="field"><label for="w3">Director alert at (%)</label><input id="w3" type="number" min="1" max="100" value="' + pct(sc.warn_alert) + '"></div></div>' +
-      '<div class="field"><label for="cd">Days the school is closed (holidays, breaks)</label><div class="row" style="flex-wrap:nowrap"><input id="cd" type="date" style="flex:1"><button class="btn secondary" id="cda" type="button" style="flex:0 0 auto">Add day</button></div>' +
-      '<div id="cdl" style="margin-top:8px"></div><span class="hint">No absences are counted on these days.</span></div>' +
+      '<div class="row"><div class="field"><label for="oc">Most online hours that count toward graduation</label><input id="oc" type="number" min="0" placeholder="No limit" value="' + esc(sc.online_hours_cap == null ? '' : sc.online_hours_cap) + '"><span class="hint">North Carolina allows 576. Leave blank for no limit. Once a student reaches it, online days stop adding hours.</span></div></div>' +
+      '<div class="label-caps" style="margin-top:4px">Breaks and closed days</div>' +
+      '<div class="row" style="align-items:flex-end"><div class="field" style="flex:2 1 200px"><label for="bn">Name</label><input id="bn" placeholder="For example: Christmas break"></div>' +
+      '<div class="field"><label for="bf">First day</label><input id="bf" type="date"></div><div class="field"><label for="bt">Last day</label><input id="bt" type="date"></div>' +
+      '<button class="btn secondary" id="ba" type="button" style="flex:0 0 auto">Add break</button></div>' +
+      '<span class="hint" style="font-size:12px;color:var(--muted)">For a single day off, leave Last day blank. No absences are counted on any of these days.</span><div id="bl"></div>' +
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
 
-    function drawClosed() {
-      document.getElementById('cdl').innerHTML = closed.map(function (d, i) { return '<span class="datechip">' + C.fmtDate(d) + ' <button type="button" aria-label="Remove ' + d + '" data-rm="' + i + '">×</button></span>'; }).join('') || '<span class="muted" style="font-size:14px">None added.</span>';
-      document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { closed.splice(+b.dataset.rm, 1); drawClosed(); }; });
+    function classDaysIn(b) {
+      var n = 0;
+      for (var d = b.start; d <= b.end; d = C.addDays(d, 1)) {
+        var w = C.dow(d);
+        if (S.classes.some(function (c) { return (c.days || []).indexOf(w) !== -1 || (c.online_days || {})[String(w)]; })) n++;
+      }
+      return n;
     }
-    drawClosed();
-    document.getElementById('cda').onclick = function () {
-      var v = document.getElementById('cd').value;
-      if (v && closed.indexOf(v) === -1) { closed.push(v); closed.sort(); drawClosed(); }
+    function drawBreaks() {
+      document.getElementById('bl').innerHTML = breaks.map(function (b, i) {
+        var n = classDaysIn(b);
+        return '<div class="flag"><div><div class="t">' + esc(b.name) + '</div><div class="d">' + C.fmtDate(b.start) + (b.end !== b.start ? ' – ' + C.fmtDate(b.end) : '') +
+          ' · ' + n + ' class day' + (n === 1 ? '' : 's') + '</div></div><button class="btn danger small" type="button" data-rmb="' + i + '">Remove</button></div>';
+      }).join('') || '<div class="muted" style="font-size:14px">None added.</div>';
+      document.querySelectorAll('[data-rmb]').forEach(function (b) { b.onclick = function () { breaks.splice(+b.dataset.rmb, 1); drawBreaks(); }; });
+    }
+    drawBreaks();
+    document.getElementById('ba').onclick = function () {
+      var name = document.getElementById('bn').value.trim(), f = document.getElementById('bf').value, t = document.getElementById('bt').value || f;
+      var e = document.getElementById('se');
+      if (!f) { e.textContent = 'Pick the first day of the break.'; e.hidden = false; return; }
+      if (t < f) { e.textContent = 'The last day must be on or after the first day.'; e.hidden = false; return; }
+      e.hidden = true;
+      breaks.push({ name: name || (f === t ? 'Closed' : 'Break'), start: f, end: t });
+      breaks.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+      document.getElementById('bn').value = ''; document.getElementById('bf').value = ''; document.getElementById('bt').value = '';
+      drawBreaks();
+      VA.toast('Break added. Click Save school settings to keep it.');
     };
     document.getElementById('ss').onclick = async function () {
       var g = function (id) { return document.getElementById(id).value; };
       var rec = { name: g('s1').trim(), timezone: g('s2'), required_hours: Number(g('s3')), absence_limit_hours: Number(g('s4')),
         grace_minutes: Number(g('s5')), semester_start: g('s6') || null, semester_end: g('s7') || null,
-        warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100, closed_dates: closed };
+        warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100,
+        breaks: breaks, closed_dates: [], online_hours_cap: g('oc') === '' ? null : Number(g('oc')) };
       var e = document.getElementById('se');
       if (rec.semester_start && rec.semester_end && rec.semester_end < rec.semester_start) { e.textContent = 'The semester must end after it starts.'; e.hidden = false; return; }
       this.disabled = true;
@@ -426,7 +526,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var hhmm = function (x) { return String(x || '').slice(0, 5); };
       return '<div class="classcard" data-k="' + k + '">' +
         '<div class="row"><div class="field"><label>Class name</label><input data-f="name" value="' + esc(c ? c.name : '') + '"></div></div>' +
-        '<div class="field"><label>Class days</label><div class="days">' + DAYS.map(function (d, i) { return '<label><input type="checkbox" data-day="' + i + '"' + ((c ? c.days : [1, 2, 3, 4, 5]).indexOf(i) !== -1 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Class days</label><div class="daygrid">' + DAYS.map(function (d, i) {
+          var inP = (c ? c.days : [1, 2, 3, 4, 5]).indexOf(i) !== -1, onH = c && c.online_days ? c.online_days[String(i)] : null;
+          var mode = onH ? 'online' : inP ? 'in' : 'off';
+          return '<div class="dayopt" data-dow="' + i + '" data-mode="' + mode + '"><div class="dn">' + d + '</div>' +
+            '<button type="button" data-m="off">Off</button><button type="button" data-m="in">In person</button><button type="button" data-m="online">Online</button>' +
+            '<div class="oh"><label>Online hours</label><input type="number" min="0" step="0.25" value="' + (onH || '') + '"></div></div>';
+        }).join('') + '</div><span class="hint">Students don’t clock in on online days. Each online day adds its hours automatically and never counts as an absence.</span></div>' +
         '<div class="row"><div class="field"><label>Starts</label><input type="time" data-f="start_time" value="' + hhmm(c ? c.start_time : '08:00') + '"></div>' +
         '<div class="field"><label>Ends</label><input type="time" data-f="end_time" value="' + hhmm(c ? c.end_time : '16:00') + '"></div>' +
         '<div class="field"><label>Auto clock-out at</label><input type="time" data-f="auto_clockout" value="' + hhmm(c ? c.auto_clockout : '17:00') + '"></div></div>' +
@@ -445,14 +551,26 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       box.querySelectorAll('.classcard').forEach(function (card) {
         var k = card.dataset.k;
         var err = card.querySelector('[data-err]');
+        card.querySelectorAll('.dayopt button').forEach(function (b) {
+          b.onclick = function () { var o = b.closest('.dayopt'); o.dataset.mode = b.dataset.m; if (b.dataset.m === 'online') o.querySelector('.oh input').focus(); };
+        });
         card.querySelector('[data-save]').onclick = async function () {
           var rec = {};
           card.querySelectorAll('[data-f]').forEach(function (i) { rec[i.dataset.f] = i.value; });
           rec.lunch_minutes = Number(rec.lunch_minutes || 0);
-          rec.days = Array.prototype.map.call(card.querySelectorAll('[data-day]:checked'), function (i) { return +i.dataset.day; });
+          rec.days = []; rec.online_days = {};
+          var badOnline = false;
+          card.querySelectorAll('.dayopt').forEach(function (o) {
+            if (o.dataset.mode === 'in') rec.days.push(+o.dataset.dow);
+            if (o.dataset.mode === 'online') {
+              var h = Number(o.querySelector('.oh input').value);
+              if (!(h > 0)) badOnline = true; else rec.online_days[o.dataset.dow] = h;
+            }
+          });
+          if (badOnline) { err.textContent = 'Enter the online hours for each online day.'; err.hidden = false; return; }
           if (!rec.name.trim()) { err.textContent = 'Enter a class name.'; err.hidden = false; return; }
           if (!rec.start_time || !rec.end_time || rec.end_time <= rec.start_time) { err.textContent = 'The class must end after it starts.'; err.hidden = false; return; }
-          if (!rec.days.length) { err.textContent = 'Pick at least one class day.'; err.hidden = false; return; }
+          if (!rec.days.length && !Object.keys(rec.online_days).length) { err.textContent = 'Pick at least one class day.'; err.hidden = false; return; }
           var r = k === 'new' ? await sb.from('va_classes').insert(Object.assign({ school_id: S.school.id }, rec)) : await sb.from('va_classes').update(rec).eq('id', k);
           if (r.error) { err.textContent = VA.errText(r.error); err.hidden = false; return; }
           VA.toast('Class saved'); reload('settings');
