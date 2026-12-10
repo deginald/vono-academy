@@ -675,6 +675,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><div class="field"><label for="s3">Hours required to graduate</label><input id="s3" type="number" min="0" value="' + esc(sc.required_hours) + '"></div>' +
       '<div class="field"><label for="s4">Absence hours allowed per semester</label><input id="s4" type="number" min="0" step="0.5" value="' + esc(sc.absence_limit_hours) + '"></div>' +
       '<div class="field"><label for="s5">Late grace period (minutes)</label><input id="s5" type="number" min="0" value="' + esc(sc.grace_minutes) + '"></div></div>' +
+      '<div class="row"><div class="field"><label for="rs">Wait before a student can clock out (seconds)</label><input id="rs" type="number" min="5" max="3600" value="' + esc(sc.repeat_seconds == null ? 15 : sc.repeat_seconds) + '"><span class="hint">Entering the same ID again within this time shows “Already clocked in” instead of clocking out. Stops accidental double taps.</span></div></div>' +
       '<div class="row"><div class="field"><label for="s6">Semester starts</label><input id="s6" type="date" value="' + esc(sc.semester_start || '') + '"></div>' +
       '<div class="field"><label for="s7">Semester ends</label><input id="s7" type="date" value="' + esc(sc.semester_end || '') + '"></div></div>' +
       '<div class="label-caps" style="margin-top:4px">Warnings, as a share of allowed absence hours</div>' +
@@ -724,7 +725,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var rec = { name: g('s1').trim(), timezone: g('s2'), required_hours: Number(g('s3')), absence_limit_hours: Number(g('s4')),
         grace_minutes: Number(g('s5')), semester_start: g('s6') || null, semester_end: g('s7') || null,
         warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100,
-        breaks: breaks, closed_dates: [], online_hours_cap: g('oc') === '' ? null : Number(g('oc')) };
+        breaks: breaks, closed_dates: [], repeat_seconds: Math.max(5, Number(g('rs')) || 15), online_hours_cap: g('oc') === '' ? null : Number(g('oc')) };
       var e = document.getElementById('se');
       if (rec.semester_start && rec.semester_end && rec.semester_end < rec.semester_start) { e.textContent = 'The semester must end after it starts.'; e.hidden = false; return; }
       this.disabled = true;

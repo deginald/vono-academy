@@ -111,7 +111,8 @@ create table if not exists public.va_punch_edits (
 -- Breaks (date ranges), online-hours limit, and hybrid online days.
 -- These lines are safe to run again on a database that already has the tables.
 alter table public.va_schools add column if not exists breaks jsonb not null default '[]';      -- [{"name","start","end"}]
-alter table public.va_schools add column if not exists online_hours_cap numeric;                -- blank = no limit
+alter table public.va_schools add column if not exists online_hours_cap numeric;
+alter table public.va_schools add column if not exists repeat_seconds int not null default 15;  -- wait before the same ID can clock in/out again                -- blank = no limit
 alter table public.va_classes add column if not exists online_days jsonb not null default '{}'; -- {"5": 6} = Friday online, 6 hrs
 
 -- Online days a student did not get credit for. Kept forever; restoring marks it restored.
@@ -310,6 +311,7 @@ declare
   act text;
   loc timestamp;
   late int := 0;
+  wait interval;
 begin
   if not public.va_is_staff() then raise exception 'Only staff can run the time clock'; end if;
   if p_at is not null and (p_at > now() + interval '5 minutes' or p_at < now() - interval '72 hours') then
@@ -317,14 +319,15 @@ begin
   end if;
   perform public.va_close_stale_punches();
 
+  select * into sc from va_schools where id = sid;
+  wait := make_interval(secs => coalesce(sc.repeat_seconds, 15));
   select * into st from va_students where school_id = sid and student_code = trim(p_code) and active;
   if not found then raise exception 'Student ID not found'; end if;
-  select * into sc from va_schools where id = sid;
   select * into c from va_classes where id = st.class_id;
 
   select * into op from va_punches where student_id = st.id and out_at is null order by in_at desc limit 1;
   if found then
-    if t - op.in_at < interval '60 seconds' then
+    if t - op.in_at < wait then
       return json_build_object('action','in','duplicate',true,'first_name',st.first_name,'last_name',st.last_name,'at',op.in_at);
     end if;
     if t < op.in_at then raise exception 'Clock-out time is before clock-in time'; end if;
@@ -332,7 +335,7 @@ begin
     act := 'out';
   else
     select max(out_at) into last_out from va_punches where student_id = st.id;
-    if last_out is not null and abs(extract(epoch from (t - last_out))) < 60 then
+    if last_out is not null and t - last_out < wait and last_out - t < wait then
       return json_build_object('action','out','duplicate',true,'first_name',st.first_name,'last_name',st.last_name,'at',last_out);
     end if;
     insert into va_punches (school_id, student_id, in_at, source, created_by)
