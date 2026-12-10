@@ -809,7 +809,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // ---------- Staff (director) ----------
   // ---------- Time clock login (one shared username and password) ----------
   function stationSection(st, err, site) {
-    var clockUrl = site + 'clock/';
+    var clockUrl = site + 'clock';
     return '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Time clock login</h2>' +
       '<div class="muted" style="font-size:14px;line-height:1.5">One shared login for the time clock tablet or computer. Any instructor or the director can use it. It opens the time clock only: no students, records or settings.</div>' +
       (err ? '<div class="error-box">' + esc(err) + '</div>' : '') +
