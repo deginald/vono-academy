@@ -1,7 +1,7 @@
 {
   "name": "Vono Academy Time Clock",
   "short_name": "Time Clock",
-  "start_url": "./kiosk.html",
+  "start_url": "./kiosk.html?station",
   "scope": "./",
   "display": "fullscreen",
   "background_color": "#14213D",

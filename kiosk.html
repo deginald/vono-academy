@@ -130,8 +130,12 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 
   if (!VA.configured) { showLogin('This copy of Vono Academy isn\u2019t connected to a database yet.'); return; }
 
+  // The clock address (clock.html → kiosk.html?station) always uses the time clock login,
+  // even if a director or instructor is signed in on this browser.
+  var stationOnly = /[?&]station\b/.test(location.search);
   try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
   if (token) mode = 'station';
+  else if (stationOnly) { showLogin(); }
   else {
     var sess = (await sb.auth.getSession()).data.session;
     if (sess) {
@@ -148,10 +152,10 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     b.disabled = false;
     if (r.error) { exitFull(); showLogin(VA.errText(r.error)); return; }
     try { localStorage.setItem(TOKEN_KEY, r.data.token); } catch (x) {}
-    location.reload();
+    location.replace('kiosk.html?station');
   };
 
-  if (!mode) { showLogin(); return; }
+  if (!mode) { if (document.getElementById('login').hidden) showLogin(); return; }
 
   // ---------- Data access for each mode ----------
   var school, roster = {}, byId = {};
@@ -326,7 +330,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
         if (!v.data) { fail('Wrong password'); return; }
         await sb.rpc('va_station_logout', { p_token: token });
         localStorage.removeItem(TOKEN_KEY);
-        exitFull(); location.reload();
+        exitFull(); location.replace('kiosk.html?station');
       } else {
         var r = await sb.auth.signInWithPassword({ email: who.user.email, password: pw });
         if (r.error) { fail(VA.errText(r.error)); return; }
