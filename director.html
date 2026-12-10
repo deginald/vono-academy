@@ -807,6 +807,40 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   // ---------- Staff (director) ----------
+  // ---------- Time clock login (one shared username and password) ----------
+  function stationSection(st, err, site) {
+    var clockUrl = site + 'clock/';
+    return '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Time clock login</h2>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5">One shared login for the time clock tablet or computer. Any instructor or the director can use it. It opens the time clock only: no students, records or settings.</div>' +
+      (err ? '<div class="error-box">' + esc(err) + '</div>' : '') +
+      '<div class="row" style="align-items:flex-end"><div class="field"><label for="tu">Username</label><input id="tu" autocapitalize="off" spellcheck="false" placeholder="For example: cfcc-timeclock" value="' + esc(st ? st.username : '') + '"></div>' +
+      '<div class="field"><label for="tp">' + (st ? 'New password (leave blank to keep)' : 'Password') + '</label><input id="tp" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>' +
+      '<button class="btn" id="ts" type="button" style="flex:0 0 auto">Save login</button></div>' +
+      '<div class="error-box" id="te" hidden></div>' +
+      (st ? '<div class="flag"><div><div class="t">' + esc(st.username) + '</div><div class="d">' + (st.active ? 'On' : 'Turned off') + (st.last_used ? ' · last used ' + fmtDT(st.last_used) : ' · not used yet') + '</div></div>' +
+        '<button class="btn ' + (st.active ? 'danger' : 'secondary') + ' small" id="ta" type="button">' + (st.active ? 'Turn off' : 'Turn on') + '</button></div>' : '') +
+      '<div class="muted" style="font-size:14px;line-height:1.5">Time clock address: <b>' + esc(clockUrl) + '</b><br>Changing the password or turning the login off signs out every time clock right away.</div></section>';
+  }
+  function bindStation(st) {
+    var save = document.getElementById('ts');
+    if (!save) return;
+    save.onclick = async function () {
+      var e = document.getElementById('te'); e.hidden = true;
+      this.disabled = true;
+      var r = await sb.rpc('va_station_set', { p_username: document.getElementById('tu').value, p_password: document.getElementById('tp').value });
+      this.disabled = false;
+      if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      VA.toast('Time clock login saved'); viewStaff();
+    };
+    var t = document.getElementById('ta');
+    if (t) t.onclick = async function () {
+      if (st.active && !confirm('Turn off the time clock login? Any time clock using it is signed out right away.')) return;
+      var r = await sb.rpc('va_station_set_active', { p_active: !st.active });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      viewStaff();
+    };
+  }
+
   async function viewStaff() {
     main.innerHTML = head('Staff', 'Instructors can run the time clock, see students and fix time records') + '<div class="loading">Loading…</div>';
     var staff, invites;
@@ -814,6 +848,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       staff = VA.must(await sb.from('va_staff').select('*').order('created_at'));
       invites = VA.must(await sb.from('va_staff_invites').select('*').order('created_at'));
     } catch (e) { main.innerHTML += '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    var station = null, stationErr = '';
+    try { station = VA.must(await sb.rpc('va_station_info')); } catch (e) { stationErr = VA.errText(e); }
     var site = location.origin + location.pathname.replace(/director\.html$/, '');
     main.innerHTML = head('Staff', 'Instructors can run the time clock, see students and fix time records') +
       '<section class="card"><h2>Staff</h2>' + staff.map(function (p) {
@@ -826,7 +862,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="muted" style="font-size:14px;line-height:1.5">Then ask them to create an account at <b>' + esc(site) + '</b> using that same email. They’re connected automatically.</div>' +
       (invites.length ? '<div class="label-caps" style="margin-top:6px">Waiting to sign up</div>' + invites.map(function (i) {
         return '<div class="flag"><div><div class="t">' + esc(i.name || i.email) + '</div><div class="d">' + esc(i.email) + '</div></div><button class="btn secondary small" data-cx="' + i.id + '" type="button">Cancel invite</button></div>';
-      }).join('') : '') + '</section>';
+      }).join('') : '') + '</section>' + stationSection(station, stationErr, site);
+    bindStation(station);
     document.getElementById('ins').onclick = async function () {
       var name = document.getElementById('in1').value.trim(), email = document.getElementById('in2').value.trim().toLowerCase();
       var e = document.getElementById('ine');

@@ -41,6 +41,22 @@ Vono Academy shares the Clinic Rotation Supabase project for now. Every Vono Aca
 - **Forgotten clock-outs** are closed at the class's auto clock-out time and flagged for review.
 - Time records are never deleted. Every correction needs a reason and is saved with who made it and when.
 
+## Time clock kiosk
+
+Set up one shared **time clock login** in **Staff → Time clock login** (username and password). On the tablet or computer, open `https://deginald.github.io/vono-academy/clock/`, sign in with it, and tap **Start full-screen time clock**. That login can only run the time clock. Exiting asks for its password. Changing the password or turning the login off signs out every time clock.
+
+**iPad**
+1. Open the clock address in Safari, tap **Share → Add to Home Screen**, then open it from the new icon (it opens full screen).
+2. Sign in with the time clock login.
+3. Settings → Accessibility → **Guided Access** → On, and set a passcode.
+4. With the time clock open, triple-click the top (or Home) button and tap **Start**. The iPad stays on the time clock until someone triple-clicks and enters the passcode.
+
+**Windows computer**
+- Quick: make a desktop shortcut with this target (adjust the Chrome path if needed), then sign in once:
+  `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk https://deginald.github.io/vono-academy/clock/`
+  It opens full screen with no address bar or tabs. Press Alt+F4 to close it.
+- Strongest: Windows **Assigned access** locks a Windows account to that one page. School IT usually sets this up.
+
 ## Services
 
 - Instructors log services from **Log services**: pick the student, tap + for each service, save.

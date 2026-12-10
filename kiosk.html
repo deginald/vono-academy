@@ -7,6 +7,12 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#14213D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Time Clock">
+<link rel="manifest" href="clock.webmanifest">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -45,9 +51,38 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .pad .wide { font-size: 17px; }
 .pad .go { background: var(--teal); }
 .modal { color: var(--ink); }
+.screen { position: fixed; inset: 0; background: var(--navy); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.screen .box { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.screen .brand img { width: 22px; height: 37px; } .screen .brand .name { font-size: 30px; } .screen .brand .sub { font-size: 16px; }
+.screen h1 { font-size: 32px; }
+.screen .lead { font-size: 15px; color: var(--soft); text-align: center; line-height: 1.5; margin-top: -8px; }
+.screen .card { width: 100%; color: var(--ink); display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+.screen .small { font-size: 13px; color: var(--soft); text-align: center; line-height: 1.5; }
+.screen .small a { color: var(--gold); }
+.gate { cursor: pointer; flex-direction: column; gap: 14px; color: #fff; text-align: center; }
+.gate .big { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; }
+
 </style>
 </head>
 <body>
+<div class="screen" id="login" hidden>
+  <form class="box" id="lform" autocomplete="off">
+    <div class="brand" id="lbrand"></div>
+    <h1>Time clock</h1>
+    <div class="lead">Sign in with the school’s time clock login. This login can only open the time clock.</div>
+    <div class="card">
+      <div class="field"><label for="lu">Username</label><input id="lu" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></div>
+      <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <div class="error-box" id="lerr" hidden></div>
+      <button class="btn block" type="submit" style="min-height:54px;font-size:17px">Start full-screen time clock</button>
+    </div>
+    <div class="small">Director or instructor with your own account? <a href="index.html">Sign in here</a> instead.</div>
+  </form>
+</div>
+<div class="screen gate" id="gate" hidden>
+  <div class="big">Tap to start the time clock</div>
+  <div class="small">Opens full screen</div>
+</div>
 <div class="bar">
   <div class="left"><span id="brand"></span><span id="opened">Time Clock</span></div>
   <div class="right"><span id="net"><span class="dot"></span>Online</span><button class="exit" id="exit" type="button">Exit</button></div>
@@ -67,38 +102,116 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 (async function () {
   var sb = VA.sb, C = VACalc;
   document.getElementById('brand').innerHTML = VA.brandHTML();
-  var who = await VA.requireRole(['director', 'instructor']);
-  if (!who) return;
+  document.getElementById('lbrand').innerHTML = VA.brandHTML();
+  var TOKEN_KEY = 'va_station_token';
 
-  var school, classes = {}, roster = {}, byId = {};
-  var QKEY = 'va_queue_' + who.school_id, RKEY = 'va_roster_' + who.school_id;
+  // ---------- Two ways to run the clock ----------
+  // "station": the shared time clock login (username + password), clock only.
+  // "staff": a director or instructor signed in with their own account.
+  var mode = null, token = null, who = null;
+
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function enterFull() {
+    if (isStandalone() || isFull()) return;
+    var el = document.documentElement;
+    try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {}
+  }
+  function exitFull() {
+    try { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+  }
+  function showLogin(msg) {
+    document.getElementById('gate').hidden = true;
+    document.getElementById('login').hidden = false;
+    var e = document.getElementById('lerr'); e.textContent = msg || ''; e.hidden = !msg;
+    setTimeout(function () { document.getElementById(document.getElementById('lu').value ? 'lp' : 'lu').focus(); }, 50);
+  }
+  function signedOut(err) { return /signed out/i.test(VA.errText(err)); }
+
+  if (!VA.configured) { showLogin('This copy of Vono Academy isn\u2019t connected to a database yet.'); return; }
+
+  try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+  if (token) mode = 'station';
+  else {
+    var sess = (await sb.auth.getSession()).data.session;
+    if (sess) {
+      try { who = await VA.link(); } catch (e) {}
+      if (who && (who.role === 'director' || who.role === 'instructor')) { who.user = sess.user; mode = 'staff'; }
+    }
+  }
+
+  document.getElementById('lform').onsubmit = async function (e) {
+    e.preventDefault();
+    enterFull();   // must happen right on the tap
+    var b = this.querySelector('button[type=submit]'); b.disabled = true;
+    var r = await sb.rpc('va_station_login', { p_username: document.getElementById('lu').value, p_password: document.getElementById('lp').value });
+    b.disabled = false;
+    if (r.error) { exitFull(); showLogin(VA.errText(r.error)); return; }
+    try { localStorage.setItem(TOKEN_KEY, r.data.token); } catch (x) {}
+    location.reload();
+  };
+
+  if (!mode) { showLogin(); return; }
+
+  // ---------- Data access for each mode ----------
+  var school, roster = {}, byId = {};
+  async function rpc(name, args) { return VA.must(await sb.rpc(name, args)); }
+  var api = mode === 'station' ? {
+    school: function () { return rpc('va_station_school', { p_token: token }); },
+    roster: function () { return rpc('va_station_roster', { p_token: token }); },
+    punch: function (c, at) { return rpc('va_station_punch', { p_token: token, p_code: c, p_at: at || null }); },
+    sweep: function () { return rpc('va_station_sweep', { p_token: token }); }
+  } : {
+    school: async function () { var x = VA.must(await sb.from('va_schools').select('*').single()); return { school_id: x.id, school_name: x.name, timezone: x.timezone }; },
+    roster: function () { return VA.fetchAll(function () { return sb.from('va_students').select('id,first_name,last_name,student_code').eq('active', true); }); },
+    punch: function (c, at) { return rpc('va_kiosk_punch', { p_code: c, p_at: at || null }); },
+    sweep: function () { return rpc('va_close_stale_punches'); }
+  };
+
+  var schoolKey = mode === 'station' ? 'station' : who.school_id;
+  var QKEY = 'va_queue_' + schoolKey, RKEY = 'va_roster_' + schoolKey;
   var queue = []; try { queue = JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) {}
-
   function saveQueue() { localStorage.setItem(QKEY, JSON.stringify(queue)); updateNet(); }
   function initials(s) { return ((s.first_name || '?')[0] + (s.last_name || '')[0]).toUpperCase(); }
   function isNetErr(e) { var m = VA.errText(e); return !navigator.onLine || /fetch|network|load failed|timeout/i.test(m); }
 
   async function loadBasics() {
     try {
-      school = VA.must(await sb.from('va_schools').select('*').single());
-      VA.must(await sb.from('va_classes').select('*')).forEach(function (c) { classes[c.id] = c; });
-      var studs = await VA.fetchAll(function () { return sb.from('va_students').select('id,first_name,last_name,student_code,class_id').eq('active', true); });
+      school = await api.school();
+      var studs = await api.roster();
       roster = {}; byId = {};
       studs.forEach(function (s) { roster[s.student_code] = s; byId[s.id] = s; });
-      localStorage.setItem(RKEY, JSON.stringify({ school: school, classes: classes, roster: roster }));
+      localStorage.setItem(RKEY, JSON.stringify({ school: school, roster: roster }));
     } catch (e) {
+      if (signedOut(e)) throw e;
       var cached = JSON.parse(localStorage.getItem(RKEY) || 'null');
       if (!cached) throw e;
-      school = cached.school; classes = cached.classes; roster = cached.roster;
+      school = cached.school; roster = cached.roster;
       Object.keys(roster).forEach(function (k) { byId[roster[k].id] = roster[k]; });
     }
   }
+  try { await loadBasics(); }
+  catch (e) {
+    if (mode === 'station' && signedOut(e)) { localStorage.removeItem(TOKEN_KEY); showLogin('The time clock was signed out (the password may have changed). Sign in again.'); return; }
+    VA.toast(VA.errText(e), true); return;
+  }
 
-  try { await loadBasics(); } catch (e) { VA.toast(VA.errText(e), true); return; }
-  var me = VA.must(await sb.from('va_staff').select('name,email').eq('user_id', who.user.id).maybeSingle()) || {};
-  document.getElementById('opened').textContent = 'Time Clock mode · Opened by ' + (me.name || me.email || who.user.email);
+  if (mode === 'station') {
+    document.getElementById('opened').textContent = 'Time clock · ' + school.school_name;
+    // Full screen needs a tap; ask for one when the page opens and whenever full screen is left
+    function needGate() { return !isStandalone() && !isFull() && document.getElementById('login').hidden; }
+    var gate = document.getElementById('gate');
+    gate.onclick = function () { enterFull(); gate.hidden = true; document.getElementById('code').focus(); };
+    if (needGate()) gate.hidden = false;
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+      document.addEventListener(ev, function () { if (needGate()) gate.hidden = false; });
+    });
+  } else {
+    var me = VA.must(await sb.from('va_staff').select('name,email').eq('user_id', who.user.id).maybeSingle()) || {};
+    document.getElementById('opened').textContent = 'Time Clock mode · Opened by ' + (me.name || me.email || who.user.email);
+  }
 
-  // Clock
+  // ---------- Clock ----------
   function tick() {
     var now = new Date();
     document.getElementById('time').textContent = now.toLocaleTimeString('en-US', { timeZone: school.timezone, hour: 'numeric', minute: '2-digit' });
@@ -106,7 +219,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   }
   tick(); setInterval(tick, 1000);
 
-  // Keypad
+  // ---------- Keypad ----------
   var pad = document.getElementById('pad'), code = document.getElementById('code');
   ['1','2','3','4','5','6','7','8','9','Clear','0','Enter'].forEach(function (k) {
     var b = document.createElement('button');
@@ -118,9 +231,9 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     pad.appendChild(b);
   });
 
-    // Result card
-  var resultTimer;
+  // ---------- Result card ----------
   // Only the student at the clock sees their name, briefly, then it clears for the next person
+  var resultTimer;
   function showResult(html, cls) {
     var r = document.getElementById('result');
     r.className = 'result ' + (cls || '');
@@ -139,28 +252,27 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     code.value = '';
     if (!c) return;
     var at = new Date();
-    var t = C.fmtTime(at, school.timezone);
     try {
-      var r = VA.must(await sb.rpc('va_kiosk_punch', { p_code: c }));
+      var r = await api.punch(c);
       var s = { first_name: r.first_name, last_name: r.last_name };
       if (r.duplicate) showPerson(s, 'Already clocked ' + r.action.toUpperCase() + ' · ' + C.fmtTime(r.at, school.timezone), r.action === 'out' ? 'out' : '');
       else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone));
       else showPerson(s, 'Clocked OUT · ' + C.fmtTime(r.at, school.timezone), 'out');
-      refreshPeople();
     } catch (err) {
+      if (mode === 'station' && signedOut(err)) { localStorage.removeItem(TOKEN_KEY); exitFull(); showLogin('The time clock was signed out. Sign in again.'); return; }
       if (isNetErr(err)) {
         var st = roster[c];
         if (!st) { showResult('<div><b>Student ID not recognized.</b><br>Check the number and try again.</div>', 'err'); return; }
         queue.push({ code: c, at: at.toISOString() });
         saveQueue();
-        showPerson(st, 'Saved at ' + t + ' · will sync when back online');
+        showPerson(st, 'Saved at ' + C.fmtTime(at, school.timezone) + ' · will sync when back online');
       } else {
         showResult('<div><b>' + VA.esc(VA.errText(err)) + '</b><br>Check the number and try again, or see your instructor.</div>', 'err');
       }
     }
   };
 
-  // Offline queue
+  // ---------- Offline queue ----------
   function updateNet() {
     var n = document.getElementById('net');
     var on = navigator.onLine;
@@ -173,18 +285,15 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     flushing = true;
     while (queue.length) {
       var item = queue[0];
-      try {
-        VA.must(await sb.rpc('va_kiosk_punch', { p_code: item.code, p_at: item.at }));
-        queue.shift(); saveQueue();
-      } catch (e) {
-        if (isNetErr(e)) break;
+      try { await api.punch(item.code, item.at); queue.shift(); saveQueue(); }
+      catch (e) {
+        if (isNetErr(e) || signedOut(e)) break;
         VA.toast('Could not sync a saved clock-in for ID ' + item.code + ': ' + VA.errText(e), true);
         queue.shift(); saveQueue();
       }
     }
     flushing = false;
     updateNet();
-    refreshPeople();
   }
   window.addEventListener('online', flush);
   window.addEventListener('offline', updateNet);
@@ -192,25 +301,37 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   updateNet(); flush();
 
   // Close forgotten clock-outs regularly. No list of who's in is shown on this public screen.
-  async function refreshPeople() {
-    try { await sb.rpc('va_close_stale_punches'); } catch (e) {}
-  }
-  refreshPeople(); setInterval(refreshPeople, 60000);
+  async function sweep() { try { await api.sweep(); } catch (e) {} }
+  sweep(); setInterval(sweep, 60000);
+  // Refresh names every 10 minutes so new students work offline too
+  setInterval(function () { loadBasics().catch(function () {}); }, 600000);
 
   // Keep the screen awake where supported
   try { if (navigator.wakeLock) { var lock = await navigator.wakeLock.request('screen'); document.addEventListener('visibilitychange', async function () { if (document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); }); } } catch (e) {}
 
-  // Exit needs the instructor's password, so students can't leave the clock screen
+  // ---------- Exit needs the password, so students can't leave the clock ----------
   document.getElementById('exit').onclick = function () {
-    var m = VA.modal('<h2>Exit time clock</h2><p class="muted" style="margin:0">Enter the password for ' + VA.esc(who.user.email) + '.</p>' +
+    var label = mode === 'station' ? 'the time clock password' : 'the password for ' + VA.esc(who.user.email);
+    var m = VA.modal('<h2>Exit time clock</h2><p class="muted" style="margin:0">Enter ' + label + '.</p>' +
       '<div class="field"><label for="xp">Password</label><input id="xp" type="password" autocomplete="current-password"></div>' +
       '<div class="error-box" id="xerr" hidden></div><div class="row"><button class="btn secondary" id="xc" type="button">Cancel</button><button class="btn" id="xo" type="button">Exit</button></div>');
     m.el.querySelector('#xp').focus();
     m.el.querySelector('#xc').onclick = m.close;
+    function fail(msg) { var x = m.el.querySelector('#xerr'); x.textContent = msg; x.hidden = false; }
     async function go() {
-      var r = await sb.auth.signInWithPassword({ email: who.user.email, password: m.el.querySelector('#xp').value });
-      if (r.error) { var x = m.el.querySelector('#xerr'); x.textContent = VA.errText(r.error); x.hidden = false; return; }
-      location.href = 'director.html';
+      var pw = m.el.querySelector('#xp').value;
+      if (mode === 'station') {
+        var v = await sb.rpc('va_station_verify', { p_token: token, p_password: pw });
+        if (v.error) { fail(VA.errText(v.error)); return; }
+        if (!v.data) { fail('Wrong password'); return; }
+        await sb.rpc('va_station_logout', { p_token: token });
+        localStorage.removeItem(TOKEN_KEY);
+        exitFull(); location.reload();
+      } else {
+        var r = await sb.auth.signInWithPassword({ email: who.user.email, password: pw });
+        if (r.error) { fail(VA.errText(r.error)); return; }
+        location.href = 'director.html';
+      }
     }
     m.el.querySelector('#xo').onclick = go;
     m.el.querySelector('#xp').onkeydown = function (e) { if (e.key === 'Enter') go(); };
