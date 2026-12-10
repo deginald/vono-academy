@@ -24,7 +24,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .dot.off { background: #FBBF24; }
 .exit { background: rgba(255,255,255,0.1); color: #fff; border: 0; border-radius: 10px; min-height: 40px; padding: 0 14px; font: 600 14px Inter, sans-serif; cursor: pointer; }
 .wrap { flex: 1; display: flex; flex-wrap: wrap; }
-.clockside { flex: 1 1 460px; padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.clockside { flex: 1 1 100%; padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .time { font-family: 'Space Grotesk', sans-serif; font-size: 64px; font-weight: 700; text-align: center; line-height: 1; }
 .date { font-size: 17px; color: var(--soft); text-align: center; margin-top: 6px; }
 .result { width: 100%; max-width: 440px; min-height: 96px; border-radius: 16px; padding: 16px 18px; display: flex; align-items: center; gap: 16px; background: #fff; color: var(--ink); }
@@ -44,16 +44,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .pad button:active { background: rgba(255,255,255,0.22); }
 .pad .wide { font-size: 17px; }
 .pad .go { background: var(--teal); }
-.list { flex: 0 1 380px; min-width: 300px; background: rgba(255,255,255,0.05); border-left: 1px solid rgba(255,255,255,0.12); padding: 24px 20px; display: flex; flex-direction: column; gap: 10px; }
-.list h2 { font-size: 20px; }
-.person { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.06); }
-.person .av { width: 36px; height: 36px; border-radius: 50%; background: var(--navy-2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
-.person .tm { font-size: 13px; color: var(--soft); }
-.tag { margin-left: auto; font-size: 12px; font-weight: 700; }
-.note { margin-top: auto; font-size: 13px; line-height: 1.45; color: var(--soft); }
-#people { display: flex; flex-direction: column; gap: 8px; overflow: auto; max-height: 60vh; }
 .modal { color: var(--ink); }
-@media (max-width: 860px) { .list { border-left: 0; border-top: 1px solid rgba(255,255,255,0.12); flex-basis: 100%; } }
 </style>
 </head>
 <body>
@@ -71,11 +62,6 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       <div class="pad" id="pad"></div>
     </form>
   </section>
-  <aside class="list">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>In now</h2><span class="muted" style="color:var(--soft);font-size:14px" id="count"></span></div>
-    <div id="people"></div>
-    <div class="note" id="note"></div>
-  </aside>
 </div>
 <script>
 (async function () {
@@ -132,16 +118,15 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     pad.appendChild(b);
   });
 
-  function lateText(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
-
-  // Result card
+    // Result card
   var resultTimer;
+  // Only the student at the clock sees their name, briefly, then it clears for the next person
   function showResult(html, cls) {
     var r = document.getElementById('result');
     r.className = 'result ' + (cls || '');
     r.innerHTML = html;
     clearTimeout(resultTimer);
-    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = 'Enter your student ID'; }, 7000);
+    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = 'Enter your student ID'; }, cls === 'err' ? 4000 : 3000);
   }
   function showPerson(s, line, lineCls) {
     showResult('<div class="avatar">' + VA.esc(initials(s)) + '</div><div style="display:flex;flex-direction:column;gap:2px"><span class="nm">' +
@@ -159,7 +144,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       var r = VA.must(await sb.rpc('va_kiosk_punch', { p_code: c }));
       var s = { first_name: r.first_name, last_name: r.last_name };
       if (r.duplicate) showPerson(s, 'Already clocked ' + r.action.toUpperCase() + ' · ' + C.fmtTime(r.at, school.timezone), r.action === 'out' ? 'out' : '');
-      else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone) + (r.late_minutes > 0 ? ' · Late ' + lateText(r.late_minutes) : ''), r.late_minutes > 0 ? 'late' : '');
+      else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone));
       else showPerson(s, 'Clocked OUT · ' + C.fmtTime(r.at, school.timezone), 'out');
       refreshPeople();
     } catch (err) {
@@ -206,40 +191,10 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   setInterval(flush, 30000);
   updateNet(); flush();
 
-  // Who is in now
+  // Close forgotten clock-outs regularly. No list of who's in is shown on this public screen.
   async function refreshPeople() {
-    try {
-      await sb.rpc('va_close_stale_punches');
-      var today = C.localDate(new Date(), school.timezone);
-      var since = C.zoned(today, '00:00', school.timezone).toISOString();
-      var rows = VA.must(await sb.from('va_punches').select('student_id,in_at,out_at').gte('in_at', since).order('in_at'));
-      var first = {}, open = {};
-      rows.forEach(function (p) {
-        if (!first[p.student_id]) first[p.student_id] = p.in_at;
-        if (!p.out_at) open[p.student_id] = p.in_at;
-      });
-      var ids = Object.keys(open);
-      document.getElementById('count').textContent = ids.length + ' of ' + Object.keys(byId).length;
-      var html = ids.map(function (id) {
-        var s = byId[id]; if (!s) return '';
-        var cls = classes[s.class_id], tag = '', color = '';
-        if (cls) {
-          var startMs = C.zoned(today, cls.start_time, school.timezone).getTime();
-          var lateBy = (new Date(first[id]).getTime() - startMs) / 60000;
-          if (lateBy > school.grace_minutes) { tag = 'LATE'; color = '#FBBF24'; }
-          else if (lateBy > 0) { tag = 'GRACE'; color = '#93C5FD'; }
-          else { tag = 'ON TIME'; color = '#34D399'; }
-        }
-        return '<div class="person"><div class="av">' + VA.esc(initials(s)) + '</div><div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:600">' +
-          VA.esc(s.first_name + ' ' + s.last_name) + '</span><span class="tm">In ' + C.fmtTime(open[id], school.timezone) + '</span></div><span class="tag" style="color:' + color + '">' + tag + '</span></div>';
-      }).join('');
-      document.getElementById('people').innerHTML = html || '<div style="color:var(--soft);font-size:14px">No one is clocked in right now.</div>';
-    } catch (e) {
-      if (!isNetErr(e)) VA.toast(VA.errText(e), true);
-    }
+    try { await sb.rpc('va_close_stale_punches'); } catch (e) {}
   }
-  var clockouts = Object.keys(classes).map(function (k) { return classes[k].name + ' ' + C.fmtTime(C.zoned('2026-01-05', classes[k].auto_clockout, 'UTC'), 'UTC'); });
-  document.getElementById('note').textContent = 'Anyone who forgets to clock out is clocked out automatically (' + clockouts.join(', ') + ') and flagged for the instructor.';
   refreshPeople(); setInterval(refreshPeople, 60000);
 
   // Keep the screen awake where supported
