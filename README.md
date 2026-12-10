@@ -27,8 +27,9 @@ Vono Academy shares the Clinic Rotation Supabase project for now. Every Vono Aca
 2. Choose **Create school**. You become the director.
 3. In **School settings**, set the semester dates, breaks, the online-hours limit and your classes. Each class day can be **Off**, **In person** or **Online** (with the hours it's worth).
 4. In **Students**, add each student with their student ID and email. For students moving over from Discovery Pro, set the **tracking start date** to their first day on Vono Academy, and enter the hours and absence hours they already have.
-5. In **Staff**, invite instructors by email.
-6. Students and instructors create their own accounts with the same email they were added with. They connect automatically.
+5. In **Required services**, start with the standard barbering list (or build your own) and enter how many of each are required.
+6. In **Staff**, invite instructors by email.
+7. Students and instructors create their own accounts with the same email they were added with. They connect automatically.
 
 ## How hours are counted
 
@@ -39,6 +40,12 @@ Vono Academy shares the Clinic Rotation Supabase project for now. Every Vono Aca
 - **Breaks** are date ranges. No absences count during a break.
 - **Forgotten clock-outs** are closed at the class's auto clock-out time and flagged for review.
 - Time records are never deleted. Every correction needs a reason and is saved with who made it and when.
+
+## Services
+
+- Instructors log services from **Log services**: pick the student, tap + for each service, save.
+- Students see each service's progress on their phone (Services tab).
+- A logged entry can be fixed from the student's page (Fix). It needs a reason and is saved in the change history. Nothing is deleted.
 
 ## Privacy
 

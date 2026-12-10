@@ -265,6 +265,25 @@
     return null;
   }
 
+  // ---------- Services ----------
+
+  // types: active service types (sorted); done: {typeId: total}
+  function servicesSummary(types, done) {
+    done = done || {};
+    var need = 0, got = 0, cats = [], byCat = {};
+    types.forEach(function (t) {
+      var d = Number(done[t.id] || 0), r = Number(t.required || 0);
+      var item = { id: t.id, name: t.name, category: t.category || '', done: d, required: r, left: Math.max(0, r - d), complete: r > 0 && d >= r };
+      if (r > 0) { need += r; got += Math.min(d, r); }
+      if (!byCat[item.category]) { byCat[item.category] = { name: item.category, items: [] }; cats.push(byCat[item.category]); }
+      byCat[item.category].items.push(item);
+    });
+    var all = [].concat.apply([], cats.map(function (c) { return c.items; }));
+    var mostNeeded = all.filter(function (i) { return i.left > 0; })
+      .sort(function (a, b) { return (b.left / b.required) - (a.left / a.required); }).slice(0, 3);
+    return { categories: cats, items: all, pct: need ? Math.round(got / need * 100) : null, mostNeeded: mostNeeded };
+  }
+
   // ---------- Formatting ----------
 
   function hrs(minutes, digits) {
@@ -289,7 +308,7 @@
     partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
-    groupByDay: groupByDay, studentSummary: studentSummary, warningLevel: warningLevel,
+    groupByDay: groupByDay, studentSummary: studentSummary, servicesSummary: servicesSummary, warningLevel: warningLevel,
     hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

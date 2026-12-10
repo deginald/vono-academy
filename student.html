@@ -39,7 +39,7 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px;
 .tile .v { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-top: 4px; }
 .line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
-nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 4px 12px; }
+nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 4px 12px; }
 nav button { border: 0; background: none; min-height: 48px; font: 500 13px Inter, sans-serif; color: var(--muted); cursor: pointer; }
 nav button.on { font-weight: 700; color: var(--teal); }
 .day { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; justify-content: space-between; gap: 12px; }
@@ -56,10 +56,12 @@ nav button.on { font-weight: 700; color: var(--teal); }
   </header>
   <main id="home"><div class="loading">Loading…</div></main>
   <main id="hours" hidden></main>
+  <main id="services" hidden></main>
 </div>
 <nav><div class="in">
   <button class="on" data-tab="home" type="button">Home</button>
   <button data-tab="hours" type="button">Hours</button>
+  <button data-tab="services" type="button">Services</button>
   <button id="out" type="button">Sign out</button>
 </div></nav>
 <script>
@@ -75,6 +77,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
       document.getElementById('home').hidden = b.dataset.tab !== 'home';
       document.getElementById('hours').hidden = b.dataset.tab !== 'hours';
+      document.getElementById('services').hidden = b.dataset.tab !== 'services';
       window.scrollTo(0, 0);
     };
   });
@@ -95,8 +98,28 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
     var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
     render(school, me, cls, punches, s);
+    var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
+    var done = {};
+    VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
+    renderServices(C.servicesSummary(types, done));
   } catch (e) {
     document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
+  }
+
+  function renderServices(v) {
+    var el = document.getElementById('services');
+    if (!v.items.length) { el.innerHTML = '<h2 style="font-size:20px">My services</h2><div class="muted">Your school hasn\u2019t set up required services yet.</div>'; return; }
+    el.innerHTML = '<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="label-caps">Services toward graduation</div>' +
+      '<div class="big">' + (v.pct == null ? '\u2014' : v.pct + '%') + '</div><div class="bar"><div style="width:' + (v.pct || 0) + '%"></div></div></div>' +
+      v.categories.map(function (c) {
+        return '<div class="card" style="display:flex;flex-direction:column;gap:12px;padding:14px 16px"><div class="label-caps" style="font-size:12px">' + VA.esc(c.name || 'Services') + '</div>' +
+          c.items.map(function (i) {
+            var pct = i.required ? Math.min(100, i.done / i.required * 100) : 0;
+            return '<div style="display:flex;flex-direction:column;gap:5px"><div class="line"><span style="font-weight:600">' + VA.esc(i.name) + '</span>' +
+              '<span style="font-weight:600;color:' + (i.complete ? 'var(--green)' : 'var(--muted)') + '">' + (i.required ? (i.complete ? 'Done' : i.done + ' of ' + i.required) : i.done) + '</span></div>' +
+              (i.required ? '<div style="height:5px;border-radius:3px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + pct.toFixed(0) + '%;background:' + (i.complete ? 'var(--green)' : 'var(--teal)') + '"></div></div>' : '') + '</div>';
+          }).join('') + '</div>';
+      }).join('');
   }
 
   function render(school, me, cls, punches, s) {

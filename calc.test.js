@@ -97,3 +97,13 @@ console.log('calc tests passed');
   assert.ok(Math.abs(s.totalHours - (3 + 6)) < 1e-9);
   console.log('online replace tests passed');
 }
+
+{
+  const types = [{ id: 'a', name: 'Clipper Cuts', category: 'Haircut', required: 50 }, { id: 'b', name: 'Razor', category: 'Haircut', required: 10 }, { id: 'c', name: 'Relaxer', category: 'Chemical', required: 5 }, { id: 'd', name: 'Extra', category: 'Chemical', required: 0 }];
+  const s = C.servicesSummary(types, { a: 60, b: 5, c: 1, d: 3 });
+  assert.strictEqual(s.pct, Math.round((50 + 5 + 1) / 65 * 100));
+  assert.strictEqual(s.categories.length, 2);
+  assert.strictEqual(s.mostNeeded[0].name, 'Relaxer');
+  assert.strictEqual(s.items.find(i => i.id === 'a').complete, true);
+  console.log('services tests passed');
+}
