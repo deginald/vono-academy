@@ -160,7 +160,7 @@ async function buildPdf(PDFLib, item) {
   var doc = await PDFLib.PDFDocument.create();
   var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
   var bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-  var W = 612, H = 792, M = 64;
+  var W = 612, H = 792, M = 72;   // US Letter, 1-inch margins
   var page = doc.addPage([W, H]), y = H - M;
   var ink = PDFLib.rgb(0.08, 0.13, 0.24), blue = PDFLib.rgb(0.12, 0.31, 0.4), grey = PDFLib.rgb(0.45, 0.48, 0.55);
   var set = noticeSettings(item.school), lh = set.letterhead, n = item.notice, d = n.data || {}, st = item.student;
@@ -233,15 +233,18 @@ async function buildPdf(PDFLib, item) {
     });
     y -= s * 1.6;
   }
-  function table(headers, rows, widths) {
-    var s = 10, rh = 18, x0 = M;
+  function table(headers, rows, widths, align, compact) {
+    var s = compact ? 9.5 : 10, rh = compact ? 15.5 : 18, x0 = M;
+    align = align || [];
     function row(cells, isHead) {
+      if (!isHead && y - rh < M) { page = doc.addPage([W, H]); y = H - M; row(headers, true); }
       need(rh);
       var x = x0;
       cells.forEach(function (c, i) {
         var f = isHead ? font : font, t = safe(f, c), wmax = widths[i] - 8;
         while (t.length > 1 && f.widthOfTextAtSize(t, s) > wmax) t = t.slice(0, -2) + '…';
-        page.drawText(t, { x: x + 4, y: y - 13, size: s, font: f, color: ink });
+        var tx = align[i] === 'right' ? x + widths[i] - 4 - f.widthOfTextAtSize(t, s) : x + 4;
+        page.drawText(t, { x: tx, y: y - rh + (compact ? 4.5 : 5), size: s, font: isHead ? bold : font, color: ink });
         if (i > 0) page.drawLine({ start: { x: x, y: y }, end: { x: x, y: y - rh }, thickness: 0.6, color: grey });
         x += widths[i];
       });
@@ -253,16 +256,16 @@ async function buildPdf(PDFLib, item) {
     rows.forEach(function (r) { row(r, false); });
     y -= 8;
   }
-  async function logo() {
+  async function logo(maxH) {
     if (!lh.logo || !/^data:image\/(jpeg|jpg|png);base64,/.test(lh.logo)) return;
     try {
       var b64 = lh.logo.split(',')[1];
       var bytes = typeof Buffer !== 'undefined' ? Buffer.from(b64, 'base64') : Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
       var img = /png/.test(lh.logo.slice(0, 30)) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-      var hgt = 64, wdt = img.width * hgt / img.height;
+      var hgt = maxH || 64, wdt = img.width * hgt / img.height;
       if (wdt > 260) { wdt = 260; hgt = img.height * wdt / img.width; }
       page.drawImage(img, { x: (W - wdt) / 2, y: y - hgt, width: wdt, height: hgt });
-      y -= hgt + 18;
+      y -= hgt + (maxH ? 10 : 18);
     } catch (e) { /* a bad logo never stops the letter */ }
   }
   function letterhead() {
@@ -341,6 +344,39 @@ async function buildPdf(PDFLib, item) {
     }
     rule(1.5);
     para('If you have questions about your attendance, please contact your instructor or the Barber School office.', { size: 10 });
+  } else if (n.kind === 'progress') {
+    await logo(46);
+    var top = y;
+    letterhead();
+    var after = y;
+    // Title on the right of the letterhead
+    var t1 = 'Progress Report', t2 = d.month || '';
+    page.drawText(safe(font, t1), { x: W - M - font.widthOfTextAtSize(t1, 17), y: top - 17, size: 17, font: font, color: blue });
+    page.drawText(safe(font, t2), { x: W - M - font.widthOfTextAtSize(safe(font, t2), 11), y: top - 34, size: 11, font: font, color: blue });
+    y = after;
+    rule(1.5);
+    label('Student:', name + '     Student ID: ' + st.student_code);
+    label('Class:', [st.class_name, st.level].filter(Boolean).join(' \u00b7 ') || '\u2014');
+    label('Report date:', fmtLong(d.date));
+    y -= 6;
+    text('Summary', { bold: true, size: 14, color: blue, lh: 20 });
+    var pct = d.required_hours ? Math.round(d.total_hours * 100 / d.required_hours) : 0;
+    var sched = d.behind_minutes > 30 ? (Math.round(d.behind_minutes / 6) / 10) + ' hours behind' : d.behind_minutes < -30 ? (Math.round(-d.behind_minutes / 6) / 10) + ' hours ahead' : 'On schedule';
+    table(['Item', 'Result'], [
+      ['Total hours', d.total_hours + ' of ' + Number(d.required_hours).toLocaleString('en-US') + ' (' + pct + '%)'],
+      ['Hours in ' + d.month, String(d.month_hours)],
+      ['Schedule', sched],
+      ['Absence hours' + (d.semester_name ? ' (' + d.semester_name + ')' : ''), d.absence_hours + (d.absence_limit ? ' of ' + d.absence_limit : '')],
+      ['Services', d.services_pct === null || d.services_pct === undefined ? 'None required' : d.services_pct + '% of required']
+    ], [228, 240], null, true);
+    if ((d.services || []).length) {
+      text('Services', { bold: true, size: 14, color: blue, lh: 20 });
+      table(['Service', 'Done', 'Required', '%'], d.services.map(function (x) {
+        return [x.name, String(x.done), String(x.required), (x.required ? Math.min(100, Math.round(x.done * 100 / x.required)) : 0) + '%'];
+      }), [258, 70, 70, 70], ['left', 'right', 'right', 'right'], true);
+    }
+    y -= 6;
+    para('Questions about your progress? Talk with your instructor.', { size: 9.5, color: grey });
   } else {
     text(n.title, { bold: true, size: 16 });
     para(d.message || '');
@@ -371,6 +407,15 @@ function buildEmail(item) {
       html: p(hi) + p('You’ve missed <b>' + d.hours_missed + ' of the ' + d.limit_hours + '</b> absence hours allowed' + (d.semester_name ? ' this semester (' + escHtml(d.semester_name) + ')' : '') + '. Your Attendance Reporting Notice is attached.') +
         p('Please open the Vono Academy app to read and sign it. If something is keeping you from class, talk with your instructor or the director.') + foot };
   }
+  if (n.kind === 'progress') {
+    var pd = n.data || {};
+    return { subject: 'Your progress report: ' + (pd.month || ''), filename: 'Progress report ' + (pd.month || '') + '.pdf',
+      html: p(hi) + p('Your progress report for <b>' + escHtml(pd.month || '') + '</b> is attached.') +
+        p('<b>Total hours:</b> ' + pd.total_hours + ' of ' + Number(pd.required_hours).toLocaleString('en-US') + '<br><b>Hours this month:</b> ' + pd.month_hours +
+          '<br><b>Absence hours:</b> ' + pd.absence_hours + (pd.absence_limit ? ' of ' + pd.absence_limit : '') +
+          (pd.services_pct === null || pd.services_pct === undefined ? '' : '<br><b>Services:</b> ' + pd.services_pct + '% of required')) +
+        p('You can also see it anytime in the Vono Academy app.') + foot };
+  }
   return { subject: n.title, html: p(hi) + p(escHtml((n.data || {}).message || n.title)) + foot };
 }
 
@@ -385,7 +430,7 @@ async function emailOne(deps, item) {
   var n = item.notice, st = item.student, set = noticeSettings(item.school);
   if (!st.email) { await deps.admin.rpc('va_notify_mark', { p_notice: n.id, p_ok: false, p_error: 'No email on file' }); return { id: n.id, ok: false, error: 'No email on file' }; }
   var e = buildEmail(item);
-  var pdf = n.kind === 'checkin' || n.kind === 'progress' ? null : await buildPdf(deps.PDFLib, item);
+  var pdf = n.kind === 'checkin' ? null : await buildPdf(deps.PDFLib, item);
   var addr = (deps.env.EMAIL_FROM || 'Vono Academy <notices@vonoacademy.com>').match(/<([^>]+)>/);
   var from = (set.letterhead.name || item.school.name) + ' via Vono Academy <' + (addr ? addr[1] : deps.env.EMAIL_FROM) + '>';
   var payload = { from: from, to: [st.email], subject: e.subject, html: e.html };

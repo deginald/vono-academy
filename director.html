@@ -612,7 +612,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   async function sendNotice(s, kind, title, data, quiet) {
     var r = await sb.rpc('va_create_notice', { p_student: s.id, p_kind: kind, p_title: title, p_data: data });
     if (r.error) throw r.error;
-    if (kind === 'writeup' || kind === 'dismissal') {
+    if (kind === 'writeup' || kind === 'dismissal' || kind === 'progress') {
       if (!s.email) { if (!quiet) VA.toast('Saved. ' + fullName(s) + ' has no email on file, so it wasn’t emailed.', true); return r.data; }
       try { await VA.notify('send', { notice_id: r.data }); }
       catch (e) { VA.toast('Saved to the student’s record, but the email didn’t send: ' + VA.errText(e), true); return r.data; }
@@ -652,7 +652,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   function progressForm(s) {
     var d = progressData(s);
     var m = VA.modal('<h2>Progress report for ' + esc(fullName(s)) + '</h2>' + progressHtml(d) +
-      '<div class="muted" style="font-size:13px">Shows as a pop-up in the student’s app and is saved to their record.</div>' +
+      '<div class="muted" style="font-size:13px">Shows as a pop-up in the student’s app' + (s.email ? ', is emailed to ' + esc(s.email) + ' as a PDF,' : '') + ' and is saved to their record.</div>' +
       '<div class="error-box" id="pe" hidden></div><div class="row"><button class="btn secondary" id="px" type="button">Cancel</button><button class="btn" id="ps" type="button">Send</button></div>');
     m.el.querySelector('#px').onclick = m.close;
     m.el.querySelector('#ps').onclick = async function () {
@@ -668,7 +668,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="muted" id="bn" style="font-size:14px"></div>' +
       '<div class="error-box" id="be" hidden></div><div class="row"><button class="btn secondary" id="bx" type="button">Cancel</button><button class="btn" id="bs" type="button">Send</button></div>');
     function pick() { var c = m.el.querySelector('#bc').value; return act.filter(function (x) { return statusOf(x) === 'enrolled' && (!c || x.class_id === c); }); }
-    function count() { var n = pick().length; m.el.querySelector('#bn').textContent = n + ' student' + (n === 1 ? '' : 's') + ' will get this month’s progress report as a pop-up in their app.'; m.el.querySelector('#bs').textContent = 'Send ' + n + ' report' + (n === 1 ? '' : 's'); }
+    function count() { var n = pick().length; m.el.querySelector('#bn').textContent = n + ' student' + (n === 1 ? '' : 's') + ' will get this month’s progress report as a pop-up in their app and by email (as a PDF).'; m.el.querySelector('#bs').textContent = 'Send ' + n + ' report' + (n === 1 ? '' : 's'); }
     count(); m.el.querySelector('#bc').onchange = count;
     m.el.querySelector('#bx').onclick = m.close;
     m.el.querySelector('#bs').onclick = async function () {
@@ -720,7 +720,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var st = n.signed_at ? '<span class="chip ok">Signed ' + fmtDT(n.signed_at) + '</span>' : n.read_at ? '<span class="chip ok">Read ' + fmtDT(n.read_at) + '</span>'
         : n.kind === 'dismissal' ? '' : '<span class="chip serious">Not read yet</span>';
       var mail = n.send_email ? (n.emailed_at ? ' · emailed' : n.email_error ? ' · <span style="color:var(--red)">not emailed: ' + esc(n.email_error) + '</span>' : ' · email waiting') : '';
-      var pdf = ['writeup', 'attendance', 'dismissal'].indexOf(n.kind) !== -1 ? '<button class="btn secondary small" data-pdf="' + n.id + '" type="button">PDF</button>' : '';
+      var pdf = ['writeup', 'attendance', 'dismissal', 'progress'].indexOf(n.kind) !== -1 ? '<button class="btn secondary small" data-pdf="' + n.id + '" type="button">PDF</button>' : '';
       return '<div class="flag"><div><div class="t">' + esc(KIND[n.kind] || n.kind) + (n.kind === 'writeup' || n.kind === 'progress' ? ': ' + esc(n.title.replace(/^Progress report: /, '')) : '') + '</div><div class="d">' +
         fmtDT(n.created_at) + ' · by ' + esc(n.created_by_name || 'staff') + mail + '</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + st + pdf + '</div></div>';
     }).join('') : 'No notices yet.';
