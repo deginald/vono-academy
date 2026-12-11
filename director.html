@@ -666,8 +666,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     if (s) pick = s.class_id && multi ? s.class_id : '';
     if (pick && !S.classById[pick]) pick = '';
     function studentOptions() {
-      return '<option value="">Choose a student</option>' + act.filter(function (x) { return !multi || !pick || x.class_id === pick; }).map(function (x) {
-        return '<option value="' + x.id + '"' + (s && s.id === x.id ? ' selected' : '') + '>' + esc(x.last_name + ', ' + x.first_name + ' · ' + x.student_code) + '</option>';
+      var list = act.filter(function (x) { return !multi || !pick || x.class_id === pick; });
+      var seen = {};
+      list.forEach(function (x) { var k = (x.first_name + ' ' + x.last_name).toLowerCase(); seen[k] = (seen[k] || 0) + 1; });
+      return '<option value="">Choose a student</option>' + list.map(function (x) {
+        var nm = x.last_name + ', ' + x.first_name;
+        // Two students with the same name: add the class (never the student ID) so they can be told apart
+        if (seen[(x.first_name + ' ' + x.last_name).toLowerCase()] > 1) nm += ' (' + (S.classById[x.class_id] ? S.classById[x.class_id].name : 'no class') + ')';
+        return '<option value="' + x.id + '"' + (s && s.id === x.id ? ' selected' : '') + '>' + esc(nm) + '</option>';
       }).join('');
     }
     main.innerHTML = head('Log services', 'Tap + for each service the student completed') +
