@@ -84,49 +84,61 @@ nav button.on { font-weight: 700; color: var(--teal); }
     };
   });
 
-  try {
-    var school = VA.must(await sb.from('va_schools').select('*').single());
-    var me = VA.must(await sb.from('va_students').select('*').eq('user_id', who.user.id).limit(1).single());
-    var cls = me.class_id ? VA.must(await sb.from('va_classes').select('*').eq('id', me.class_id).maybeSingle()) : null;
-    var tz = school.timezone, now = new Date(), today = C.localDate(now, tz);
-    var absStart = school.semester_start && school.semester_start > me.start_date ? school.semester_start : me.start_date;
-    var from = [absStart, me.start_date, C.addDays(today, -40)].sort()[0];
-    var punches = await VA.fetchAll(function () {
-      return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
-        .gte('in_at', C.zoned(from, '00:00', tz).toISOString()).order('in_at');
-    });
-    var totals = VA.must(await sb.rpc('va_student_totals'));
-    var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
-    var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
-    me.pauses = VA.must(await sb.from('va_student_pauses').select('start_date,end_date,kind').eq('student_id', me.id));
-    me.moves = VA.must(await sb.from('va_class_moves').select('from_class_id,to_class_id,effective_date').eq('student_id', me.id));
-    me.classesById = {};
-    if (cls) me.classesById[cls.id] = cls;
-    var ids = me.moves.map(function (m) { return m.from_class_id; }).filter(function (x) { return x && !me.classesById[x]; });
-    if (ids.length) VA.must(await sb.from('va_classes').select('*').in('id', ids)).forEach(function (c) { me.classesById[c.id] = c; });
-    var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
-    render(school, me, cls, punches, s);
-    // Last semester's absences, for the line under Recent absences
+  var lastOk = 0, firstLoad = true;
+  async function loadAll() {
     try {
-      var last = VA.must(await sb.from('va_semesters').select('*').order('end_date', { ascending: false }).limit(1));
-      if (last.length && last[0].end_date >= me.start_date) {
-        var sem = last[0];
-        var lp = await VA.fetchAll(function () {
-          return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
-            .gte('in_at', C.zoned(sem.start_date, '00:00', tz).toISOString()).lte('in_at', C.zoned(sem.end_date, '23:59', tz).toISOString()).order('in_at');
-        });
-        var ls = C.studentSummary(me, cls, Object.assign({}, school, { semester_start: sem.start_date, semester_end: sem.end_date }), lp, worked, now, removals);
-        var el = document.getElementById('lastsem');
-        if (el) el.textContent = 'Last semester (' + sem.name + '): ' + C.hrs(ls.absenceMinutes) + ' absence hrs';
-      }
-    } catch (e) {}
-    var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
-    var done = {};
-    VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
-    renderServices(C.servicesSummary(types, done));
-  } catch (e) {
-    document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
+      var school = VA.must(await sb.from('va_schools').select('*').single());
+      var me = VA.must(await sb.from('va_students').select('*').eq('user_id', who.user.id).limit(1).single());
+      var cls = me.class_id ? VA.must(await sb.from('va_classes').select('*').eq('id', me.class_id).maybeSingle()) : null;
+      var tz = school.timezone, now = new Date(), today = C.localDate(now, tz);
+      var absStart = school.semester_start && school.semester_start > me.start_date ? school.semester_start : me.start_date;
+      var from = [absStart, me.start_date, C.addDays(today, -40)].sort()[0];
+      var punches = await VA.fetchAll(function () {
+        return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
+          .gte('in_at', C.zoned(from, '00:00', tz).toISOString()).order('in_at');
+      });
+      var totals = VA.must(await sb.rpc('va_student_totals'));
+      var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
+      var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
+      me.pauses = VA.must(await sb.from('va_student_pauses').select('start_date,end_date,kind').eq('student_id', me.id));
+      me.moves = VA.must(await sb.from('va_class_moves').select('from_class_id,to_class_id,effective_date').eq('student_id', me.id));
+      me.classesById = {};
+      if (cls) me.classesById[cls.id] = cls;
+      var ids = me.moves.map(function (m) { return m.from_class_id; }).filter(function (x) { return x && !me.classesById[x]; });
+      if (ids.length) VA.must(await sb.from('va_classes').select('*').in('id', ids)).forEach(function (c) { me.classesById[c.id] = c; });
+      var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
+      render(school, me, cls, punches, s);
+      // Last semester's absences, for the line under Recent absences
+      try {
+        var last = VA.must(await sb.from('va_semesters').select('*').order('end_date', { ascending: false }).limit(1));
+        if (last.length && last[0].end_date >= me.start_date) {
+          var sem = last[0];
+          var lp = await VA.fetchAll(function () {
+            return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
+              .gte('in_at', C.zoned(sem.start_date, '00:00', tz).toISOString()).lte('in_at', C.zoned(sem.end_date, '23:59', tz).toISOString()).order('in_at');
+          });
+          var ls = C.studentSummary(me, cls, Object.assign({}, school, { semester_start: sem.start_date, semester_end: sem.end_date }), lp, worked, now, removals);
+          var el = document.getElementById('lastsem');
+          if (el) el.textContent = 'Last semester (' + sem.name + '): ' + C.hrs(ls.absenceMinutes) + ' absence hrs';
+        }
+      } catch (e) {}
+      var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
+      var done = {};
+      VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
+      renderServices(C.servicesSummary(types, done));
+      lastOk = Date.now(); firstLoad = false; showUpdated();
+    } catch (e) {
+      if (firstLoad) document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
+      else { var u = document.getElementById('updated'); if (u) u.textContent = 'Couldn’t update. Check your internet connection.'; }
+    }
   }
+  function showUpdated() {
+    var u = document.getElementById('updated');
+    if (u && lastOk) u.textContent = VA.updatedText(lastOk);
+  }
+  setInterval(showUpdated, 30000);
+  await loadAll();
+  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools'], loadAll);
 
   function renderServices(v) {
     var el = document.getElementById('services');
@@ -189,7 +201,8 @@ nav button.on { font-weight: 700; color: var(--teal); }
       '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
       '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences' + (school.semester_name ? ' · ' + VA.esc(school.semester_name) : '') + '</div>' + absList +
-      '<div class="muted" id="lastsem" style="font-size:13px"></div></div>';
+      '<div class="muted" id="lastsem" style="font-size:13px"></div></div>' +
+      '<div class="muted" id="updated" style="font-size:12px;text-align:center;padding:4px 0 8px">' + VA.updatedText(Date.now()) + '</div>';
 
     // Hours tab: last 30 days
     var byDay = C.groupByDay(punches, tz), online = {};

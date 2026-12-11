@@ -132,3 +132,7 @@ Staff and student logins lock after 5 wrong passwords in a row (School settings 
 School settings → Semesters → **Start a new semester** (name, first day, last day). The current semester is saved to the list, every student's absences start at 0 on the first day, and the absence limit applies again. Nothing is erased: each student's page has a picker to view any past semester's absences, and the Final summary lists absences per semester. Schools without semesters can leave the dates empty; absences then count from each student's start date.
 
 Class changes have a start date. Days before it keep the old class's schedule for hours, lunch and absences.
+
+## Live updates
+
+Run `update-live.sql` once. The student page and the director pages then refresh within a second or two when services are logged, someone clocks in or out, or time records change. They also refresh when the app comes back on screen, and every 2 minutes as a backup. Pages with forms (Log services, School settings, Staff, Required services) and open pop-ups aren't redrawn while in use.

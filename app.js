@@ -219,7 +219,42 @@
     };
   }
 
+  // Live updates: run refresh() soon after any change to these tables, when the page
+  // comes back on screen, and every 2 minutes as a backup.
+  function live(tables, refresh) {
+    var timer = null, last = Date.now(), busy = false, again = false;
+    async function run() {
+      if (document.hidden) return;
+      if (busy) { again = true; return; }
+      busy = true; last = Date.now();
+      try { await refresh(); } catch (e) { console.error(e); }
+      busy = false;
+      if (again) { again = false; soon(300); }
+    }
+    function soon(ms) { clearTimeout(timer); timer = setTimeout(run, ms == null ? 700 : ms); }
+    try {
+      if (sb.channel) {
+        var ch = sb.channel('va-live-' + Math.random().toString(36).slice(2));
+        tables.forEach(function (t) { ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, function () { soon(); }); });
+        ch.subscribe();
+      }
+    } catch (e) { console.error(e); }
+    function back() { if (!document.hidden && Date.now() - last > 5000) soon(50); }
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    window.addEventListener('online', function () { soon(50); });
+    setInterval(function () { if (!document.hidden && Date.now() - last > 115000) soon(50); }, 30000);
+    return { now: function () { soon(0); } };
+  }
+
+  // "Updated just now" / "Updated 3 min ago"
+  function updatedText(t) {
+    var m = Math.floor((Date.now() - t) / 60000);
+    return m < 1 ? 'Updated just now' : 'Updated ' + m + ' min ago';
+  }
+
   window.VA = {
+    live: live, updatedText: updatedText,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,
     link: link, homeFor: homeFor, requireRole: requireRole, fetchAll: fetchAll,

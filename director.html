@@ -1270,7 +1270,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Router ----------
   var lastLogged = '';
-  function route() {
+  function route(keepScroll) {
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff' }[top] || 'dashboard';
@@ -1280,7 +1280,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
     document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'student' ? 'students' : top)); });
-    window.scrollTo(0, 0);
+    if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
         : ({ dashboard: 'Dashboard', students: 'Students list', flags: 'Flags to review' }[top] || top);
@@ -1299,6 +1299,29 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
   window.addEventListener('hashchange', function () { route(); });
   await reload();
+
+  // ---------- Live updates ----------
+  // Pages with forms (Log services, settings, staff, required services) aren't redrawn while
+  // someone may be typing; they get the new data the next time they're opened.
+  var lastOk = Date.now();
+  async function liveRefresh() {
+    await load();
+    lastOk = Date.now(); showUpd();
+    var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
+    var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff'].indexOf(top) !== -1) return;
+    var y = window.scrollY;
+    route(true);
+    window.scrollTo(0, y);
+    setTimeout(function () { window.scrollTo(0, y); }, 400);
+  }
+  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves'], liveRefresh);
+  var upd = document.createElement('div');
+  upd.className = 'muted'; upd.id = 'updated'; upd.style.cssText = 'font-size:12px;margin-top:8px';
+  var foot = document.querySelector('.side .foot'); if (foot) foot.appendChild(upd);
+  function showUpd() { upd.textContent = VA.updatedText(lastOk); }
+  showUpd(); setInterval(showUpd, 30000);
+  var _rl = reload; reload = async function (v) { await _rl(v); lastOk = Date.now(); showUpd(); };
 })();
 </script>
 </body>
