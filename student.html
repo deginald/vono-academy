@@ -99,6 +99,11 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
     var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
     me.pauses = VA.must(await sb.from('va_student_pauses').select('start_date,end_date,kind').eq('student_id', me.id));
+    me.moves = VA.must(await sb.from('va_class_moves').select('from_class_id,to_class_id,effective_date').eq('student_id', me.id));
+    me.classesById = {};
+    if (cls) me.classesById[cls.id] = cls;
+    var ids = me.moves.map(function (m) { return m.from_class_id; }).filter(function (x) { return x && !me.classesById[x]; });
+    if (ids.length) VA.must(await sb.from('va_classes').select('*').in('id', ids)).forEach(function (c) { me.classesById[c.id] = c; });
     var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
     render(school, me, cls, punches, s);
     var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));

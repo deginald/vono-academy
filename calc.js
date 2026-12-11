@@ -195,20 +195,31 @@
 
     // This week (Sunday to today)
     var weekStart = addDays(today, -dow(today));
+    // The class the student was in on a given day (students can change class)
+    var moves = (student.moves || []).slice().sort(function (x, y) { return x.effective_date < y.effective_date ? -1 : x.effective_date > y.effective_date ? 1 : 0; });
+    var byId = student.classesById || {};
+    function classOn(day) {
+      if (!moves.length) return cls;
+      var id = moves[0].from_class_id;
+      moves.forEach(function (m) { if (m.effective_date <= day) id = m.to_class_id; });
+      return id ? (byId[id] || (cls && cls.id === id ? cls : null)) : null;
+    }
     Object.keys(byDay).forEach(function (d) {
-      if (d >= weekStart && d <= today) result.weekMinutes += dayWorked(byDay[d], cls, now);
+      if (d >= weekStart && d <= today) result.weekMinutes += dayWorked(byDay[d], classOn(d), now);
     });
 
-    if (!cls) return finish(result, school);
+    if (!cls && !moves.length) return finish(result, school);
 
-    var endedToday = localMinutes(now, tz) >= timeToMin(cls.end_time);
+    var todayCls = classOn(today);
+    var endedToday = todayCls ? localMinutes(now, tz) >= timeToMin(todayCls.end_time) : true;
     var lastDay = endedToday ? today : addDays(today, -1);
     var start = student.start_date;
     var pauses = student.pauses || [];
 
     // Expected work since the student started, for "behind schedule"
     for (var d = start; d && d <= lastDay; d = addDays(d, 1)) {
-      if (isClassDay(d, cls, school) && !isPaused(d, pauses)) result.expectedMinutes += requiredMinutes(cls);
+      var dc = classOn(d);
+      if (dc && isClassDay(d, dc, school) && !isPaused(d, pauses)) result.expectedMinutes += requiredMinutes(dc);
     }
 
     // Online days: credited automatically from the day they arrive, up to the school's limit
@@ -217,7 +228,7 @@
     var capMin = school.online_hours_cap === null || school.online_hours_cap === undefined || school.online_hours_cap === ''
       ? Infinity : Number(school.online_hours_cap) * 60;
     for (var o = start; o && o <= today; o = addDays(o, 1)) {
-      var oh = onlineHours(o, cls, school);
+      var oh = onlineHours(o, classOn(o), school);
       if (!oh || isPaused(o, pauses)) continue;
       result.expectedMinutes += oh * 60;
       // Clocking in on an online day replaces the online credit
@@ -240,8 +251,9 @@
     var semStart = school.semester_start && school.semester_start > start ? school.semester_start : start;
     var semEnd = school.semester_end && school.semester_end < lastDay ? school.semester_end : lastDay;
     for (var e = semStart; e && e <= semEnd; e = addDays(e, 1)) {
-      if (!isClassDay(e, cls, school) || isPaused(e, pauses)) continue;
-      var a = dayAbsence(e, byDay[e] || [], cls, school, now);
+      var ec = classOn(e);
+      if (!ec || !isClassDay(e, ec, school) || isPaused(e, pauses)) continue;
+      var a = dayAbsence(e, byDay[e] || [], ec, school, now);
       if (a.missing > 0) {
         result.absenceMinutes += a.missing;
         result.absenceDays.push(a);

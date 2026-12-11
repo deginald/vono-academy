@@ -154,10 +154,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     S.removalsBy = {}; removals.forEach(function (r) { (S.removalsBy[r.student_id] = S.removalsBy[r.student_id] || []).push(r); });
     var pauses = await VA.fetchAll(function () { return sb.from('va_student_pauses').select('*').order('start_date'); });
     S.pausesBy = {}; pauses.forEach(function (p) { (S.pausesBy[p.student_id] = S.pausesBy[p.student_id] || []).push(p); });
+    var moves = await VA.fetchAll(function () { return sb.from('va_class_moves').select('student_id,from_class_id,to_class_id,effective_date').order('effective_date'); });
+    S.movesBy = {}; moves.forEach(function (m) { (S.movesBy[m.student_id] = S.movesBy[m.student_id] || []).push(m); });
     S.sum = {};
     var now = new Date();
     S.students.forEach(function (s) {
       s.pauses = S.pausesBy[s.id] || [];
+      s.moves = S.movesBy[s.id] || [];
+      s.classesById = S.classById;
       S.sum[s.id] = C.studentSummary(s, S.classById[s.class_id], S.school, S.punchesBy[s.id] || [], S.totals[s.id] || 0, now, S.removalsBy[s.id] || []);
     });
     S.autoFlags = VA.must(await sb.from('va_punches').select('id,student_id,in_at,out_at').eq('auto_closed', true).eq('flag_reviewed', false).order('in_at', { ascending: false }));
@@ -307,7 +311,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><div class="field"><label for="f1">First name</label><input id="f1" value="' + esc(s ? s.first_name : '') + '"></div>' +
       '<div class="field"><label for="f2">Last name</label><input id="f2" value="' + esc(s ? s.last_name : '') + '"></div></div>' +
       '<div class="row"><div class="field"><label for="f3">Student ID</label><input id="f3" value="' + esc(s ? s.student_code : '') + '"><span class="hint">Used to clock in</span></div>' +
-      '<div class="field"><label for="f5">Class</label><select id="f5"><option value="">' + (S.classes.length ? 'Choose a class' : 'No class') + '</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (s && s.class_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      (s ? '<div class="field"><label>Class</label><div style="min-height:46px;display:flex;align-items:center;font-weight:600">' + esc(S.classById[s.class_id] ? S.classById[s.class_id].name : 'No class') + '</div><span class="hint">To move them, use Change class on their page</span><input type="hidden" id="f5" value="' + esc(s.class_id || '') + '"></div></div>'
+        : '<div class="field"><label for="f5">Class</label><select id="f5"><option value="">' + (S.classes.length ? 'Choose a class' : 'No class') + '</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>') +
       '<div class="field"><label for="f4">Email</label><input id="f4" type="email" value="' + esc(s ? s.email || '' : '') + '"><span class="hint">The student creates an account with this email to see their hours.</span></div>' +
       '<div class="field"><label for="f6">Tracking start date</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint">The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.</span></div>' +
       '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro</span></div>' +
@@ -346,7 +351,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     main.innerHTML = '<div><a href="#students">← All students</a></div>' +
       head(fullName(s) + ' ', 'ID ' + esc(s.student_code) + ' · ' + esc(cls ? cls.name : 'No class') + statusLine(s),
         '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-        (can('students_edit') ? '<button class="btn secondary" id="ed" type="button">Edit info</button><button class="btn secondary" id="cc" type="button">Change class</button>' : '') +
+        (can('students_edit') ? '<button class="btn secondary" id="ed" type="button">Edit info</button>' + (S.classes.length > 1 || !s.class_id ? '<button class="btn secondary" id="cc" type="button">Change class</button>' : '') : '') +
         (can('students_inactive') ? (statusOf(s) === 'enrolled' ? '<button class="btn danger" id="lv" type="button">Leave the school</button>'
           : statusOf(s) === 'leave' ? '<button class="btn" id="ret" type="button">Return</button>' : '<button class="btn secondary" id="ren" type="button">Re-enroll</button>') : '') +
         '<a class="btn secondary" href="#summary/' + s.id + '">Final summary</a></div>') +
@@ -380,7 +385,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     if (can('students_edit')) {
       document.getElementById('ed').onclick = function () { studentForm(s); };
-      document.getElementById('cc').onclick = function () { classForm(s); };
+      var ccb = document.getElementById('cc'); if (ccb) ccb.onclick = function () { classForm(s); };
     }
     [['lv', 'leave'], ['ret', 'return'], ['ren', 'reenroll']].forEach(function (x) { var b = document.getElementById(x[0]); if (b) b.onclick = function () { statusForm(s, x[1]); }; });
     document.getElementById('addt').onclick = function () { punchForm(s, null); };
@@ -456,13 +461,15 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   function classForm(s) {
     var m = VA.modal('<h2>Change class</h2><div class="muted" style="font-size:14px">' + esc(fullName(s)) + '. Hours and services already earned stay with the student. The move is noted in Change history.</div>' +
-      '<div class="field"><label for="ncl">Class</label><select id="ncl">' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (s.class_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="row"><div class="field"><label for="ncl">New class</label><select id="ncl">' + S.classes.filter(function (c) { return c.id !== s.class_id; }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="ncd">Starting on</label><input id="ncd" type="date" value="' + C.localDate(new Date(), tz()) + '" max="' + C.localDate(new Date(), tz()) + '"></div></div>' +
+      '<div class="muted" style="font-size:13px;line-height:1.5">Days before this date keep using ' + esc(S.classById[s.class_id] ? S.classById[s.class_id].name : 'their old class') + '’s schedule for hours and absences.</div>' +
       '<div class="error-box" id="ce" hidden></div><div class="row"><button class="btn secondary" id="cx" type="button">Cancel</button><button class="btn" id="cs" type="button">Move student</button></div>');
     m.el.querySelector('#cx').onclick = m.close;
     m.el.querySelector('#cs').onclick = async function () {
       var v = m.el.querySelector('#ncl').value;
-      if (v === s.class_id) { m.close(); return; }
-      var r = await sb.from('va_students').update({ class_id: v }).eq('id', s.id);
+      if (!v) { m.close(); return; }
+      var r = await sb.rpc('va_change_class', { p_student: s.id, p_class: v, p_date: m.el.querySelector('#ncd').value || null });
       if (r.error) { var e = m.el.querySelector('#ce'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
       m.close(); VA.toast('Moved to ' + S.classById[v].name); reload('student/' + s.id);
     };
