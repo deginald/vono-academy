@@ -194,13 +194,13 @@
 
   // My account: username and change password, for everyone
   function accountModal(who) {
-    var isStudent = who.role === 'student';
+    var isStudent = who.role === 'student' || who.role === 'owner';
     var uname = who.username || '';
     var m = modal('<h2>My account</h2>' +
       (isStudent
-        ? '<div class="field"><label for="un">Username</label><input id="un" autocapitalize="off" spellcheck="false" value="' + esc(uname) + '" placeholder="For example: marcus.j"><span class="hint">Sign in with this instead of your email. Letters, numbers, dots and dashes; no spaces.</span></div>' +
+        ? '<div class="field"><label for="un">Username</label><input id="un" autocapitalize="off" spellcheck="false" value="' + esc(uname) + '" placeholder="' + (who.role === 'owner' ? 'For example: vono-owner' : 'For example: marcus.j') + '"><span class="hint">Sign in with this instead of your email. Letters, numbers, dots and dashes; no spaces.</span></div>' +
           '<div class="error-box" id="une" hidden></div><div><button class="btn secondary" id="uns" type="button">Save username</button></div>' +
-          '<div class="muted" style="font-size:13px">Email: ' + esc(who.user.email) + '</div>'
+          '<div class="muted" style="font-size:13px">' + (who.role === 'owner' ? 'You can still sign in with your email: ' : 'Email: ') + esc(who.user.email) + '</div>'
         : '<div class="muted" style="font-size:14px">Username: <b>' + esc(uname || '(none yet)') + '</b>' + (uname ? '' : '<br>Your username is set on the Staff page.') + '</div>') +
       '<h3 style="margin:8px 0 0;font-size:16px">Change password</h3>' + passwordFields(true) +
       '<div class="error-box" id="pwe" hidden></div>' +

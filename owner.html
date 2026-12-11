@@ -78,7 +78,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   document.getElementById('brand').innerHTML = VA.brandHTML();
   var who = await VA.requireRole(['owner']);
   if (!who) return;
-  document.getElementById('whoami').textContent = (who.name || 'Owner') + ' · ' + (who.user.email || '');
+  document.getElementById('whoami').textContent = (who.name || 'Owner') + ' · ' + (who.username || who.user.email || '');
   document.getElementById('out').onclick = VA.signOut;
   document.getElementById('acct').onclick = function () { VA.accountModal(who); };
   // Coming back from support view: stop looking at that school
