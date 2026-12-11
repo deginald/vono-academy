@@ -71,6 +71,11 @@
     return (school.breaks || []).some(function (b) { return b.start <= dateStr && dateStr <= (b.end || b.start); });
   }
 
+  // A day the student was on leave, or after they left the school (no hours expected, no absences)
+  function isPaused(dateStr, pauses) {
+    return (pauses || []).some(function (p) { return p.start_date <= dateStr && (!p.end_date || dateStr <= p.end_date); });
+  }
+
   // An in-person class day (students clock in)
   function isClassDay(dateStr, cls, school) {
     if (!cls) return false;
@@ -199,10 +204,11 @@
     var endedToday = localMinutes(now, tz) >= timeToMin(cls.end_time);
     var lastDay = endedToday ? today : addDays(today, -1);
     var start = student.start_date;
+    var pauses = student.pauses || [];
 
     // Expected work since the student started, for "behind schedule"
     for (var d = start; d && d <= lastDay; d = addDays(d, 1)) {
-      if (isClassDay(d, cls, school)) result.expectedMinutes += requiredMinutes(cls);
+      if (isClassDay(d, cls, school) && !isPaused(d, pauses)) result.expectedMinutes += requiredMinutes(cls);
     }
 
     // Online days: credited automatically from the day they arrive, up to the school's limit
@@ -212,7 +218,7 @@
       ? Infinity : Number(school.online_hours_cap) * 60;
     for (var o = start; o && o <= today; o = addDays(o, 1)) {
       var oh = onlineHours(o, cls, school);
-      if (!oh) continue;
+      if (!oh || isPaused(o, pauses)) continue;
       result.expectedMinutes += oh * 60;
       // Clocking in on an online day replaces the online credit
       var od = { date: o, hours: oh, minutes: 0, removal: removedBy[o] || null, capped: false, clockedIn: !!(byDay[o] && byDay[o].length) };
@@ -234,7 +240,7 @@
     var semStart = school.semester_start && school.semester_start > start ? school.semester_start : start;
     var semEnd = school.semester_end && school.semester_end < lastDay ? school.semester_end : lastDay;
     for (var e = semStart; e && e <= semEnd; e = addDays(e, 1)) {
-      if (!isClassDay(e, cls, school)) continue;
+      if (!isClassDay(e, cls, school) || isPaused(e, pauses)) continue;
       var a = dayAbsence(e, byDay[e] || [], cls, school, now);
       if (a.missing > 0) {
         result.absenceMinutes += a.missing;
@@ -308,7 +314,7 @@
     partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
-    groupByDay: groupByDay, studentSummary: studentSummary, servicesSummary: servicesSummary, warningLevel: warningLevel,
+    groupByDay: groupByDay, studentSummary: studentSummary, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
     hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

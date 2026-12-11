@@ -98,6 +98,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var totals = VA.must(await sb.rpc('va_student_totals'));
     var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
     var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
+    me.pauses = VA.must(await sb.from('va_student_pauses').select('start_date,end_date,kind').eq('student_id', me.id));
     var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
     render(school, me, cls, punches, s);
     var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
@@ -128,7 +129,10 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var tz = school.timezone;
     document.getElementById('where').textContent = school.name + (cls ? ' · ' + cls.name : '');
     document.getElementById('hello').textContent = 'Hi, ' + me.first_name;
-    document.getElementById('status').innerHTML = s.clockedIn
+    var gone = { leave: 'On leave of absence since ', graduated: 'Graduated ' }[me.status];
+    document.getElementById('status').innerHTML = gone && me.status_date
+      ? '<span class="d off"></span><span>' + gone + C.fmtDate(me.status_date) + (me.status === 'graduated' ? '. You can sign in here until ' + C.fmtDate(C.addDays(me.status_date, 30)) + '.' : '') + '</span>'
+      : s.clockedIn
       ? '<span class="d"></span><span>Clocked in at ' + C.fmtTime(s.clockedIn, tz) + '</span>'
       : '<span class="d off"></span><span>Not clocked in</span>';
 

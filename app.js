@@ -56,7 +56,7 @@
     if (!s) { location.replace('index.html'); return null; }
     var who;
     try { who = await link(); } catch (e) { toast(errText(e), true); return null; }
-    if (who && !who.role && (who.locked || who.school_off || who.inactive)) { await sb.auth.signOut(); location.replace('index.html'); return null; }
+    if (who && !who.role && (who.locked || who.school_off || who.inactive || who.closed)) { await sb.auth.signOut(); location.replace('index.html'); return null; }
     if (!who || roles.indexOf(who.role) === -1) { location.replace(homeFor(who && who.role)); return null; }
     who.user = s.user;
     who.perms = who.perms || [];

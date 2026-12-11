@@ -113,3 +113,16 @@ Staff and student logins lock after 5 wrong passwords in a row (School settings 
 - Staff: unlock or reset on the Staff page. A locked school admin is unlocked by the owner.
 - Students: unlock or reset on the student's page. "Forgot password" also unlocks them.
 - The time clock login and the owner login never lock.
+
+## Classes, deleting time, graduating and leaving
+
+- **Log services:** when a school has 2 or more classes, pick a class first and the Student list shows only that class. The choice is remembered on each device.
+- **Students need a class** when the school has classes. **Change class** on the student's page moves them and notes it in Change history.
+- **Delete a time entry:** Time records → Delete. A reason is required. The entry is removed completely and can't be restored. One line stays in Change history saying who deleted which times and why.
+- **Leave the school** (student page): Graduated, Dropped, Withdrew, Transferred or Leave of absence, with a date and note.
+  - Graduated: can sign in for 30 days, then not.
+  - Dropped, Withdrew, Transferred: can't sign in or clock in.
+  - Leave of absence: the clock pauses (no absences); **Return** brings them back.
+  - **Re-enroll** brings a student back with the hours they earned; the days away don't count as absences.
+- **Final summary:** a printable page for the student's file.
+- The Students list filters by Enrolled, On leave, Graduated, Dropped / left and All.
