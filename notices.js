@@ -1,0 +1,450 @@
+/* Vono Academy: notice defaults and helpers (copied from supabase/functions/va-notify/logic.js by build.py). */
+(function () {
+// Vono Academy: notices logic, shared by the va-notify server function and the tests.
+// Needs: C (the hours math from calc.js) and PDFLib (pdf-lib).
+
+var NOTICE_DEFAULTS = {
+  categories: ['Attendance / tardiness', 'Dress code', 'Conduct', 'Cell phone', 'Sanitation / state board rules', 'Other'],
+  reply_to: '',
+  attendance_on: true,
+  attendance_pct: 75,
+  overlimit_on: true,
+  checkin_on: true,
+  checkin_minutes: 60,
+  letterhead: { logo: '', name: '', line2: '', street: '', city: '', website: '', phone: '', signer_name: '', signer_title: '', program_name: '' },
+  dismissal_text:
+    'We regret to inform you that you are being **dismissed from the {program_name} Program** due to exceeding the maximum allowable absence limit. ' +
+    'According to program policy, students who accumulate **{absence_limit} or more hours of missed instruction** are withdrawn from the program for failure to meet attendance requirements.\n\n' +
+    'We understand that unforeseen circumstances may arise, and we encourage you to **reapply for the next available registration period**. ' +
+    'Re-entry into the Barber School program is available on a **first-come, first-served basis** during the next open enrollment.\n\n' +
+    'Please visit our official website at {website} to review upcoming registration dates, re-entry procedures, and additional program information.\n\n' +
+    'We value your interest in the barbering profession and hope that you will take advantage of the opportunity to complete your barber training in the future. ' +
+    'If you have any questions or need guidance about re-enrollment, please contact the Barber School Office at **{phone}**.',
+  attendance_notes: [
+    '{program_name} requires consistent attendance to meet state board training requirements.',
+    'Excessive absences may cause you to be dropped from the program.',
+    'Students are responsible for obtaining and completing all missed work.'
+  ]
+};
+
+function noticeSettings(school) {
+  var s = (school && (school.notice_settings || school.settings)) || {};
+  var out = {};
+  Object.keys(NOTICE_DEFAULTS).forEach(function (k) { out[k] = s[k] === undefined || s[k] === null ? NOTICE_DEFAULTS[k] : s[k]; });
+  out.letterhead = Object.assign({}, NOTICE_DEFAULTS.letterhead, s.letterhead || {});
+  if (!out.letterhead.name) out.letterhead.name = (school && school.name) || '';
+  if (!out.letterhead.program_name) out.letterhead.program_name = [out.letterhead.name, out.letterhead.line2].filter(Boolean).join(' ');
+  return out;
+}
+
+// ---------- Deciding which automatic notices to make ----------
+
+function classOnFor(student, cls, byId) {
+  var moves = (student.moves || []).slice().sort(function (a, b) { return a.effective_date < b.effective_date ? -1 : 1; });
+  return function (day) {
+    if (!moves.length) return cls;
+    var id = moves[0].from_class_id;
+    moves.forEach(function (m) { if (m.effective_date <= day) id = m.to_class_id; });
+    return id ? byId[id] || null : null;
+  };
+}
+
+function fullName(s) { return s.first_name + ' ' + s.last_name; }
+
+// snapshot: [{ school, classes, students }] from va_notify_snapshot(). Returns rows for va_notify_insert.
+function decide(C, snapshot, now) {
+  var rows = [];
+  (snapshot || []).forEach(function (entry) {
+    var school = entry.school, set = noticeSettings(school), tz = school.timezone;
+    var byId = {};
+    (entry.classes || []).forEach(function (c) { byId[c.id] = c; });
+    var today = C.localDate(now, tz), mins = C.localMinutes(now, tz);
+    (entry.students || []).forEach(function (st) {
+      var cls = byId[st.class_id] || null;
+      var keys = {};
+      (st.keys || []).forEach(function (k) { keys[k] = true; });
+      var student = Object.assign({}, st, { classesById: byId, starting_hours: 0 });
+      var classOn = classOnFor(st, cls, byId);
+
+      // "We missed you in class today": some time after class starts, no clock-in yet
+      if (set.checkin_on && st.start_date <= today && !keys['checkin:' + today]) {
+        var dc = classOn(today);
+        if (dc && C.isClassDay(today, dc, school) && !C.isPaused(today, st.pauses) && !C.onlineHours(today, dc, school)) {
+          var startM = C.timeToMin(dc.start_time), endM = C.timeToMin(dc.end_time);
+          var inToday = (st.punches || []).some(function (p) { return C.localDate(new Date(p.in_at), tz) === today; });
+          if (!inToday && mins >= startM + (Number(set.checkin_minutes) || 60) && mins < endM) {
+            rows.push({ school_id: school.id, student_id: st.id, kind: 'checkin', title: 'We missed you in class today',
+              must_ack: 'none', send_email: false, dedupe_key: 'checkin:' + today,
+              data: { date: today, class_name: dc.name, message: 'We noticed you weren’t in class today. Is everything OK? If you’re running late or something came up, please let your instructor know.' } });
+          }
+        }
+      }
+
+      // Attendance Reporting Notice: once per semester, at the set % of allowed absence hours
+      if (set.attendance_on) {
+        var periodFrom = school.semester_start && school.semester_start > st.start_date ? school.semester_start : st.start_date;
+        var key = 'attendance:' + (school.semester_start || st.start_date);
+        if (!keys[key]) {
+          var sum = C.studentSummary(student, cls, school, st.punches || [], 0, now, st.removals || []);
+          var limit = sum.absenceLimitMinutes;
+          if (limit > 0 && sum.absenceMinutes >= limit * (Number(set.attendance_pct) || 75) / 100) {
+            rows.push({ school_id: school.id, student_id: st.id, kind: 'attendance', title: 'Attendance Reporting Notice',
+              must_ack: 'sign', send_email: true, dedupe_key: key, data: attendanceData(sum, st, cls, school, periodFrom, today) });
+          }
+        }
+      }
+    });
+  });
+  return rows;
+}
+
+// "Late 12 min" -> "Late arrival (12 min)", "Partial day" -> "Left early / partial day"
+function plainLabel(l) {
+  if (!l) return '';
+  var m = /^Late (\d+) min(, partial day)?$/.exec(l);
+  if (m) return m[2] ? 'Late arrival (' + m[1] + ' min), partial day' : 'Late arrival (' + m[1] + ' min)';
+  if (l === 'Partial day') return 'Left early / partial day';
+  return l;
+}
+
+function attendanceData(sum, st, cls, school, periodFrom, today) {
+  var days = sum.absenceDays.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  return {
+    report_date: today,
+    period_from: periodFrom,
+    period_to: today,
+    semester_name: school.semester_name || null,
+    level: st.level || null,
+    schedule: cls ? cls.schedule || null : null,
+    days_missed: days.filter(function (a) { return a.label === 'Absent'; }).length,
+    hours_missed: Math.round(sum.absenceMinutes / 6) / 10,
+    limit_hours: Math.round(sum.absenceLimitMinutes / 6) / 10,
+    carried_hours: sum.carriedAbsenceMinutes ? Math.round(sum.carriedAbsenceMinutes / 6) / 10 : 0,
+    rows: days.map(function (a) {
+      return { date: a.date, hours: Math.round(a.missing / 6) / 10, excused: !!a.excused, counts: a.counts !== false,
+        notes: [plainLabel(a.label), a.excuseNote].filter(Boolean).join(' · ') };
+    })
+  };
+}
+
+// ---------- Text helpers ----------
+
+function fmtLong(dateStr) {
+  if (!dateStr) return '';
+  var a = String(dateStr).slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(a[0], a[1] - 1, a[2])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+}
+function fmtShort(dateStr) {
+  var a = String(dateStr).slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(a[0], a[1] - 1, a[2])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+}
+function fill(text, vals) {
+  return String(text || '').replace(/\{(\w+)\}/g, function (m, k) { return vals[k] !== undefined && vals[k] !== null && vals[k] !== '' ? String(vals[k]) : m; });
+}
+function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function letterVals(item) {
+  var set = noticeSettings(item.school), lh = set.letterhead, n = item.notice;
+  return {
+    date: fmtLong(n.data && n.data.date || String(n.created_at).slice(0, 10)),
+    student_name: item.student.first_name + ' ' + item.student.last_name,
+    school_name: lh.name, program_name: lh.program_name,
+    absence_limit: Number(item.school.absence_limit_hours) || '',
+    website: lh.website, phone: lh.phone, signer_name: lh.signer_name, signer_title: lh.signer_title
+  };
+}
+
+// ---------- PDFs ----------
+
+async function buildPdf(PDFLib, item) {
+  var doc = await PDFLib.PDFDocument.create();
+  var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  var bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+  var W = 612, H = 792, M = 64;
+  var page = doc.addPage([W, H]), y = H - M;
+  var ink = PDFLib.rgb(0.08, 0.13, 0.24), blue = PDFLib.rgb(0.12, 0.31, 0.4), grey = PDFLib.rgb(0.45, 0.48, 0.55);
+  var set = noticeSettings(item.school), lh = set.letterhead, n = item.notice, d = n.data || {}, st = item.student;
+
+  function safe(f, t) {
+    t = String(t == null ? '' : t).replace(/ /g, ' ');
+    var out = '';
+    for (var i = 0; i < t.length; i++) { var ch = t[i]; try { f.encodeText(ch); out += ch; } catch (e) { out += '?'; } }
+    return out;
+  }
+  function need(h) { if (y - h < M) { page = doc.addPage([W, H]); y = H - M; } }
+  function text(t, o) {
+    o = o || {}; var f = o.bold ? bold : font, size = o.size || 11;
+    need(size + 4);
+    t = safe(f, t);
+    var x = o.center ? (W - f.widthOfTextAtSize(t, size)) / 2 : (o.x || M);
+    page.drawText(t, { x: x, y: y - size, size: size, font: f, color: o.color || ink });
+    y -= (o.lh || size * 1.35);
+  }
+  // A paragraph with **bold** parts, wrapped to the page width
+  function para(t, o) {
+    o = o || {}; var size = o.size || 11, lh = size * 1.45, x0 = o.x || M, maxW = (o.w || (W - 2 * M));
+    var words = [];
+    String(t).split('**').forEach(function (part, i) {
+      part.split(/(\s+)/).forEach(function (w) { if (w) words.push({ w: w, b: i % 2 === 1 }); });
+    });
+    var line = [], lineW = 0;
+    function flush() {
+      need(lh);
+      var x = x0;
+      while (line.length && /^\s+$/.test(line[line.length - 1].w)) line.pop();
+      line.forEach(function (p) {
+        var f = p.b ? bold : font, s = safe(f, p.w);
+        page.drawText(s, { x: x, y: y - size, size: size, font: f, color: o.color || ink });
+        x += f.widthOfTextAtSize(s, size);
+      });
+      y -= lh; line = []; lineW = 0;
+    }
+    words.forEach(function (p) {
+      var f = p.b ? bold : font, wdt = f.widthOfTextAtSize(safe(f, p.w), size);
+      if (/^\s+$/.test(p.w)) { if (line.length) { line.push(p); lineW += wdt; } return; }
+      if (lineW + wdt > maxW && line.length) flush();
+      line.push(p); lineW += wdt;
+    });
+    if (line.length) flush();
+    y -= (o.after === undefined ? size * 0.6 : o.after);
+  }
+  function rule(thick) { need(10); y -= 4; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: thick || 1, color: ink }); y -= 10; }
+  function label(l, v) {
+    need(16); var s = 11;
+    var lt = safe(bold, l + ' ');
+    page.drawText(lt, { x: M, y: y - s, size: s, font: bold, color: ink });
+    page.drawText(safe(font, v || ''), { x: M + bold.widthOfTextAtSize(lt, s), y: y - s, size: s, font: font, color: ink });
+    y -= s * 1.45;
+  }
+  function boxes(l, opts) {
+    need(16); var s = 10.5, x = M;
+    var lt = safe(bold, l + ' ');
+    page.drawText(lt, { x: x, y: y - s, size: s, font: bold, color: ink }); x += bold.widthOfTextAtSize(lt, s);
+    opts.forEach(function (o) {
+      if (o.sep) { page.drawText(' - ', { x: x, y: y - s, size: s, font: font, color: ink }); x += font.widthOfTextAtSize(' - ', s); return; }
+      page.drawRectangle({ x: x, y: y - s, width: 8, height: 8, borderColor: ink, borderWidth: 0.8 });
+      if (o.on) {
+        page.drawLine({ start: { x: x + 1.5, y: y - s + 4 }, end: { x: x + 3.5, y: y - s + 1.5 }, thickness: 1.2, color: ink });
+        page.drawLine({ start: { x: x + 3.5, y: y - s + 1.5 }, end: { x: x + 7, y: y - s + 7 }, thickness: 1.2, color: ink });
+      }
+      x += 11;
+      var t = safe(font, o.label) + '   ';
+      page.drawText(t, { x: x, y: y - s, size: s, font: font, color: ink }); x += font.widthOfTextAtSize(t, s);
+    });
+    y -= s * 1.6;
+  }
+  function table(headers, rows, widths) {
+    var s = 10, rh = 18, x0 = M;
+    function row(cells, isHead) {
+      need(rh);
+      var x = x0;
+      cells.forEach(function (c, i) {
+        var f = isHead ? font : font, t = safe(f, c), wmax = widths[i] - 8;
+        while (t.length > 1 && f.widthOfTextAtSize(t, s) > wmax) t = t.slice(0, -2) + '…';
+        page.drawText(t, { x: x + 4, y: y - 13, size: s, font: f, color: ink });
+        if (i > 0) page.drawLine({ start: { x: x, y: y }, end: { x: x, y: y - rh }, thickness: 0.6, color: grey });
+        x += widths[i];
+      });
+      y -= rh;
+      page.drawLine({ start: { x: x0, y: y }, end: { x: x0 + widths.reduce(function (a, b) { return a + b; }, 0), y: y }, thickness: 0.6, color: grey });
+    }
+    row(headers, true);
+    if (!rows.length) row(['None', '', '', ''].slice(0, headers.length), false);
+    rows.forEach(function (r) { row(r, false); });
+    y -= 8;
+  }
+  async function logo() {
+    if (!lh.logo || !/^data:image\/(jpeg|jpg|png);base64,/.test(lh.logo)) return;
+    try {
+      var b64 = lh.logo.split(',')[1];
+      var bytes = typeof Buffer !== 'undefined' ? Buffer.from(b64, 'base64') : Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+      var img = /png/.test(lh.logo.slice(0, 30)) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      var hgt = 64, wdt = img.width * hgt / img.height;
+      if (wdt > 260) { wdt = 260; hgt = img.height * wdt / img.width; }
+      page.drawImage(img, { x: (W - wdt) / 2, y: y - hgt, width: wdt, height: hgt });
+      y -= hgt + 18;
+    } catch (e) { /* a bad logo never stops the letter */ }
+  }
+  function letterhead() {
+    text(lh.name, { bold: true });
+    if (lh.line2) text(lh.line2, { bold: true });
+    if (lh.street) text(lh.street);
+    if (lh.city) text(lh.city);
+    if (lh.website) text(lh.website, { color: blue });
+    y -= 6;
+  }
+  var name = st.first_name + ' ' + st.last_name;
+
+  if (n.kind === 'dismissal') {
+    await logo();
+    letterhead();
+    var v = letterVals(item);
+    label('Date:', v.date);
+    y -= 14;
+    para('Dear ' + name + ',');
+    String(fill(set.dismissal_text, v)).split(/\n\s*\n/).forEach(function (p) { if (p.trim()) para(p.trim()); });
+    y -= 4;
+    para('Sincerely,', { after: 0 });
+    para('**' + [lh.signer_name, lh.signer_title].filter(Boolean).join(' – ') + '**', { after: 0 });
+    para(lh.program_name);
+  } else if (n.kind === 'writeup') {
+    await logo();
+    letterhead();
+    text('Student Write-Up', { size: 18, color: blue, lh: 28 });
+    label('Student Name:', name);
+    label('Student ID:', st.student_code);
+    label('Date:', fmtLong(d.date || String(n.created_at).slice(0, 10)));
+    label('Category:', d.category || '');
+    label('From:', n.created_by_name || '');
+    rule();
+    text(n.title, { bold: true, size: 13, lh: 20 });
+    text('What happened', { bold: true, color: blue });
+    para(d.what || '');
+    if (d.next) { text('Next step', { bold: true, color: blue }); para(d.next); }
+    rule();
+    para('This write-up was also delivered in the Vono Academy app, where the student confirms they have read it. Reading it does not mean the student agrees.', { size: 9.5, color: grey });
+  } else if (n.kind === 'attendance') {
+    var program = lh.program_name || lh.name;
+    text(program, { size: 18, color: blue, lh: 24 });
+    text('Attendance Reporting Notice', { size: 13, color: blue, lh: 22 });
+    label('Student Name:', name);
+    label('Student ID:', st.student_code);
+    var levels = (item.school.levels || []).map(function (l) { return { label: l, on: l === (d.level || st.level) }; });
+    var sched = d.schedule || st.class_schedule;
+    boxes('Program:', levels.concat([{ sep: true }, { label: 'Part-Time', on: sched === 'Part-Time' }, { label: 'Full-Time', on: sched === 'Full-Time' }]));
+    y -= 6;
+    label('Date of Report:', fmtLong(d.report_date));
+    rule(1.5);
+    text('Attendance Summary', { bold: true, size: 14, color: blue, lh: 20 });
+    label('Total Days Missed:', String(d.days_missed));
+    label('Total Hours Missed:', String(d.hours_missed) + (d.limit_hours ? ' of ' + d.limit_hours + ' allowed' : ''));
+    label('Reporting Period:', 'From ' + fmtShort(d.period_from) + '  To ' + fmtShort(d.period_to));
+    rule(0.6);
+    text('Attendance Breakdown', { bold: true, size: 14, color: blue, lh: 20 });
+    var rows = (d.rows || []).map(function (r) {
+      return [fmtShort(r.date), Number(r.hours).toFixed(1), r.excused ? 'Excused' : 'Unexcused', r.notes + (r.excused && !r.counts ? ' (not counted)' : '')];
+    });
+    if (d.carried_hours) rows.unshift(['Before tracking', Number(d.carried_hours).toFixed(1), '', 'Carried over']);
+    table(['Date Missed', 'Hours Missed', 'Excused/Unexcused', 'Notes'], rows, [110, 90, 110, 174]);
+    rule(1.5);
+    text('Important Notes', { bold: true, size: 14, color: blue, lh: 20 });
+    (set.attendance_notes || []).forEach(function (t) { para('•  ' + fill(t, letterVals(item)), { after: 2 }); });
+    rule(1.5);
+    text('Student Acknowledgment', { bold: true, size: 14, color: blue, lh: 20 });
+    para('I acknowledge that I have received this Attendance Reporting Notice and understand the information provided.');
+    if (n.signed_at) {
+      label('Student Signature:', 'Signed electronically: ' + n.signed_name);
+      label('Date:', new Date(n.signed_at).toLocaleString('en-US', { timeZone: item.school.timezone, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
+    } else {
+      label('Student Signature:', '______________________________   (or sign in the Vono Academy app)');
+      label('Date:', '_______________');
+    }
+    rule(1.5);
+    para('If you have questions about your attendance, please contact your instructor or the Barber School office.', { size: 10 });
+  } else {
+    text(n.title, { bold: true, size: 16 });
+    para(d.message || '');
+  }
+  return await doc.save();
+}
+
+// ---------- Emails ----------
+
+function buildEmail(item) {
+  var n = item.notice, st = item.student, set = noticeSettings(item.school);
+  var school = set.letterhead.program_name || item.school.name;
+  var hi = 'Hi ' + escHtml(st.first_name) + ',';
+  var foot = '<p style="color:#5B6477;font-size:13px">' + escHtml(school) + '</p>';
+  var p = function (t) { return '<p>' + t + '</p>'; };
+  if (n.kind === 'dismissal') {
+    return { subject: 'Important: your enrollment at ' + school, filename: 'Dismissal letter.pdf',
+      html: p(hi) + p('Please see the attached letter from ' + escHtml(school) + '.') + p('If you have questions, reply to this email or contact the school office.') + foot };
+  }
+  if (n.kind === 'writeup') {
+    return { subject: 'Write-up: ' + n.title, filename: 'Write-up.pdf',
+      html: p(hi) + p('You have received a write-up from ' + escHtml(n.created_by_name || 'your instructor') + ': <b>' + escHtml(n.title) + '</b>. The full write-up is attached.') +
+        p('Please open the Vono Academy app and tap <b>I’ve read this</b>.') + foot };
+  }
+  if (n.kind === 'attendance') {
+    var d = n.data || {};
+    return { subject: 'Attendance Reporting Notice: ' + d.hours_missed + ' of ' + d.limit_hours + ' absence hours used', filename: 'Attendance Reporting Notice.pdf',
+      html: p(hi) + p('You’ve missed <b>' + d.hours_missed + ' of the ' + d.limit_hours + '</b> absence hours allowed' + (d.semester_name ? ' this semester (' + escHtml(d.semester_name) + ')' : '') + '. Your Attendance Reporting Notice is attached.') +
+        p('Please open the Vono Academy app to read and sign it. If something is keeping you from class, talk with your instructor or the director.') + foot };
+  }
+  return { subject: n.title, html: p(hi) + p(escHtml((n.data || {}).message || n.title)) + foot };
+}
+
+function b64(bytes) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+  var s = '', chunk = 0x8000;
+  for (var i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(s);
+}
+
+async function emailOne(deps, item) {
+  var n = item.notice, st = item.student, set = noticeSettings(item.school);
+  if (!st.email) { await deps.admin.rpc('va_notify_mark', { p_notice: n.id, p_ok: false, p_error: 'No email on file' }); return { id: n.id, ok: false, error: 'No email on file' }; }
+  var e = buildEmail(item);
+  var pdf = n.kind === 'checkin' || n.kind === 'progress' ? null : await buildPdf(deps.PDFLib, item);
+  var addr = (deps.env.EMAIL_FROM || 'Vono Academy <notices@vonoacademy.com>').match(/<([^>]+)>/);
+  var from = (set.letterhead.name || item.school.name) + ' via Vono Academy <' + (addr ? addr[1] : deps.env.EMAIL_FROM) + '>';
+  var payload = { from: from, to: [st.email], subject: e.subject, html: e.html };
+  if (set.reply_to) payload.reply_to = set.reply_to;
+  if (pdf) payload.attachments = [{ filename: e.filename, content: b64(pdf) }];
+  var r;
+  try { r = await deps.sendEmail(payload); } catch (x) { r = { ok: false, error: String(x && x.message || x) }; }
+  await deps.admin.rpc('va_notify_mark', { p_notice: n.id, p_ok: !!r.ok, p_error: r.ok ? null : r.error });
+  return { id: n.id, ok: !!r.ok, error: r.error };
+}
+
+// ---------- The request handler ----------
+
+async function handle(body, headers, deps) {
+  var action = body && body.action;
+  if (action === 'cron') {
+    if (!deps.env.CRON_SECRET || headers['x-cron-secret'] !== deps.env.CRON_SECRET) return { status: 401, body: { error: 'Not allowed' } };
+    var snap = await deps.admin.rpc('va_notify_snapshot');
+    if (snap.error) return { status: 500, body: { error: snap.error.message } };
+    var rows = decide(deps.C, snap.data, deps.now());
+    var made = 0;
+    if (rows.length) {
+      var ins = await deps.admin.rpc('va_notify_insert', { p_rows: rows });
+      if (ins.error) return { status: 500, body: { error: ins.error.message } };
+      made = ins.data;
+    }
+    var pend = await deps.admin.rpc('va_notify_pending', {});
+    var sent = [];
+    for (var i = 0; i < (pend.data || []).length; i++) sent.push(await emailOne(deps, pend.data[i]));
+    return { status: 200, body: { made: made, emailed: sent } };
+  }
+
+  // Everything else is for a signed-in person
+  var token = String(headers.authorization || '').replace(/^Bearer\s+/i, '');
+  var who = token ? await deps.admin.auth.getUser(token) : { data: null };
+  var caller = who && who.data && who.data.user ? who.data.user.id : null;
+  if (!caller) return { status: 401, body: { error: 'Please sign in again' } };
+
+  if (action === 'send') {
+    var okr = await deps.admin.rpc('va_notify_can_send', { p_caller: caller, p_notice: body.notice_id });
+    if (!okr.data) return { status: 403, body: { error: 'Your login doesn’t allow sending this notice' } };
+    var one = await deps.admin.rpc('va_notify_pending', { p_notice: body.notice_id });
+    if (!one.data || !one.data.length) return { status: 200, body: { emailed: [], note: 'Nothing to email' } };
+    var res = await emailOne(deps, one.data[0]);
+    return { status: res.ok ? 200 : 502, body: res.ok ? { emailed: [res] } : { error: 'The notice was saved, but the email didn’t send: ' + res.error } };
+  }
+
+  if (action === 'pdf') {
+    var g = await deps.admin.rpc('va_notify_get', { p_caller: caller, p_notice: body.notice_id });
+    if (!g.data) return { status: 404, body: { error: 'Notice not found' } };
+    var bytes = await buildPdf(deps.PDFLib, g.data);
+    return { status: 200, body: { pdf: b64(bytes), filename: buildEmail(g.data).filename || 'Notice.pdf' } };
+  }
+
+  return { status: 400, body: { error: 'Unknown request' } };
+}
+
+var VANotify = { plainLabel: plainLabel, NOTICE_DEFAULTS: NOTICE_DEFAULTS, noticeSettings: noticeSettings, decide: decide, buildPdf: buildPdf, buildEmail: buildEmail, handle: handle, fill: fill, letterVals: letterVals };
+if (typeof module !== 'undefined' && module.exports) module.exports = VANotify;
+
+window.VANotify = VANotify;
+})();

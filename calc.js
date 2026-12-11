@@ -248,6 +248,9 @@
     result.behindMinutes = Math.round(result.expectedMinutes - (workedMinutes || 0) - result.onlineMinutes);
 
     // Absences within this semester
+    var excuses = {};
+    (student.excuses || []).forEach(function (x) { excuses[x.day] = x; });
+    result.excusedMinutes = 0;
     var semStart = school.semester_start && school.semester_start > start ? school.semester_start : start;
     var semEnd = school.semester_end && school.semester_end < lastDay ? school.semester_end : lastDay;
     for (var e = semStart; e && e <= semEnd; e = addDays(e, 1)) {
@@ -255,7 +258,10 @@
       if (!ec || !isClassDay(e, ec, school) || isPaused(e, pauses)) continue;
       var a = dayAbsence(e, byDay[e] || [], ec, school, now);
       if (a.missing > 0) {
-        result.absenceMinutes += a.missing;
+        var ex = excuses[e];
+        if (ex) { a.excused = true; a.excuseNote = ex.note; a.counts = ex.counts !== false; }
+        if (!ex || ex.counts !== false) result.absenceMinutes += a.missing;
+        else result.excusedMinutes += a.missing;
         result.absenceDays.push(a);
       }
     }

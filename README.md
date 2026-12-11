@@ -136,3 +136,25 @@ Class changes have a start date. Days before it keep the old class's schedule fo
 ## Live updates
 
 Run `update-live.sql` once. The student page and the director pages then refresh within a second or two when services are logged, someone clocks in or out, or time records change. They also refresh when the app comes back on screen, and every 2 minutes as a backup. Pages with forms (Log services, School settings, Staff, Required services) and open pop-ups aren't redrawn while in use.
+
+## Notices (write-ups, progress reports, check-ins, Attendance Reporting Notice, dismissal letters)
+
+**One-time setup in Supabase**
+1. SQL Editor: run `update-notices.sql`.
+2. Edge Functions → Deploy a new function → Via Editor, name it exactly `va-notify`, paste in `supabase/functions/va-notify/index.ts`, deploy.
+3. Edge Functions → Secrets: `RESEND_API_KEY`, `EMAIL_FROM` (`Vono Academy <notices@vonoacademy.com>`), and `CRON_SECRET` (the value at the top of the schedule SQL file you were given).
+4. SQL Editor: run the schedule SQL file (`update-notices-schedule.sql`). It checks every 10 minutes. **Don't upload that file to GitHub**; it holds the CRON_SECRET.
+5. School settings → Notices: letterhead, logo, reply-to email, dismissal letter text, and the automatic notice switches.
+
+**What happens**
+- *Check-in*: about an hour after class starts (setting), students who haven't clocked in get a pop-up in the app. Not on online days, breaks, closed days, or for students on leave.
+- *Attendance Reporting Notice*: once a student reaches the set % of allowed absence hours (default 75%), once per semester. Emailed as a PDF and shown in the app, where the student types their name to sign.
+- *Over the limit*: the Dashboard lists students over the absence limit with **Drop and send dismissal letter** or **Keep enrolled** (with a reason).
+- *Write-ups* (student page → Write-up): emailed as a PDF and shown in the app; the student taps "I've read this".
+- *Progress reports* (student page, or Students → Send progress reports): pop-up in the app.
+- *Excused absences* (student page → Mark excused): a note is required; tick "Don't count toward the limit" when it applies.
+- Every notice is listed on the student's page with whether it was emailed, read or signed, and a PDF button for letters.
+
+**Reports** (menu → Reports): monthly hours attended per student, and services progress. Print or download to Excel.
+
+Editing the notice code: change `supabase/functions/va-notify/logic.js` (or `calc.js`), then run `python3 supabase/functions/va-notify/build.py` to rebuild `index.ts` and `notices.js`.

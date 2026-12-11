@@ -13,6 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="calc.js"></script>
+<script src="notices.js"></script>
 <script src="app.js"></script>
 <style>
 body { min-height: 100dvh; display: flex; flex-direction: column; }
@@ -84,7 +85,70 @@ nav button.on { font-weight: 700; color: var(--teal); }
     };
   });
 
-  var lastOk = 0, firstLoad = true;
+  var lastOk = 0, firstLoad = true, notices = [], showing = null;
+  var KIND = { writeup: 'Write-up', progress: 'Progress report', checkin: 'Check-in', attendance: 'Attendance Reporting Notice', dismissal: 'Letter', midterm: 'Mid-term report' };
+  function noticeBody(n) {
+    var d = n.data || {}, e = VA.esc;
+    if (n.kind === 'checkin') return '<p style="font-size:16px;line-height:1.5;margin:0">' + e(d.message || 'We noticed you weren’t in class today. Is everything OK?') + '</p>';
+    if (n.kind === 'progress') {
+      var behind = d.behind_minutes > 30 ? C.hrs(d.behind_minutes) + ' hrs behind schedule' : d.behind_minutes < -30 ? C.hrs(-d.behind_minutes) + ' hrs ahead' : 'On schedule';
+      return '<div style="line-height:1.8;font-size:15px"><b>Total hours:</b> ' + C.hrs(d.total_hours * 60) + ' of ' + C.hrs(d.required_hours * 60, 0) + '<br><b>Hours in ' + e(d.month) + ':</b> ' + d.month_hours +
+        '<br><b>Schedule:</b> ' + behind + '<br><b>Absence hours:</b> ' + d.absence_hours + (d.absence_limit ? ' of ' + d.absence_limit : '') + (d.services_pct === null || d.services_pct === undefined ? '' : '<br><b>Services:</b> ' + d.services_pct + '% of required') +
+        ((d.services || []).length ? '<div style="margin-top:6px;font-size:14px;color:var(--muted)">' + d.services.map(function (x) { return e(x.name) + ' ' + x.done + ' of ' + x.required; }).join(' · ') + '</div>' : '') + '</div>';
+    }
+    if (n.kind === 'writeup') return '<div class="muted" style="font-size:13px">' + C.fmtDate(d.date || n.created_at.slice(0, 10)) + ' · From ' + e(n.created_by_name || 'your instructor') + ' · ' + e(d.category || '') + '</div>' +
+      '<div style="font-size:15px;line-height:1.5">' + e(d.what || '') + (d.next ? '<br><b>Next step:</b> ' + e(d.next) : '') + '</div>';
+    if (n.kind === 'attendance') return '<div style="font-size:15px;line-height:1.6">You’ve missed <b>' + d.hours_missed + ' of ' + d.limit_hours + '</b> allowed absence hours' + (d.semester_name ? ' this semester (' + e(d.semester_name) + ')' : '') +
+      '.<br>Days missed: ' + d.days_missed + ' · Period: ' + C.fmtDate(d.period_from) + ' – ' + C.fmtDate(d.period_to) + '</div>' +
+      '<div style="font-size:14px;line-height:1.5">I acknowledge that I have received this Attendance Reporting Notice and understand the information provided.</div>';
+    return '<div style="font-size:15px">' + e(n.title) + '</div>';
+  }
+  // Unread notices pop up one at a time. Write-ups must be read and the Attendance Reporting Notice signed before going on.
+  function nextPopup() {
+    if (showing) return;
+    var n = notices.filter(function (x) { return !x.read_at && x.kind !== 'dismissal'; }).slice(-1)[0];   // oldest unread first
+    if (n) popup(n);
+  }
+  function popup(n) {
+    showing = n.id;
+    var must = n.must_ack !== 'none', pdf = ['writeup', 'attendance'].indexOf(n.kind) !== -1;
+    var m = VA.modal('<div class="label-caps">' + VA.esc(KIND[n.kind] || 'Notice') + (must ? ' · New' : '') + '</div>' +
+      '<h2 style="margin:0">' + VA.esc(n.kind === 'progress' ? n.title : n.kind === 'attendance' ? 'Attendance Reporting Notice' : n.title) + '</h2>' + noticeBody(n) +
+      (pdf ? '<div><button class="btn secondary small" id="npdf" type="button">Open the full notice</button></div>' : '') +
+      (n.must_ack === 'sign' ? '<div class="field"><label for="nsn">Type your full name to sign</label><input id="nsn" autocomplete="name"></div>' : '') +
+      '<div class="error-box" id="ner" hidden></div>' +
+      '<button class="btn" id="nok" type="button" style="width:100%;min-height:50px">' + (n.must_ack === 'sign' ? 'Sign' : n.must_ack === 'read' ? 'I’ve read this' : 'OK') + '</button>' +
+      (n.must_ack !== 'none' ? '<div class="muted" style="font-size:12px">' + (n.must_ack === 'sign' ? 'Records the date and time you signed.' : 'Records that you read it. It doesn’t mean you agree.') + '</div>' : ''), { locked: must });
+    var pb = m.el.querySelector('#npdf'); if (pb) pb.onclick = function () { VA.openPdf(n.id); };
+    m.el.querySelector('#nok').onclick = async function () {
+      var nm = m.el.querySelector('#nsn');
+      var r = await sb.rpc('va_ack_notice', { p_notice: n.id, p_signed_name: nm ? nm.value : null });
+      if (r.error) { var er = m.el.querySelector('#ner'); er.textContent = VA.errText(r.error); er.hidden = false; return; }
+      n.read_at = new Date().toISOString(); if (nm) { n.signed_at = n.read_at; n.signed_name = nm.value; }
+      m.close(); showing = null; drawNotices(); nextPopup();
+    };
+    if (!must) { var obs = new MutationObserver(function () { if (!document.body.contains(m.el)) { obs.disconnect(); if (showing === n.id) { showing = null; sb.rpc('va_ack_notice', { p_notice: n.id, p_signed_name: null }); n.read_at = new Date().toISOString(); drawNotices(); nextPopup(); } } }); obs.observe(document.body, { childList: true }); }
+  }
+  function drawNotices() {
+    var el = document.getElementById('nlist'); if (!el) return;
+    var list = notices.filter(function (x) { return x.kind !== 'dismissal'; }).slice(0, 8);
+    el.innerHTML = list.length ? list.map(function (n) {
+      var st = n.signed_at ? 'Signed' : n.read_at ? '' : n.must_ack === 'sign' ? '<span style="color:var(--red);font-weight:600">Needs your signature</span>' : '<span style="color:var(--teal);font-weight:600">New</span>';
+      return '<button type="button" class="line" data-n="' + n.id + '" style="width:100%;border:0;background:none;padding:8px 0;text-align:left;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)"><span>' + VA.esc(KIND[n.kind] || 'Notice') + (n.kind === 'writeup' ? ': ' + VA.esc(n.title) : '') + '<br><span class="muted" style="font-size:12px">' + C.fmtDate(n.created_at.slice(0, 10)) + '</span></span><span style="font-size:13px">' + st + '</span></button>';
+    }).join('') : '<div class="muted" style="font-size:14px">No notices.</div>';
+    el.querySelectorAll('[data-n]').forEach(function (b) {
+      b.onclick = function () {
+        var n = notices.find(function (x) { return x.id === b.dataset.n; });
+        if (!n.read_at || (n.must_ack === 'sign' && !n.signed_at)) { if (!showing) popup(n); return; }
+        var pdf = ['writeup', 'attendance'].indexOf(n.kind) !== -1;
+        var m = VA.modal('<div class="label-caps">' + VA.esc(KIND[n.kind] || 'Notice') + '</div><h2 style="margin:0">' + VA.esc(n.kind === 'attendance' ? 'Attendance Reporting Notice' : n.title) + '</h2>' + noticeBody(n) +
+          (n.signed_at ? '<div class="muted" style="font-size:13px">Signed electronically by ' + VA.esc(n.signed_name) + ', ' + C.fmtDate(n.signed_at.slice(0, 10)) + '</div>' : '') +
+          '<div class="row">' + (pdf ? '<button class="btn secondary" id="vp" type="button">Open the full notice</button>' : '') + '<button class="btn" id="vx" type="button">Close</button></div>');
+        m.el.querySelector('#vx').onclick = m.close;
+        var vp = m.el.querySelector('#vp'); if (vp) vp.onclick = function () { VA.openPdf(n.id); };
+      };
+    });
+  }
   async function loadAll() {
     try {
       var school = VA.must(await sb.from('va_schools').select('*').single());
@@ -101,7 +165,8 @@ nav button.on { font-weight: 700; color: var(--teal); }
       var worked = totals.length ? Number(totals[0].worked_minutes) : 0;
       var removals = VA.must(await sb.from('va_online_removals').select('day,reason,restored_at').eq('student_id', me.id));
       me.pauses = VA.must(await sb.from('va_student_pauses').select('start_date,end_date,kind').eq('student_id', me.id));
-      me.moves = VA.must(await sb.from('va_class_moves').select('from_class_id,to_class_id,effective_date').eq('student_id', me.id));
+      me.excuses = VA.must(await sb.from('va_absence_excuses').select('day,counts,note').eq('student_id', me.id));
+    me.moves = VA.must(await sb.from('va_class_moves').select('from_class_id,to_class_id,effective_date').eq('student_id', me.id));
       me.classesById = {};
       if (cls) me.classesById[cls.id] = cls;
       var ids = me.moves.map(function (m) { return m.from_class_id; }).filter(function (x) { return x && !me.classesById[x]; });
@@ -126,6 +191,8 @@ nav button.on { font-weight: 700; color: var(--teal); }
       var done = {};
       VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
       renderServices(C.servicesSummary(types, done));
+      notices = VA.must(await sb.from('va_notices').select('*').eq('student_id', me.id).order('created_at', { ascending: false }));
+      drawNotices(); nextPopup();
       lastOk = Date.now(); firstLoad = false; showUpdated();
     } catch (e) {
       if (firstLoad) document.getElementById('home').innerHTML = '<div class="error-box">' + VA.esc(VA.errText(e)) + '</div>';
@@ -138,7 +205,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
   }
   setInterval(showUpdated, 30000);
   await loadAll();
-  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools'], loadAll);
+  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools', 'va_notices', 'va_absence_excuses'], loadAll);
 
   function renderServices(v) {
     var el = document.getElementById('services');
@@ -190,7 +257,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
 
     var absList = s.absenceDays.slice(0, 6).map(function (a) {
       return '<div class="line"><span>' + C.fmtDate(a.date) + '</span><span style="font-weight:600">' +
-        (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : VA.esc(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + '</span></div>';
+        (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : VA.esc(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + (a.excused ? ' · Excused' + (a.counts ? '' : ', not counted') : '') + '</span></div>';
     }).join('') || '<div class="muted" style="font-size:14px">No absences this semester.</div>';
 
     document.getElementById('home').innerHTML = banner +
@@ -202,6 +269,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
       '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences' + (school.semester_name ? ' · ' + VA.esc(school.semester_name) : '') + '</div>' + absList +
       '<div class="muted" id="lastsem" style="font-size:13px"></div></div>' +
+      '<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="label-caps">Notices</div><div id="nlist"><div class="muted" style="font-size:14px">Loading…</div></div></div>' +
       '<div class="muted" id="updated" style="font-size:12px;text-align:center;padding:4px 0 8px">' + VA.updatedText(Date.now()) + '</div>';
 
     // Hours tab: last 30 days

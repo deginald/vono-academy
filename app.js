@@ -85,13 +85,14 @@
   }
 
   // Simple modal. Returns {el, close}.
-  function modal(html) {
+  function modal(html, opts) {
     var bg = document.createElement('div');
     bg.className = 'modal-bg';
     bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + html + '</div>';
     document.body.appendChild(bg);
     function close() { bg.remove(); }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    // locked: only the buttons inside can close it (for notices a student must read or sign)
+    if (!(opts && opts.locked)) bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
     return { el: bg.querySelector('.modal'), close: close };
   }
 
@@ -112,15 +113,15 @@
 
   // Every staff permission, grouped the way the Staff page shows them
   var PERMS = [
-    { group: 'Pages', items: [['dashboard', 'Dashboard'], ['students_view', 'Students (see hours, absences and services)'], ['flags_view', 'Flags to review'], ['clock', 'Open the time clock']] },
+    { group: 'Pages', items: [['dashboard', 'Dashboard'], ['students_view', 'Students (see hours, absences and services)'], ['flags_view', 'Flags to review'], ['reports', 'Reports'], ['clock', 'Open the time clock']] },
     { group: 'Actions', items: [['students_edit', 'Add and edit students'], ['students_inactive', 'Mark students inactive'], ['time_fix', 'Fix and add time records'], ['online_credit', 'Remove or restore online credit'],
-      ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags']] },
+      ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags'], ['notices_send', 'Send write-ups and progress reports']] },
     { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins']] }
   ];
   var ALL_PERMS = [];
   PERMS.forEach(function (g) { g.items.forEach(function (i) { ALL_PERMS.push(i[0]); }); });
   var PRESETS = {
-    Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review'],
+    Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review', 'notices_send'],
     Assistant: ['dashboard', 'students_view', 'clock', 'services_log'],
     'Full access': ALL_PERMS.slice()
   };
@@ -140,6 +141,34 @@
     if (res.status === 404 && !out.error) throw new Error('The va-auth function isn\u2019t set up in Supabase yet (see the README).');
     if (!res.ok || out.error) throw new Error(out.error || out.message || ('Sign-in service error ' + res.status));
     return out;
+  }
+
+  // The va-notify server function: email a notice now, or get a notice's PDF
+  async function notify(action, body) {
+    var s = (await sb.auth.getSession()).data.session;
+    var res, out;
+    try {
+      res = await fetch(cfg.SUPABASE_URL + '/functions/v1/va-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (s ? s.access_token : cfg.SUPABASE_ANON_KEY) },
+        body: JSON.stringify(Object.assign({ action: action }, body || {}))
+      });
+    } catch (e) { throw new Error('Can\u2019t reach the notices service. Check the internet connection.'); }
+    try { out = await res.json(); } catch (e) { out = {}; }
+    if (res.status === 404 && !out.error) throw new Error('The va-notify function isn\u2019t set up in Supabase yet (see the README).');
+    if (!res.ok || out.error) throw new Error(out.error || ('Notices service error ' + res.status));
+    return out;
+  }
+  // Open a notice's PDF (write-ups, Attendance Reporting Notices, dismissal letters)
+  async function openPdf(noticeId) {
+    var w = window.open('', '_blank');
+    try {
+      var r = await notify('pdf', { notice_id: noticeId });
+      var bin = atob(r.pdf), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (w) w.location.href = url; else location.href = url;
+    } catch (e) { if (w) w.close(); toast(errText(e), true); }
   }
 
   // Sign in with a username or an email (both go through va-auth, which counts wrong passwords)
@@ -254,7 +283,7 @@
   }
 
   window.VA = {
-    live: live, updatedText: updatedText,
+    live: live, updatedText: updatedText, notify: notify, openPdf: openPdf,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,
     link: link, homeFor: homeFor, requireRole: requireRole, fetchAll: fetchAll,
