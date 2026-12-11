@@ -106,6 +106,20 @@ nav button.on { font-weight: 700; color: var(--teal); }
     if (ids.length) VA.must(await sb.from('va_classes').select('*').in('id', ids)).forEach(function (c) { me.classesById[c.id] = c; });
     var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
     render(school, me, cls, punches, s);
+    // Last semester's absences, for the line under Recent absences
+    try {
+      var last = VA.must(await sb.from('va_semesters').select('*').order('end_date', { ascending: false }).limit(1));
+      if (last.length && last[0].end_date >= me.start_date) {
+        var sem = last[0];
+        var lp = await VA.fetchAll(function () {
+          return sb.from('va_punches').select('id,in_at,out_at,auto_closed,source').eq('student_id', me.id)
+            .gte('in_at', C.zoned(sem.start_date, '00:00', tz).toISOString()).lte('in_at', C.zoned(sem.end_date, '23:59', tz).toISOString()).order('in_at');
+        });
+        var ls = C.studentSummary(me, cls, Object.assign({}, school, { semester_start: sem.start_date, semester_end: sem.end_date }), lp, worked, now, removals);
+        var el = document.getElementById('lastsem');
+        if (el) el.textContent = 'Last semester (' + sem.name + '): ' + C.hrs(ls.absenceMinutes) + ' absence hrs';
+      }
+    } catch (e) {}
     var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
     var done = {};
     VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
@@ -174,7 +188,8 @@ nav button.on { font-weight: 700; color: var(--teal); }
       '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hrs(toGo * 60, 0) + ' hours to go</span>' + pace + '</div></div>' +
       '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
       '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
-      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences</div>' + absList + '</div>';
+      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences' + (school.semester_name ? ' · ' + VA.esc(school.semester_name) : '') + '</div>' + absList +
+      '<div class="muted" id="lastsem" style="font-size:13px"></div></div>';
 
     // Hours tab: last 30 days
     var byDay = C.groupByDay(punches, tz), online = {};

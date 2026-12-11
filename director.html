@@ -154,6 +154,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     S.removalsBy = {}; removals.forEach(function (r) { (S.removalsBy[r.student_id] = S.removalsBy[r.student_id] || []).push(r); });
     var pauses = await VA.fetchAll(function () { return sb.from('va_student_pauses').select('*').order('start_date'); });
     S.pausesBy = {}; pauses.forEach(function (p) { (S.pausesBy[p.student_id] = S.pausesBy[p.student_id] || []).push(p); });
+    S.semesters = VA.must(await sb.from('va_semesters').select('*').order('start_date', { ascending: false }));
     var moves = await VA.fetchAll(function () { return sb.from('va_class_moves').select('student_id,from_class_id,to_class_id,effective_date').order('effective_date'); });
     S.movesBy = {}; moves.forEach(function (m) { (S.movesBy[m.student_id] = S.movesBy[m.student_id] || []).push(m); });
     S.sum = {};
@@ -376,11 +377,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           return '<tr><td>' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + '</td><td>' + C.fmtTime(p.in_at, t) + '</td><td>' + (p.out_at ? C.fmtTime(p.out_at, t) : '<span class="chip ok">In now</span>') + '</td>' +
             '<td class="num">' + C.hrs(dur) + '</td><td>' + note + '</td><td style="white-space:nowrap"><button class="btn secondary small" data-edit="' + p.id + '" type="button">Edit</button> <button class="btn danger small" data-del="' + p.id + '" type="button">Delete</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="muted">No time records since ' + C.fmtDate(S.from) + '.</div>') +
-      '</section>' + onlineSection(s, m) + '<section class="card"><h2>Absences this semester</h2>' +
-      (m.carriedAbsenceMinutes ? '<div class="flag"><div><div class="t">Before ' + C.fmtDate(s.start_date) + '</div><div class="d">Carried over</div></div><div style="font-weight:700">' + C.hrs(m.carriedAbsenceMinutes) + ' hrs</div></div>' : '') +
-      (m.absenceDays.length ? m.absenceDays.map(function (a) {
-        return '<div class="flag"><div><div class="t">' + C.fmtDate(a.date) + '</div><div class="d">' + esc(a.label) + '</div></div><div style="font-weight:700">' + C.hrs(a.missing) + ' hrs</div></div>';
-      }).join('') : (m.carriedAbsenceMinutes ? '' : '<div class="muted">No absences.</div>')) + '</section>' +
+      '</section>' + onlineSection(s, m) + '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Absences</h2>' +
+      (S.semesters.length ? '<select id="semsel" style="max-width:260px"><option value="">' + esc(curSemName()) + ' (current)</option>' + S.semesters.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+      '<div class="muted" id="semline" style="font-size:14px;margin-bottom:6px">' + esc(curSemName()) + ': ' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + ' hrs used</div>' +
+      '<div id="absrows">' + absenceRows(m, s) + '</div></section>' +
       '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>';
 
     if (can('students_edit')) {
@@ -398,6 +398,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var sr = document.getElementById('sreset');
     if (sr) sr.onclick = function () { resetForm({ student: s, name: fullName(s), username: s.username || s.email }); };
     bindOnline(s);
+    var semsel = document.getElementById('semsel');
+    if (semsel) semsel.onchange = async function () {
+      var sem = S.semesters.find(function (x) { return x.id === semsel.value; });
+      var rows = document.getElementById('absrows'), line = document.getElementById('semline');
+      if (!sem) { rows.innerHTML = absenceRows(m, s); line.textContent = curSemName() + ': ' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + ' hrs used'; return; }
+      rows.innerHTML = '<div class="loading">Loading…</div>';
+      try {
+        var pm = await pastSemester(s, sem);
+        line.textContent = sem.name + ' (' + C.fmtDate(sem.start_date) + ' – ' + C.fmtDate(sem.end_date) + '): ' + C.hrs(pm.absenceMinutes) + ' of ' + C.hrs(pm.absenceLimitMinutes) + ' hrs used';
+        rows.innerHTML = absenceRows(pm, s);
+      } catch (e) { rows.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; }
+    };
     await loadServiceLog(s);
     main.querySelectorAll('[data-edit]').forEach(function (b) {
       b.onclick = function () { punchForm(s, (S.punchesBy[id] || []).find(function (p) { return p.id === b.dataset.edit; })); };
@@ -421,9 +433,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var slog = VA.must(await sb.from('va_student_log').select('*').eq('student_id', id));
       slog.forEach(function (e) { items.push({ at: e.at, html: '<div class="flag"><div><div class="t">' + esc(e.what) + '</div><div class="d">By ' + esc(e.by_name || 'staff') + ' · ' + fmtDT(e.at) + '</div></div></div>' }); });
       items.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-      document.getElementById('hist').innerHTML = items.length ? items.map(function (x) { return x.html; }).join('') : 'No changes have been made for this student yet.';
-      document.getElementById('hist').classList.remove('muted');
-    } catch (e) { document.getElementById('hist').textContent = VA.errText(e); }
+      var hel = document.getElementById('hist');
+      if (!hel) return; // left the page while loading
+      hel.innerHTML = items.length ? items.map(function (x) { return x.html; }).join('') : 'No changes have been made for this student yet.';
+      hel.classList.remove('muted');
+    } catch (e) { var he = document.getElementById('hist'); if (he) he.textContent = VA.errText(e); }
   }
 
   function statusLine(s) {
@@ -493,6 +507,43 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     };
   }
 
+  // ---------- Semesters ----------
+  function curSemName() { return S.school.semester_name || 'This semester'; }
+  // Absences for a past semester: loads that student's time for those dates
+  async function pastSemester(s, sem) {
+    var t = tz();
+    var ps = await VA.fetchAll(function () {
+      return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,source').eq('student_id', s.id)
+        .gte('in_at', C.zoned(sem.start_date, '00:00', t).toISOString()).lte('in_at', C.zoned(sem.end_date, '23:59', t).toISOString()).order('in_at');
+    });
+    var sch = Object.assign({}, S.school, { semester_start: sem.start_date, semester_end: sem.end_date });
+    return C.studentSummary(s, S.classById[s.class_id], sch, ps, S.totals[s.id] || 0, new Date(), S.removalsBy[s.id] || []);
+  }
+  function absenceRows(m, s) {
+    return (m.carriedAbsenceMinutes ? '<div class="flag"><div><div class="t">Before ' + C.fmtDate(s.start_date) + '</div><div class="d">Carried over</div></div><div style="font-weight:700">' + C.hrs(m.carriedAbsenceMinutes) + ' hrs</div></div>' : '') +
+      (m.absenceDays.length ? m.absenceDays.map(function (a) {
+        return '<div class="flag"><div><div class="t">' + C.fmtDate(a.date) + '</div><div class="d">' + esc(a.label) + '</div></div><div style="font-weight:700">' + C.hrs(a.missing) + ' hrs</div></div>';
+      }).join('') : (m.carriedAbsenceMinutes ? '' : '<div class="muted">No absences.</div>'));
+  }
+
+  function semesterForm() {
+    var sc = S.school;
+    var m = VA.modal('<h2>Start a new semester</h2>' +
+      '<div class="row"><div class="field" style="flex:2"><label for="nn">Name</label><input id="nn" placeholder="For example: Spring 2027"></div>' +
+      '<div class="field"><label for="n1">First day</label><input id="n1" type="date"></div><div class="field"><label for="n2">Last day</label><input id="n2" type="date"></div></div>' +
+      '<div style="background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6"><b>What happens:</b><br>' +
+      (sc.semester_start ? '• ' + esc(curSemName()) + ' (' + C.fmtDate(sc.semester_start) + (sc.semester_end ? ' – ' + C.fmtDate(sc.semester_end) : '') + ') is saved. Nothing is erased.<br>' : '') +
+      '• Every student’s absence count starts at 0 on the first day.<br>• Absence warnings clear and start again.<br>• Total hours keep adding up across semesters.</div>' +
+      '<div class="error-box" id="ne" hidden></div><div class="row"><button class="btn secondary" id="nx" type="button">Cancel</button><button class="btn" id="ns" type="button">Start semester</button></div>');
+    m.el.querySelector('#nx').onclick = m.close;
+    m.el.querySelector('#ns').onclick = async function () {
+      var e = m.el.querySelector('#ne'); e.hidden = true;
+      var r = await sb.rpc('va_start_semester', { p_name: m.el.querySelector('#nn').value, p_start: m.el.querySelector('#n1').value || null, p_end: m.el.querySelector('#n2').value || null });
+      if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); VA.toast('New semester started'); reload('settings');
+    };
+  }
+
   // ---------- Final summary (printable) ----------
   function viewSummary(id) {
     var s = S.studentById[id];
@@ -512,7 +563,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       kv('Tracking started', C.fmtDate(s.start_date)) + kv('Status', STATUS[st] + (s.status_date ? ', ' + C.fmtDate(s.status_date) : '')) +
       kv('Total hours', C.hrs(m.totalHours * 60)) + kv('Required hours', C.hrs(m.requiredHours * 60, 0)) +
       kv('Hours carried over', C.hrs((Number(s.starting_hours) || 0) * 60)) + kv('Online hours', C.hrs(m.onlineMinutes)) +
-      kv('Absence hours (this semester)', C.hrs(m.absenceMinutes)) + kv('Absence limit', C.hrs(m.absenceLimitMinutes)) +
+      kv('Absence hours, ' + esc(curSemName()), C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes)) + '<div class="k">Past semesters</div><div class="v" id="pastsem">' + (S.semesters.length ? 'Loading…' : 'None') + '</div>' +
       kv('Leave of absence', leaves.length ? leaves.map(function (p) { return C.fmtDate(p.start_date) + ' – ' + (p.end_date ? C.fmtDate(p.end_date) : 'now'); }).join('<br>') : 'None') +
       kv('Services', sv.pct === null ? 'No required services set' : sv.pct + '% of required') +
       '</div>' +
@@ -521,6 +572,15 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div style="margin-top:36px;display:flex;gap:40px;flex-wrap:wrap;font-size:14px"><span>Director signature: ______________________________</span><span>Date: ______________</span></div>' +
       '</section>';
     document.getElementById('pr').onclick = function () { window.print(); };
+    if (S.semesters.length) (async function () {
+      var out = [];
+      for (var i = 0; i < S.semesters.length; i++) {
+        var sem = S.semesters[i];
+        if (sem.end_date < s.start_date) continue;
+        try { var pm = await pastSemester(s, sem); out.push(esc(sem.name) + ': ' + C.hrs(pm.absenceMinutes) + ' absence hrs'); } catch (e) { out.push(esc(sem.name) + ': couldn’t load'); }
+      }
+      var el = document.getElementById('pastsem'); if (el) el.innerHTML = out.join('<br>') || 'None';
+    })();
   }
 
   function onlineSection(s, m) {
@@ -732,7 +792,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         if (!el) return;
         el.classList.remove('muted');
         el.innerHTML = batches.slice(0, 5).map(function (b) { return '<div><b>' + C.fmtDate(C.localDate(new Date(b.at), tz())) + '</b> · ' + b.n + ' service' + (b.n === 1 ? '' : 's') + ' · ' + esc(b.by || 'staff') + '</div>'; }).join('') || '<span class="muted">Nothing logged yet.</span>';
-      } catch (e) { document.getElementById('earlier').textContent = VA.errText(e); }
+      } catch (e) { var ee = document.getElementById('earlier'); if (ee) ee.textContent = VA.errText(e); }
     }
     var lc = document.getElementById('lc');
     if (lc) lc.onchange = function () {
@@ -868,6 +928,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       .sort(function (a, b) { return a.start < b.start ? -1 : 1; });
     var pct = function (x) { return Math.round(Number(x) * 100); };
     main.innerHTML = head('School settings', 'These rules decide how hours and absences are counted') +
+      '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h2 style="margin:0">Semesters</h2><button class="btn" id="newsem" type="button">Start a new semester</button></div>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5">Absences count only inside the current semester, and the absence limit applies per semester. Past semesters stay saved and can still be viewed on each student’s page. Schools that don’t use semesters can leave this alone.</div>' +
+      (sc.semester_start ? '<div class="flag" style="border:1px solid var(--teal);border-radius:12px;padding:12px 14px;background:#F0FAF8"><div><div class="t">' + esc(curSemName()) + ' <span class="chip ok">Current</span></div><div class="d">' + C.fmtDate(sc.semester_start) + (sc.semester_end ? ' – ' + C.fmtDate(sc.semester_end) : '') + '</div></div></div>' : '<div class="muted">No semester set yet.</div>') +
+      S.semesters.map(function (x) { return '<div class="flag" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><div><div class="t">' + esc(x.name) + '</div><div class="d">' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + ' · ended</div></div></div>'; }).join('') +
+      '</section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">School</h2>' +
       '<div class="row"><div class="field"><label for="s1">School name</label><input id="s1" value="' + esc(sc.name) + '"></div>' +
       '<div class="field"><label for="s2">Time zone</label><select id="s2">' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (sc.timezone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div></div>' +
@@ -876,7 +941,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="field"><label for="s5">Late grace period (minutes)</label><input id="s5" type="number" min="0" value="' + esc(sc.grace_minutes) + '"></div></div>' +
       '<div class="row"><div class="field"><label for="lk">Lock a login after this many wrong passwords</label><input id="lk" type="number" min="3" max="20" value="' + esc(sc.lock_after || 5) + '"><span class="hint">For staff and students. A correct sign-in resets the count. Locked logins stay locked until someone with Staff access (or Add and edit students, for students) unlocks them. The time clock login never locks.</span></div></div>' +
       '<div class="row"><div class="field"><label for="rs">Wait before a student can clock out (seconds)</label><input id="rs" type="number" min="5" max="3600" value="' + esc(sc.repeat_seconds == null ? 15 : sc.repeat_seconds) + '"><span class="hint">Entering the same ID again within this time shows “Already clocked in” instead of clocking out. Stops accidental double taps.</span></div></div>' +
-      '<div class="row"><div class="field"><label for="s6">Semester starts</label><input id="s6" type="date" value="' + esc(sc.semester_start || '') + '"></div>' +
+      '<div class="row"><div class="field"><label for="s6n">Semester name</label><input id="s6n" placeholder="For example: Fall 2026" value="' + esc(sc.semester_name || '') + '"></div><div class="field"><label for="s6">Semester starts</label><input id="s6" type="date" value="' + esc(sc.semester_start || '') + '"></div>' +
       '<div class="field"><label for="s7">Semester ends</label><input id="s7" type="date" value="' + esc(sc.semester_end || '') + '"></div></div>' +
       '<div class="label-caps" style="margin-top:4px">Warnings, as a share of allowed absence hours</div>' +
       '<div class="row"><div class="field"><label for="w1">Heads-up at (%)</label><input id="w1" type="number" min="1" max="100" value="' + pct(sc.warn_headsup) + '"></div>' +
@@ -920,10 +985,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       drawBreaks();
       VA.toast('Break added. Click Save school settings to keep it.');
     };
+    document.getElementById('newsem').onclick = semesterForm;
     document.getElementById('ss').onclick = async function () {
       var g = function (id) { return document.getElementById(id).value; };
       var rec = { name: g('s1').trim(), timezone: g('s2'), required_hours: Number(g('s3')), absence_limit_hours: Number(g('s4')),
-        grace_minutes: Number(g('s5')), semester_start: g('s6') || null, semester_end: g('s7') || null,
+        grace_minutes: Number(g('s5')), semester_name: g('s6n') || null, semester_start: g('s6') || null, semester_end: g('s7') || null,
         warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100,
         breaks: breaks, closed_dates: [], repeat_seconds: Math.max(5, Number(g('rs')) || 15), lock_after: Math.min(20, Math.max(3, Math.round(Number(g('lk')) || 5))), online_hours_cap: g('oc') === '' ? null : Number(g('oc')) };
       var e = document.getElementById('se');

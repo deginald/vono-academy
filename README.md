@@ -126,3 +126,9 @@ Staff and student logins lock after 5 wrong passwords in a row (School settings 
   - **Re-enroll** brings a student back with the hours they earned; the days away don't count as absences.
 - **Final summary:** a printable page for the student's file.
 - The Students list filters by Enrolled, On leave, Graduated, Dropped / left and All.
+
+## Semesters
+
+School settings → Semesters → **Start a new semester** (name, first day, last day). The current semester is saved to the list, every student's absences start at 0 on the first day, and the absence limit applies again. Nothing is erased: each student's page has a picker to view any past semester's absences, and the Final summary lists absences per semester. Schools without semesters can leave the dates empty; absences then count from each student's start date.
+
+Class changes have a start date. Days before it keep the old class's schedule for hours, lunch and absences.
