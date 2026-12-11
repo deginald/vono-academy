@@ -39,7 +39,7 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px;
 .tile .v { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-top: 4px; }
 .line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
-nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 4px 12px; }
+nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 12px; }
 nav button { border: 0; background: none; min-height: 48px; font: 500 13px Inter, sans-serif; color: var(--muted); cursor: pointer; }
 nav button.on { font-weight: 700; color: var(--teal); }
 .day { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; justify-content: space-between; gap: 12px; }
@@ -62,6 +62,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
   <button class="on" data-tab="home" type="button">Home</button>
   <button data-tab="hours" type="button">Hours</button>
   <button data-tab="services" type="button">Services</button>
+  <button id="acct" type="button">Account</button>
   <button id="out" type="button">Sign out</button>
 </div></nav>
 <script>
@@ -72,6 +73,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
   if (!who) return;
 
   document.getElementById('out').onclick = VA.signOut;
+  document.getElementById('acct').onclick = function () { VA.accountModal(who); };
   document.querySelectorAll('[data-tab]').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });

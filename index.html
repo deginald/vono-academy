@@ -32,11 +32,12 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
   <!-- Sign in -->
   <form class="panel card" id="v-signin" hidden>
     <h1>Sign in</h1>
-    <div class="field"><label for="si-email">Email</label><input id="si-email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="si-email">Username or email</label><input id="si-email" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
     <div class="field"><label for="si-pass">Password</label><input id="si-pass" type="password" autocomplete="current-password" required></div>
     <div class="error-box" id="si-err" hidden></div>
     <button class="btn block" type="submit">Sign in</button>
     <div class="switch"><button type="button" class="linkbtn" data-go="forgot">Forgot password?</button></div>
+    <div class="switch" style="font-size:13px">Staff: forgot your password? Ask your director to reset it.</div>
     <div class="switch">New here? <button type="button" class="linkbtn" data-go="signup">Create your account</button></div>
   </form>
 
@@ -76,17 +77,9 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <h1>Almost there</h1>
       <p style="margin:0;line-height:1.5">Your account (<b id="ul-email"></b>) isn't connected to a school yet.</p>
-      <p class="muted" style="margin:0;line-height:1.5;font-size:14px">Students and instructors: ask your director to add this exact email address, then sign in again.</p>
+      <p class="muted" style="margin:0;line-height:1.5;font-size:14px">Students: ask your director to add this exact email address to your student record, then sign in again.</p>
       <div class="row"><button class="btn secondary" id="ul-retry" type="button">Check again</button><button class="btn secondary" id="ul-out" type="button">Sign out</button></div>
     </div>
-    <form class="card" id="cs-form" style="display:flex;flex-direction:column;gap:14px">
-      <h2 style="font-size:20px">Setting up a new school?</h2>
-      <p class="muted" style="margin:0;font-size:14px;line-height:1.5">Directors only. You'll be the director, and you can add classes, students and instructors next.</p>
-      <div class="field"><label for="cs-school">School name</label><input id="cs-school" required></div>
-      <div class="field"><label for="cs-name">Your name</label><input id="cs-name" required></div>
-      <div class="error-box" id="cs-err" hidden></div>
-      <button class="btn block" type="submit">Create school</button>
-    </form>
   </div>
 
   <div class="panel card" id="v-setup" hidden>
@@ -117,6 +110,10 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
     try {
       var who = await VA.link();
       if (who && who.role) { location.replace(VA.homeFor(who.role)); return; }
+      var stop = who && (who.inactive ? 'This login has been turned off. Ask your director.'
+        : who.school_off ? 'This school’s Vono Academy account is turned off. Contact Vono Academy support.'
+        : who.locked ? (who.is_director ? 'This login is locked after too many wrong passwords. Contact Vono Academy support to unlock it.' : 'This login is locked after too many wrong passwords. Ask your director to unlock it.') : '');
+      if (stop) { await sb.auth.signOut(); show('signin'); err('si-err', stop); return; }
       document.getElementById('ul-email').textContent = s.user.email;
       show('unlinked');
     } catch (e) { show('signin'); err('si-err', VA.errText(e)); }
@@ -125,16 +122,16 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
   document.getElementById('v-signin').onsubmit = async function (e) {
     e.preventDefault(); err('si-err');
     var b = this.querySelector('button[type=submit]'); b.disabled = true;
-    var r = await sb.auth.signInWithPassword({
-      email: document.getElementById('si-email').value.trim(),
-      password: document.getElementById('si-pass').value
-    });
-    b.disabled = false;
-    if (r.error) {
-      var m = VA.errText(r.error);
+    try {
+      await VA.signIn(document.getElementById('si-email').value, document.getElementById('si-pass').value);
+    } catch (x) {
+      b.disabled = false;
+      var m = VA.errText(x);
+      if (/invalid login/i.test(m)) m = 'Wrong username or password';
       if (/confirm/i.test(m)) m += ' Check your inbox for the confirmation email.';
       err('si-err', m); return;
     }
+    b.disabled = false;
     route();
   };
 
@@ -165,6 +162,7 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
     e.preventDefault(); err('np-err');
     var r = await sb.auth.updateUser({ password: document.getElementById('np-pass').value });
     if (r.error) { err('np-err', VA.errText(r.error)); return; }
+    try { await sb.rpc('va_password_changed'); } catch (x) {}
     recovering = false;
     history.replaceState(null, '', location.pathname);
     VA.toast('Password saved');
@@ -173,18 +171,6 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
 
   document.getElementById('ul-retry').onclick = route;
   document.getElementById('ul-out').onclick = VA.signOut;
-
-  document.getElementById('cs-form').onsubmit = async function (e) {
-    e.preventDefault(); err('cs-err');
-    var b = this.querySelector('button[type=submit]'); b.disabled = true;
-    var r = await sb.rpc('va_create_school', {
-      p_school_name: document.getElementById('cs-school').value,
-      p_your_name: document.getElementById('cs-name').value
-    });
-    b.disabled = false;
-    if (r.error) { err('cs-err', VA.errText(r.error)); return; }
-    location.replace('director.html#settings');
-  };
 
   route();
 })();

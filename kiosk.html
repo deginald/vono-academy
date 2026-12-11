@@ -140,7 +140,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     var sess = (await sb.auth.getSession()).data.session;
     if (sess) {
       try { who = await VA.link(); } catch (e) {}
-      if (who && (who.role === 'director' || who.role === 'instructor')) { who.user = sess.user; mode = 'staff'; }
+      if (who && (who.role === 'director' || who.role === 'instructor') && (who.perms || []).indexOf('clock') !== -1) { who.user = sess.user; mode = 'staff'; }
     }
   }
 

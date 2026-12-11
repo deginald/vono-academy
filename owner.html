@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vono Academy · Owner</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<style>
+body { min-height: 100dvh; }
+.shell { display: flex; flex-wrap: wrap; min-height: 100dvh; }
+.side { flex: 1 1 220px; max-width: 260px; background: var(--navy); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+.side .brand img { width: 18px; height: 30px; }
+.side .brand .name { font-size: 20px; }
+.side .school { font-size: 13px; color: var(--soft); margin: 6px 0 18px 2px; }
+.side a.nav { color: var(--soft); padding: 12px 14px; text-decoration: none; font-size: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+.side a.nav.on { color: #fff; background: rgba(255,255,255,0.1); font-weight: 600; }
+.side a.nav .cnt { background: #F59E0B; color: #1F1300; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; }
+.side .foot { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.side .foot .who { font-size: 13px; color: var(--soft); padding: 0 4px; }
+.side .clockbtn { background: var(--teal); color: #fff; }
+.side .outbtn { background: rgba(255,255,255,0.08); color: #fff; }
+main { flex: 999 1 560px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.head h1 { font-size: 28px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.stat { background: #fff; border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.stat .k { font-size: 13px; color: var(--muted); }
+.stat .v { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; margin-top: 6px; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.red { border-top: 4px solid var(--red); } .stat.red .v { color: var(--red); }
+.stat.amber { border-top: 4px solid var(--amber-line); } .stat.amber .v { color: var(--amber-ink); }
+section.card h2 { font-size: 20px; margin-bottom: 12px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.toolbar .field { flex: 1 1 200px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.side .school { color: #D9AE5E; font-weight: 600; }
+.side a.nav .later { font-size: 11px; font-weight: 700; color: #D9AE5E; letter-spacing: 0.06em; text-transform: uppercase; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th, table.t td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--line); }
+table.t thead th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.chip.on { background: #CCE7E4; color: #115E59; } .chip.setup { background: #E0E7FF; color: #3730A3; } .chip.off { background: var(--red-bg); color: var(--red-ink); }
+.give { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; font-size: 15px; }
+.give .mono { font-family: ui-monospace, Menlo, monospace; }
+.flag { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.flag .t { font-weight: 600; }
+.flag .d { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side">
+    <div id="brand"></div>
+    <div class="school">Owner dashboard</div>
+    <a class="nav on" href="#schools">Schools</a>
+    <a class="nav" href="#admins" aria-disabled="true" style="opacity:.7">Owner admins <span class="later">Later</span></a>
+    <div class="foot">
+      <button class="btn outbtn" id="acct" type="button">My account</button>
+      <button class="btn outbtn" id="out" type="button">Sign out</button>
+      <div class="who" id="whoami"></div>
+    </div>
+  </nav>
+  <main id="main"><div class="loading">Loading…</div></main>
+</div>
+<script>
+(async function () {
+  var sb = VA.sb, C = VACalc, esc = VA.esc;
+  document.getElementById('brand').innerHTML = VA.brandHTML();
+  var who = await VA.requireRole(['owner']);
+  if (!who) return;
+  document.getElementById('whoami').textContent = (who.name || 'Owner') + ' · ' + (who.user.email || '');
+  document.getElementById('out').onclick = VA.signOut;
+  document.getElementById('acct').onclick = function () { VA.accountModal(who); };
+  // Coming back from support view: stop looking at that school
+  if (who.viewing) { try { await sb.rpc('va_owner_view_school', { p_school: null }); } catch (e) {} }
+
+  var main = document.getElementById('main');
+  var ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+  var SITE = location.origin + location.pathname.replace(/owner\.html$/, '');
+  var schools = [];
+
+  function head(title, sub, right) {
+    return '<div class="head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<div class="muted" style="margin-top:4px;font-size:15px">' + sub + '</div>' : '') + '</div>' + (right || '') + '</div>';
+  }
+  function when(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+  function place(s) { return [s.city, s.state].filter(Boolean).join(', ') || '—'; }
+  function statusChip(s) {
+    if (!s.active) return '<span class="chip off">Turned off</span>';
+    if (!s.last_activity) return '<span class="chip setup">Setting up</span>';
+    return '<span class="chip on">On</span>';
+  }
+  function supportChip(s) { return s.support ? '<span class="chip serious">On until ' + esc(when(s.support.ends_at)) + '</span>' : '<span class="chip grey">Off</span>'; }
+  function field(id, label, val, extra) {
+    return '<div class="field"' + (extra && extra.flex ? ' style="flex:' + extra.flex + '"' : '') + '><label for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(val || '') + '"' + (extra && extra.attrs ? ' ' + extra.attrs : '') + '>' + (extra && extra.hint ? '<span class="hint">' + extra.hint + '</span>' : '') + '</div>';
+  }
+  function zoneSelect(id, cur) {
+    return '<div class="field"><label for="' + id + '">Time zone</label><select id="' + id + '">' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + ((cur || 'America/New_York') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>';
+  }
+  function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+
+  async function load() { schools = VA.must(await sb.rpc('va_owner_schools')) || []; }
+
+  // ---------- All schools ----------
+  function viewSchools() {
+    var on = schools.filter(function (s) { return s.active; });
+    var students = schools.reduce(function (n, s) { return n + Number(s.students || 0); }, 0);
+    var staff = schools.reduce(function (n, s) { return n + Number(s.staff || 0); }, 0);
+    var sup = schools.filter(function (s) { return s.support; });
+    main.innerHTML = head('Schools', 'Every school using Vono Academy. Counts only: student names and records stay with each school.', '<a class="btn" href="#new">Set up a school</a>') +
+      '<div class="stats">' +
+      '<div class="stat"><div class="k">Schools</div><div class="v">' + schools.length + '</div><div class="s">' + on.length + ' on' + (schools.length - on.length ? ', ' + (schools.length - on.length) + ' turned off' : '') + '</div></div>' +
+      '<div class="stat"><div class="k">Active students</div><div class="v">' + students + '</div><div class="s">across all schools</div></div>' +
+      '<div class="stat"><div class="k">Staff logins</div><div class="v">' + staff + '</div><div class="s"><br></div></div>' +
+      '<div class="stat"><div class="k">Support view on</div><div class="v">' + sup.length + '</div><div class="s">' + esc(sup.map(function (s) { return s.name; }).join(', ') || '—') + '</div></div></div>' +
+      '<section class="card">' + (schools.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">School</th><th scope="col">Location</th><th scope="col" class="num">Students</th><th scope="col" class="num">Staff</th><th scope="col">Last activity</th><th scope="col">Support view</th><th scope="col">Status</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>' +
+        schools.map(function (s) {
+          var locked = (s.admins || []).some(function (a) { return a.locked; });
+          return '<tr><th scope="row" style="font-weight:600">' + esc(s.name) + (locked ? ' <span class="chip off">Admin locked</span>' : '') + '</th><td class="muted">' + esc(place(s)) + '</td><td class="num">' + s.students + '</td><td class="num">' + s.staff + '</td>' +
+            '<td class="muted">' + (s.last_activity ? esc(when(s.last_activity)) : 'Not signed in yet') + '</td><td>' + supportChip(s) + '</td><td>' + statusChip(s) + '</td>' +
+            '<td style="text-align:right"><a class="btn secondary small" href="#school/' + s.id + '">Manage</a></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="muted">No schools yet. <a href="#new">Set up the first one</a>.</div>') + '</section>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5">Each school’s director turns on support view from their Staff page, not you. While it’s on, Manage shows a <b>View their screens</b> button until it runs out.</div>';
+  }
+
+  // ---------- Set up a school ----------
+  function viewNew() {
+    main.innerHTML = '<div><a href="#schools">← Schools</a></div>' + head('Set up a school', 'You set the name, address and admin login. Their director sets up classes, hours, services and staff.') +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">School</h2>' +
+      '<div class="row">' + field('n1', 'School name', '', { flex: 2 }) + field('n2', 'Short name', '', { hint: 'Used in their logins. Letters and numbers only.', attrs: 'autocapitalize="off" spellcheck="false" placeholder="For example: coastal"' }) + '</div>' +
+      '<div class="row">' + field('n3', 'Street address', '') + '</div>' +
+      '<div class="row">' + field('n4', 'City', '', { flex: 2 }) + field('n5', 'State', 'NC') + field('n6', 'ZIP', '') + zoneSelect('n7') + '</div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Their admin login</h2>' +
+      '<div class="muted" style="font-size:14px">Filled in from the short name. You can change either one.</div>' +
+      '<div class="row">' + field('a1', 'Admin name', 'Director') + field('a2', 'Username', '', { attrs: 'autocapitalize="off" spellcheck="false"' }) + field('a3', 'Starter password', '', { attrs: 'autocapitalize="off" spellcheck="false"', hint: 'At least 8 characters' }) + '</div>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="a4" checked style="width:20px;height:20px">They must choose their own password the first time they sign in</label>' +
+      '<div class="ok-box" style="background:#FEF3C7;color:#92400E">Starter passwords that follow a pattern are easy to guess, so leave this ticked. The starter password then works only once.</div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Your notes <span class="muted" style="font-size:14px;font-weight:500;font-family:Inter,sans-serif">(only you see these)</span></h2>' +
+      '<div class="row">' + field('o1', 'Contact person', '') + field('o2', 'Phone', '') + field('o3', 'Plan', '') + field('o4', 'Start date', '') + '</div></section>' +
+      '<div class="error-box" id="ne" hidden></div>' +
+      '<div class="row" style="justify-content:flex-end"><a class="btn secondary" href="#schools" style="flex:0 0 auto">Cancel</a><button class="btn" id="ns" type="button" style="flex:0 0 auto">Create school</button></div>' +
+      '<div id="give"></div>';
+    var touchedU = false, touchedP = false;
+    document.getElementById('a2').oninput = function () { touchedU = true; };
+    document.getElementById('a3').oninput = function () { touchedP = true; };
+    document.getElementById('n2').oninput = function () {
+      var sh = this.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+      this.value = sh;
+      if (!touchedU) document.getElementById('a2').value = sh ? 'admin-' + sh : '';
+      if (!touchedP) document.getElementById('a3').value = sh ? 'admin@' + sh : '';
+    };
+    document.getElementById('ns').onclick = async function () {
+      var e = document.getElementById('ne'); e.hidden = true;
+      var body = { name: val('n1'), short_name: val('n2'), street: val('n3'), city: val('n4'), state: val('n5'), zip: val('n6'), timezone: document.getElementById('n7').value,
+        admin_name: val('a1'), username: val('a2').toLowerCase(), password: document.getElementById('a3').value, must_change: document.getElementById('a4').checked };
+      var msg = !body.name ? 'Enter the school name.' : !body.username ? 'Enter the admin username.' : body.password.length < 8 ? 'The starter password must be at least 8 characters.' : '';
+      if (msg) { e.textContent = msg; e.hidden = false; return; }
+      this.disabled = true;
+      var res;
+      try { res = await VA.callAuth('owner_create_school', body); }
+      catch (x) { e.textContent = VA.errText(x); e.hidden = false; this.disabled = false; return; }
+      if (val('o1') || val('o2') || val('o3') || val('o4')) {
+        try { VA.must(await sb.rpc('va_owner_save_notes', { p_school: res.school_id, p_contact: val('o1'), p_phone: val('o2'), p_plan: val('o3'), p_start: val('o4'), p_notes: '' })); } catch (x) { VA.toast('School created, but the notes didn’t save: ' + VA.errText(x), true); }
+      }
+      this.hidden = true;
+      main.querySelectorAll('input, select').forEach(function (i) { i.disabled = true; });
+      var text = 'Vono Academy sign-in for ' + body.name + '\nSign in at: ' + SITE + '\nUsername: ' + body.username + '\nStarter password: ' + body.password + (body.must_change ? '\nYou will choose your own password the first time you sign in.' : '');
+      document.getElementById('give').innerHTML = '<section class="card" style="border:2px solid var(--teal);display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">' + esc(body.name) + ' is set up. Give the school this:</h2>' +
+        '<div class="give"><div class="muted">Sign in at</div><div><b>' + esc(SITE) + '</b></div><div class="muted">Username</div><div class="mono">' + esc(body.username) + '</div><div class="muted">Starter password</div><div class="mono">' + esc(body.password) + '</div></div>' +
+        '<div class="row" style="justify-content:flex-start"><button class="btn secondary small" id="gc" type="button" style="flex:0 0 auto">Copy</button><button class="btn secondary small" id="gp" type="button" style="flex:0 0 auto">Print</button><a class="btn small" href="#school/' + res.school_id + '" style="flex:0 0 auto">Go to this school</a></div></section>';
+      document.getElementById('gc').onclick = async function () { try { await navigator.clipboard.writeText(text); VA.toast('Copied'); } catch (x) { VA.toast('Couldn’t copy. Select the text and copy it instead.', true); } };
+      document.getElementById('gp').onclick = function () { window.print(); };
+      await load();
+    };
+  }
+
+  // ---------- One school ----------
+  function viewSchool(id) {
+    var s = schools.find(function (x) { return x.id === id; });
+    if (!s) { main.innerHTML = '<div><a href="#schools">← Schools</a></div><div class="error-box">School not found.</div>'; return; }
+    var n = s.notes || {};
+    var addr = [s.street, [s.city, s.state].filter(Boolean).join(', ') + (s.zip ? ' ' + s.zip : '')].filter(function (x) { return x && x.trim(); }).join(', ');
+    var zone = (ZONES.find(function (z) { return z[0] === s.timezone; }) || [0, s.timezone])[1];
+    main.innerHTML = '<div><a href="#schools">← Schools</a></div>' +
+      head(s.name, esc(addr || 'No address yet') + ' · ' + esc(zone) + ' time' + (n.start_date ? ' · started ' + esc(n.start_date) : ''), '<div style="display:flex;gap:10px;align-items:center">' + statusChip(s) + '<button class="btn secondary" id="ea" type="button">Edit name and address</button></div>') +
+      '<div class="stats">' +
+      '<div class="stat"><div class="k">Active students</div><div class="v">' + s.students + '</div><div class="s">' + (s.inactive_students ? s.inactive_students + ' inactive' : '<br>') + '</div></div>' +
+      '<div class="stat"><div class="k">Staff logins</div><div class="v">' + s.staff + '</div><div class="s">' + (s.staff_off ? s.staff_off + ' turned off' : '<br>') + '</div></div>' +
+      '<div class="stat"><div class="k">Classes</div><div class="v">' + s.classes + '</div><div class="s"><br></div></div>' +
+      '<div class="stat"><div class="k">Last activity</div><div class="v" style="font-size:22px">' + (s.last_activity ? esc(when(s.last_activity)) : 'None yet') + '</div><div class="s"><br></div></div></div>' +
+      '<div class="grid2">' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Admin login</h2>' +
+        ((s.admins || []).map(function (a) {
+          var d = [esc(a.username || 'no username')];
+          if (a.locked) d.push('<span style="color:var(--red);font-weight:600">locked ' + esc(when(a.locked_at)) + '</span>');
+          else if (a.must_change) d.push('will choose a new password at next sign-in');
+          else if (a.last_sign_in) d.push('last signed in ' + esc(when(a.last_sign_in)));
+          else d.push('not signed in yet');
+          return '<div class="flag"' + (a.locked ? ' style="background:#FFF7F7"' : '') + '><div><div class="t">' + esc(a.name || 'Admin') + (a.locked ? ' <span class="chip off">Locked</span>' : '') + '</div><div class="d">' + d.join(' · ') + '</div></div>' +
+            '<div style="display:flex;gap:8px;flex:0 0 auto">' + (a.locked ? '<button class="btn small" data-unlock="' + a.user_id + '" type="button">Unlock</button>' : '') + '<button class="btn secondary small" data-reset="' + a.user_id + '" type="button">Reset password</button></div></div>';
+        }).join('') || '<div class="muted">No admin login.</div>') +
+        '<div class="muted" style="font-size:14px;line-height:1.5">If their admin gets locked out, unlock or reset it here. Their other staff logins are managed by their admin.</div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Support view</h2>' +
+        (s.support ? '<div class="flag" style="background:#FEF3C7"><div><div class="t" style="color:#92400E">On until ' + esc(when(s.support.ends_at)) + '</div><div class="d" style="color:#92400E">Turned on by ' + esc(s.support.by || 'their staff') + ': “' + esc(s.support.reason) + '”</div></div><button class="btn small" id="vs" type="button">View their screens</button></div>'
+          : '<div class="flag"><div><div class="t">Off</div><div class="d">Only the school can turn this on, from their Staff page.</div></div></div>') +
+        '<div class="muted" style="font-size:14px;line-height:1.5">You see what their director sees, read only. Every page you open is listed for the school to see.</div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Your notes</h2>' +
+        '<div class="row">' + field('o1', 'Contact person', n.contact) + field('o2', 'Phone', n.phone) + '</div>' +
+        '<div class="row">' + field('o3', 'Plan', n.plan) + field('o4', 'Start date', n.start_date) + '</div>' +
+        '<div class="field"><label for="o5">Notes</label><textarea id="o5" rows="3" style="border-radius:10px;border:1px solid var(--field);padding:10px 12px;font:500 15px Inter,sans-serif">' + esc(n.notes || '') + '</textarea></div>' +
+        '<div><button class="btn secondary" id="os" type="button">Save notes</button></div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">School status</h2>' +
+        '<div class="muted" style="font-size:14px;line-height:1.5">Turning a school off stops everyone there from signing in, including their time clock. Nothing is deleted. Turn it back on any time and everything is where they left it.</div>' +
+        '<div><button class="btn ' + (s.active ? 'danger' : '') + '" id="st" type="button">' + (s.active ? 'Turn off this school' : 'Turn this school back on') + '</button></div></section>' +
+      '</div>';
+
+    main.querySelectorAll('[data-unlock]').forEach(function (b) {
+      b.onclick = async function () {
+        var r = await sb.rpc('va_unlock_login', { p_user: b.dataset.unlock });
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        VA.toast('Unlocked'); await refresh();
+      };
+    });
+    main.querySelectorAll('[data-reset]').forEach(function (b) {
+      b.onclick = function () {
+        var a = s.admins.find(function (x) { return x.user_id === b.dataset.reset; });
+        var m = VA.modal('<h2>Reset password</h2><div class="muted" style="font-size:14px;line-height:1.5">New password for <b>' + esc(a.name || a.username) + '</b> (' + esc(a.username || '') + ') at ' + esc(s.name) + '. This also unlocks the login.</div>' +
+          '<div class="field"><label for="rp">New password</label><input id="rp" autocomplete="off" spellcheck="false" placeholder="At least 8 characters" value="admin@' + esc(s.short_name || '') + '"></div>' +
+          '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="rm" checked style="width:20px;height:20px">They choose their own password the next time they sign in</label>' +
+          '<div class="error-box" id="re" hidden></div><div class="row"><button class="btn secondary" id="rx" type="button">Cancel</button><button class="btn" id="rs" type="button">Reset password</button></div>');
+        m.el.querySelector('#rx').onclick = m.close;
+        m.el.querySelector('#rs').onclick = async function () {
+          var e = m.el.querySelector('#re'); e.hidden = true;
+          var pw = m.el.querySelector('#rp').value;
+          if (pw.length < 8) { e.textContent = 'The password must be at least 8 characters.'; e.hidden = false; return; }
+          this.disabled = true;
+          try { await VA.callAuth('reset_password', { user_id: a.user_id, password: pw, must_change: m.el.querySelector('#rm').checked }); }
+          catch (x) { e.textContent = VA.errText(x); e.hidden = false; this.disabled = false; return; }
+          m.close(); VA.toast('Password reset'); await refresh();
+        };
+      };
+    });
+    var vs = document.getElementById('vs');
+    if (vs) vs.onclick = async function () {
+      var r = await sb.rpc('va_owner_view_school', { p_school: s.id });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      location.href = 'director.html#dashboard';
+    };
+    document.getElementById('os').onclick = async function () {
+      var r = await sb.rpc('va_owner_save_notes', { p_school: s.id, p_contact: val('o1'), p_phone: val('o2'), p_plan: val('o3'), p_start: val('o4'), p_notes: document.getElementById('o5').value });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      VA.toast('Notes saved'); await refresh();
+    };
+    document.getElementById('st').onclick = async function () {
+      if (s.active && !confirm('Turn off ' + s.name + '? Nobody there can sign in, and their time clock stops, until you turn it back on. Nothing is deleted.')) return;
+      var r = await sb.rpc('va_owner_set_school_active', { p_school: s.id, p_active: !s.active });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      VA.toast(s.active ? 'School turned off' : 'School turned back on'); await refresh();
+    };
+    document.getElementById('ea').onclick = function () {
+      var m = VA.modal('<h2>Edit name and address</h2>' +
+        '<div class="row">' + field('e1', 'School name', s.name, { flex: 2 }) + field('e2', 'Short name', s.short_name) + '</div>' +
+        field('e3', 'Street address', s.street) +
+        '<div class="row">' + field('e4', 'City', s.city, { flex: 2 }) + field('e5', 'State', s.state) + field('e6', 'ZIP', s.zip) + '</div>' + zoneSelect('e7', s.timezone) +
+        '<div class="error-box" id="ee" hidden></div><div class="row"><button class="btn secondary" id="ex" type="button">Cancel</button><button class="btn" id="es" type="button">Save</button></div>');
+      m.el.querySelector('#ex').onclick = m.close;
+      m.el.querySelector('#es').onclick = async function () {
+        var g = function (i) { return m.el.querySelector('#' + i).value; };
+        var r = await sb.rpc('va_owner_update_school', { p_school: s.id, p_name: g('e1'), p_short: g('e2'), p_street: g('e3'), p_city: g('e4'), p_state: g('e5'), p_zip: g('e6'), p_tz: g('e7') });
+        if (r.error) { var e = m.el.querySelector('#ee'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+        m.close(); VA.toast('Saved'); await refresh();
+      };
+    };
+  }
+
+  async function refresh() { await load(); route(); }
+  function route() {
+    var h = location.hash.slice(1) || 'schools', top = h.split('/')[0];
+    window.scrollTo(0, 0);
+    if (top === 'new') viewNew();
+    else if (top === 'school') viewSchool(h.split('/')[1]);
+    else viewSchools();
+  }
+  window.addEventListener('hashchange', route);
+  try { await load(); } catch (e) { main.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+  route();
+})();
+</script>
+</body>
+</html>

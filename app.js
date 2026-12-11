@@ -45,6 +45,7 @@
   function homeFor(role) {
     if (role === 'director' || role === 'instructor') return 'director.html';
     if (role === 'student') return 'student.html';
+    if (role === 'owner') return 'owner.html';
     return 'index.html';
   }
 
@@ -55,8 +56,11 @@
     if (!s) { location.replace('index.html'); return null; }
     var who;
     try { who = await link(); } catch (e) { toast(errText(e), true); return null; }
+    if (who && !who.role && (who.locked || who.school_off || who.inactive)) { await sb.auth.signOut(); location.replace('index.html'); return null; }
     if (!who || roles.indexOf(who.role) === -1) { location.replace(homeFor(who && who.role)); return null; }
     who.user = s.user;
+    who.perms = who.perms || [];
+    if (who.must_change) await forcePassword(who);
     return who;
   }
 
@@ -106,7 +110,117 @@
     return VACalc.zoned(p[0], p[1], tz).toISOString();
   }
 
+  // Every staff permission, grouped the way the Staff page shows them
+  var PERMS = [
+    { group: 'Pages', items: [['dashboard', 'Dashboard'], ['students_view', 'Students (see hours, absences and services)'], ['flags_view', 'Flags to review'], ['clock', 'Open the time clock']] },
+    { group: 'Actions', items: [['students_edit', 'Add and edit students'], ['students_inactive', 'Mark students inactive'], ['time_fix', 'Fix and add time records'], ['online_credit', 'Remove or restore online credit'],
+      ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags']] },
+    { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins']] }
+  ];
+  var ALL_PERMS = [];
+  PERMS.forEach(function (g) { g.items.forEach(function (i) { ALL_PERMS.push(i[0]); }); });
+  var PRESETS = {
+    Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review'],
+    Assistant: ['dashboard', 'students_view', 'clock', 'services_log'],
+    'Full access': ALL_PERMS.slice()
+  };
+
+  // The va-auth server function (sign in with a username, create logins, reset passwords)
+  async function callAuth(action, body) {
+    var s = (await sb.auth.getSession()).data.session;
+    var res, out;
+    try {
+      res = await fetch(cfg.SUPABASE_URL + '/functions/v1/va-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (s ? s.access_token : cfg.SUPABASE_ANON_KEY) },
+        body: JSON.stringify(Object.assign({ action: action }, body || {}))
+      });
+    } catch (e) { throw new Error('Can\u2019t reach the sign-in service. Check the internet connection. If this keeps happening, the va-auth function may not be set up yet in Supabase.'); }
+    try { out = await res.json(); } catch (e) { out = {}; }
+    if (res.status === 404 && !out.error) throw new Error('The va-auth function isn\u2019t set up in Supabase yet (see the README).');
+    if (!res.ok || out.error) throw new Error(out.error || out.message || ('Sign-in service error ' + res.status));
+    return out;
+  }
+
+  // Sign in with a username or an email (both go through va-auth, which counts wrong passwords)
+  async function signIn(name, password) {
+    name = String(name || '').trim();
+    var t = await callAuth('login', { login: name, password: password });
+    var s = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token });
+    if (s.error) throw s.error;
+  }
+
+  function passwordFields(withCurrent) {
+    return (withCurrent ? '<div class="field"><label for="pw0">Current password</label><input id="pw0" type="password" autocomplete="current-password"></div>' : '') +
+      '<div class="field"><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password" minlength="8"><span class="hint">At least 8 characters</span></div>' +
+      '<div class="field"><label for="pw2">Confirm new password</label><input id="pw2" type="password" autocomplete="new-password" minlength="8"></div>';
+  }
+
+  // Checks the fields and saves the new password
+  async function savePassword(root, who, withCurrent) {
+    var p0 = withCurrent ? root.querySelector('#pw0').value : null;
+    var p1 = root.querySelector('#pw1').value, p2 = root.querySelector('#pw2').value;
+    if (withCurrent && !p0) throw new Error('Enter your current password.');
+    if (p1.length < 8) throw new Error('The new password must be at least 8 characters.');
+    if (p1 !== p2) throw new Error('The new passwords don\u2019t match.');
+    if (withCurrent && p0 === p1) throw new Error('The new password is the same as the current one.');
+    if (withCurrent) {
+      var chk = await sb.auth.signInWithPassword({ email: who.user.email, password: p0 });
+      if (chk.error) throw new Error('Your current password isn\u2019t right.');
+    }
+    var r = await sb.auth.updateUser({ password: p1 });
+    if (r.error) throw r.error;
+    await sb.rpc('va_password_changed');
+  }
+
+  // A full-screen "choose your own password" step after a login the director made
+  function forcePassword(who) {
+    return new Promise(function (resolve) {
+      var bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>Choose your own password</h2>' +
+        '<p class="muted" style="margin:0;font-size:14px;line-height:1.5">Your login was set up for you. Pick a new password only you know before you continue.</p>' +
+        passwordFields(false) + '<div class="error-box" id="fpe" hidden></div>' +
+        '<div class="row"><button class="btn secondary" id="fpo" type="button">Sign out</button><button class="btn" id="fps" type="button">Save password</button></div></div>';
+      document.body.appendChild(bg);
+      bg.querySelector('#fpo').onclick = signOut;
+      bg.querySelector('#fps').onclick = async function () {
+        var e = bg.querySelector('#fpe'); e.hidden = true; this.disabled = true;
+        try { await savePassword(bg, who, false); } catch (x) { e.textContent = errText(x); e.hidden = false; this.disabled = false; return; }
+        who.must_change = false; bg.remove(); toast('Password saved'); resolve();
+      };
+    });
+  }
+
+  // My account: username and change password, for everyone
+  function accountModal(who) {
+    var isStudent = who.role === 'student';
+    var uname = who.username || '';
+    var m = modal('<h2>My account</h2>' +
+      (isStudent
+        ? '<div class="field"><label for="un">Username</label><input id="un" autocapitalize="off" spellcheck="false" value="' + esc(uname) + '" placeholder="For example: marcus.j"><span class="hint">Sign in with this instead of your email. Letters, numbers, dots and dashes; no spaces.</span></div>' +
+          '<div class="error-box" id="une" hidden></div><div><button class="btn secondary" id="uns" type="button">Save username</button></div>' +
+          '<div class="muted" style="font-size:13px">Email: ' + esc(who.user.email) + '</div>'
+        : '<div class="muted" style="font-size:14px">Username: <b>' + esc(uname || '(none yet)') + '</b>' + (uname ? '' : '<br>Your username is set on the Staff page.') + '</div>') +
+      '<h3 style="margin:8px 0 0;font-size:16px">Change password</h3>' + passwordFields(true) +
+      '<div class="error-box" id="pwe" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="pwx" type="button">Close</button><button class="btn" id="pws" type="button">Save password</button></div>');
+    m.el.querySelector('#pwx').onclick = m.close;
+    m.el.querySelector('#pws').onclick = async function () {
+      var e = m.el.querySelector('#pwe'); e.hidden = true; this.disabled = true;
+      try { await savePassword(m.el, who, true); } catch (x) { e.textContent = errText(x); e.hidden = false; this.disabled = false; return; }
+      m.close(); toast('Password changed');
+    };
+    if (isStudent) m.el.querySelector('#uns').onclick = async function () {
+      var e = m.el.querySelector('#une'); e.hidden = true;
+      var r = await sb.rpc('va_set_my_username', { p_username: m.el.querySelector('#un').value });
+      if (r.error) { e.textContent = errText(r.error); e.hidden = false; return; }
+      who.username = r.data; m.el.querySelector('#un').value = r.data; toast('Username saved. You can sign in with ' + r.data + ' now.');
+    };
+  }
+
   window.VA = {
+    PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,
     link: link, homeFor: homeFor, requireRole: requireRole, fetchAll: fetchAll,
     signOut: signOut, brandHTML: brandHTML, modal: modal,

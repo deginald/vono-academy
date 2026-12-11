@@ -43,7 +43,7 @@ Vono Academy shares the Clinic Rotation Supabase project for now. Every Vono Aca
 
 ## Time clock kiosk
 
-Set up one shared **time clock login** in **Staff → Time clock login** (username and password). On the tablet or computer, open `https://deginald.github.io/vono-academy/clock/`, sign in with it, and tap **Start full-screen time clock**. That login can only run the time clock. Exiting asks for its password. Changing the password or turning the login off signs out every time clock.
+Set up one shared **time clock login** in **Staff → Time clock login** (username and password). On the tablet or computer, open `https://deginald.github.io/vono-academy/clock`, sign in with it, and tap **Start full-screen time clock**. That login can only run the time clock. Exiting asks for its password. Changing the password or turning the login off signs out every time clock.
 
 **iPad**
 1. Open the clock address in Safari, tap **Share → Add to Home Screen**, then open it from the new icon (it opens full screen).
@@ -53,7 +53,7 @@ Set up one shared **time clock login** in **Staff → Time clock login** (userna
 
 **Windows computer**
 - Quick: make a desktop shortcut with this target (adjust the Chrome path if needed), then sign in once:
-  `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk https://deginald.github.io/vono-academy/clock/`
+  `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk https://deginald.github.io/vono-academy/clock`
   It opens full screen with no address bar or tabs. Press Alt+F4 to close it.
 - Strongest: Windows **Assigned access** locks a Windows account to that one page. School IT usually sets this up.
 
@@ -70,3 +70,46 @@ Every table has row-level security. Students see only their own records. Instruc
 ## Tests
 
 `node tests/calc.test.js` checks the hours and absence math.
+
+## Staff logins (username and password, no email)
+
+Staff sign in with a simple username and password. No email is needed and none is sent.
+
+**One-time setup in Supabase**
+1. SQL Editor: run `update-simple-logins.sql`.
+2. Edge Functions → Deploy a new function → Via Editor. Name it exactly `va-auth`, paste in `supabase/functions/va-auth/index.ts`, and deploy. (Supabase supplies the keys it needs on its own; never put the service_role key in the website files.)
+
+**Using it**
+- Staff page → **Add login**: name, username, password (at least 8 characters), and what they can do. "Start from" fills in Instructor, Assistant or Full access, and you can tick or untick anything after.
+- Leave "They choose their own password the first time they sign in" ticked, so a starter password like `vono@schoolname` only works once.
+- **Reset password** and **Turn off / Turn on** are on each person's row. Turning a login off keeps everything they did.
+- Everyone (staff and students) can change their own password under **My account** / **Account**.
+- Students still sign in with their email (and can use Forgot password). They can also pick a username under Account and sign in with that instead.
+- The sign-in box takes either a username or an email.
+
+What each login can do is enforced in the database, not just hidden on screen. One note: any staff login can still *read* student records through the database; the access choices control which pages they see and which changes they can make.
+
+## Owner dashboard (all schools)
+
+`owner.html` is for the Vono Academy owner only. It lists every school with counts (no student names), sets up new schools and their admin login, unlocks or resets a school admin, keeps private notes, turns a school off or on, and opens **support view** when a school allows it.
+
+**One-time setup**
+1. SQL Editor: run `update-owner-lockout.sql` (after `update-simple-logins.sql`).
+2. Edge Functions: open `va-auth` and replace its code with the new `supabase/functions/va-auth/index.ts`, then deploy.
+3. Authentication → Users → Add user → Create new user: the owner email and password, with **Auto Confirm User** ticked.
+4. SQL Editor, with the owner email:
+   `insert into public.va_owners (user_id, name) select id, 'Dee King' from auth.users where lower(email) = 'vonosupport@gmail.com' on conflict do nothing;`
+5. Sign in on the main page with that email. You land on the owner dashboard.
+
+**Setting up a school:** Schools → Set up a school. Typing the short name fills in `admin-<short>` and `admin@<short>`. Leave "must choose their own password" ticked. Their director does everything else.
+
+**Support view:** the school turns it on from their Staff page (1 day, 2 days or 1 week, with a reason). While it's on, Manage shows **View their screens**. It's read only, and the school sees a list of every page opened. It ends on its own.
+
+**Turning a school off** stops all sign-ins there, including the time clock. Nothing is deleted.
+
+## Lock after wrong passwords
+
+Staff and student logins lock after 5 wrong passwords in a row (School settings → "Lock a login after", 3 to 20). Tries 3 and 4 warn how many are left.
+- Staff: unlock or reset on the Staff page. A locked school admin is unlocked by the owner.
+- Students: unlock or reset on the student's page. "Forgot password" also unlocks them.
+- The time clock login and the owner login never lock.
