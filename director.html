@@ -113,6 +113,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
     <a class="nav" href="#reports" data-v="reports" data-p="reports" hidden>Reports</a>
     <a class="nav" href="#midterms" data-v="midterms" data-p="notices_send" id="navmt" hidden>Mid-term reports</a>
+    <a class="nav" href="#reportcards" data-v="reportcards" data-p="notices_send" id="navrc" hidden>Report cards</a>
     <a class="nav" href="#settings" data-v="settings" data-p="settings" hidden>School settings</a>
     <a class="nav" href="#services" data-v="services" data-p="services_setup" hidden>Required services</a>
     <a class="nav" href="#staff" data-v="staff" data-p="staff" hidden>Staff</a>
@@ -145,7 +146,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // Hide pages and buttons this login isn't allowed to use (the database also blocks them)
   document.querySelectorAll('[data-p]').forEach(function (a) { a.hidden = !can(a.dataset.p); });
   var HIDE = {
-    students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', notices_send: '#wu, #prs, #bulkpr, #mtb, #mtfill',
+    students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', notices_send: '#wu, #prs, #bulkpr, #mtb, #mtfill, #rcb, #rcfill',
     online_credit: '[data-remove], [data-restore]', services_log: 'a[href^="#log"]', services_fix: '[data-fixsvc]', flags_review: '[data-ok], [data-rev]'
   };
   var css = Object.keys(HIDE).filter(function (p) { return !can(p); }).map(function (p) { return HIDE[p].split(', ').map(function (x) { return '#main ' + x; }).join(', ') + ' { display: none !important; }'; }).join('\n');
@@ -194,6 +195,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     S.excusesBy = {}; excuses.forEach(function (x) { (S.excusesBy[x.student_id] = S.excusesBy[x.student_id] || []).push(x); });
     S.ns = VANotify.noticeSettings(S.school);
     try { S.midterms = VA.must(await sb.from('va_midterms').select('*')); } catch (e) { S.midterms = null; }   // null until update-midterm.sql is run
+    try { S.reportcards = VA.must(await sb.from('va_reportcards').select('*')); } catch (e) { S.reportcards = null; }   // null until update-reportcards.sql is run
+    var nr = document.getElementById('navrc'); if (nr) nr.hidden = !can('notices_send') || !S.ns.reportcard_on || S.reportcards === null;
     var nm = document.getElementById('navmt'); if (nm) nm.hidden = !can('notices_send') || !S.ns.midterm_on || S.midterms === null;
     S.sum = {};
     var now = new Date();
@@ -324,7 +327,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
             (can('students_inactive') ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" data-keep="' + x.id + '" type="button">Keep enrolled</button><button class="btn danger small" data-drop="' + x.id + '" type="button">Drop and send dismissal letter</button></div>' : '') + '</div>';
         }).join('') + '<div class="muted" style="font-size:13px">Check for absences that should be excused before dropping. Dropping turns off the student’s login and emails the dismissal letter.</div></section>';
     }
-    setup += midtermCard();
+    setup += midtermCard() + reportcardCard();
     var nLocked = (S.locked.staff || 0) + (S.locked.students || 0);
     if (nLocked) {
       setup += '<section class="card" style="display:flex;flex-direction:column;gap:6px;border:2px solid #F3C4C4"><h2 style="margin:0;color:var(--red)">' + nLocked + ' login' + (nLocked === 1 ? ' is' : 's are') + ' locked</h2><div class="muted" style="line-height:1.5">' +
@@ -604,7 +607,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   // ---------- Notices ----------
-  var KIND = { writeup: 'Write-up', progress: 'Progress report', checkin: 'Check-in', attendance: 'Attendance Reporting Notice', dismissal: 'Dismissal letter', midterm: 'Mid-term report' };
+  var KIND = { writeup: 'Write-up', progress: 'Progress report', checkin: 'Check-in', attendance: 'Attendance Reporting Notice', dismissal: 'Dismissal letter', midterm: 'Mid-term report', reportcard: 'Report card' };
   function today() { return C.localDate(new Date(), tz()); }
   function semKey(s) { return S.school.semester_start || s.start_date; }
   function overLimit(s) {
@@ -737,7 +740,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   function noticesSection(s) {
     return '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Notices</h2>' +
-      (can('notices_send') && statusOf(s) === 'enrolled' ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="prs" type="button">Send progress report</button>' + (S.ns.midterm_on && S.midterms ? '<a class="btn secondary small" id="mtb" href="#midterm/' + s.id + '">Mid-term report</a>' : '') + '<button class="btn small" id="wu" type="button">Write-up</button></div>' : '') +
+      (can('notices_send') && statusOf(s) === 'enrolled' ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="prs" type="button">Send progress report</button>' + (S.ns.midterm_on && S.midterms ? '<a class="btn secondary small" id="mtb" href="#midterm/' + s.id + '">Mid-term report</a>' : '') + (S.ns.reportcard_on && S.reportcards ? '<a class="btn secondary small" id="rcb" href="#reportcard/' + s.id + '">Report card</a>' : '') + '<button class="btn small" id="wu" type="button">Write-up</button></div>' : '') +
       '</div><div id="nlist" class="muted">Loading…</div></section>';
   }
   async function drawNotices(s) {
@@ -751,8 +754,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var st = n.signed_at ? '<span class="chip ok">Signed ' + fmtDT(n.signed_at) + '</span>' : n.read_at ? '<span class="chip ok">Read ' + fmtDT(n.read_at) + '</span>'
         : n.kind === 'dismissal' ? '' : '<span class="chip serious">Not read yet</span>';
       var mail = n.send_email ? (n.emailed_at ? ' · emailed' : n.email_error ? ' · <span style="color:var(--red)">not emailed: ' + esc(n.email_error) + '</span>' : ' · email waiting') : '';
-      var pdf = ['writeup', 'attendance', 'dismissal', 'progress', 'midterm'].indexOf(n.kind) !== -1 ? '<button class="btn secondary small" data-pdf="' + n.id + '" type="button">PDF</button>' : '';
-      return '<div class="flag"><div><div class="t">' + esc(KIND[n.kind] || n.kind) + (n.kind === 'writeup' || n.kind === 'progress' || n.kind === 'midterm' ? ': ' + esc(n.title.replace(/^Progress report: |^Mid-term progress report:? ?/, '')) : '') + '</div><div class="d">' +
+      var pdf = ['writeup', 'attendance', 'dismissal', 'progress', 'midterm', 'reportcard'].indexOf(n.kind) !== -1 ? '<button class="btn secondary small" data-pdf="' + n.id + '" type="button">PDF</button>' : '';
+      return '<div class="flag"><div><div class="t">' + esc(KIND[n.kind] || n.kind) + (n.kind === 'writeup' || n.kind === 'progress' || n.kind === 'midterm' || n.kind === 'reportcard' ? ': ' + esc(n.title.replace(/^Progress report: |^Mid-term progress report:? ?|^Report card:? ?/, '')) : '') + '</div><div class="d">' +
         fmtDT(n.created_at) + ' · by ' + esc(n.created_by_name || 'staff') + mail + '</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + st + pdf + '</div></div>';
     }).join('') : 'No notices yet.';
     el.querySelectorAll('[data-pdf]').forEach(function (b) { b.onclick = function () { VA.openPdf(b.dataset.pdf); }; });
@@ -962,6 +965,212 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     };
   }
 
+  // ---------- End of course report cards ----------
+  var rcFilt = { cls: '' };
+  function rcLetter(g) { return g >= 90 ? 'A' : g >= 80 ? 'B' : g >= 70 ? 'C' : g >= 60 ? 'D' : 'F'; }
+  function rcPeriod(s) {
+    var sc = S.school, t = today(), st = statusOf(s);
+    if (sc.semester_start && sc.semester_end) {
+      var opens = addDaysStr(sc.semester_end, -(Number(S.ns.reportcard_days) || 0));
+      return { key: sc.semester_start, label: sc.semester_name || ('Semester starting ' + C.fmtDate(sc.semester_start)), start: sc.semester_start, end: sc.semester_end, opens: opens, due: t >= opens || st === 'graduated', sem: true };
+    }
+    return { key: 'program', label: '', start: s.start_date, end: st === 'graduated' ? s.status_date : null, opens: null, due: st === 'graduated', sem: false };
+  }
+  function rcRow(s, key) { return (S.reportcards || []).find(function (r) { return r.student_id === s.id && r.period_key === key; }) || null; }
+  // Enrolled students, plus graduates who finished this semester (or, without semesters, in the last 60 days)
+  function rcStudents() {
+    var sc = S.school, cut = sc.semester_start && sc.semester_end ? sc.semester_start : addDaysStr(today(), -60);
+    return S.students.filter(function (s) {
+      var st = statusOf(s);
+      if (rcFilt.cls && s.class_id !== rcFilt.cls) return false;
+      return (st === 'enrolled' && s.active) || (st === 'graduated' && s.status_date && s.status_date >= cut);
+    }).sort(byName);
+  }
+  function rcCounts(list) {
+    var c = { due: 0, sent: 0, draft: 0, none: 0 };
+    list.forEach(function (s) { var p = rcPeriod(s); if (!p.due) return; c.due++; var r = rcRow(s, p.key); if (r && r.status === 'sent') c.sent++; else if (r) c.draft++; else c.none++; });
+    return c;
+  }
+  function reportcardCard() {
+    if (!S.ns.reportcard_on || !S.reportcards || !can('notices_send')) return '';
+    var keep = rcFilt.cls; rcFilt.cls = '';
+    var c = rcCounts(rcStudents()); rcFilt.cls = keep;
+    if (!c.due || c.sent === c.due) return '';
+    var sc = S.school;
+    var line = sc.semester_start && sc.semester_end ? esc(sc.semester_name || 'This semester') + ' ends ' + C.fmtDate(sc.semester_end) + '. Hours, absences and mid-term grades are already filled in.'
+      : c.due + ' graduate' + (c.due === 1 ? '' : 's') + ' need' + (c.due === 1 ? 's' : '') + ' a report card. Hours, absences and mid-term grades are already filled in.';
+    return '<section class="card" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--teal)"><h2 style="margin:0">Report cards are ready to fill in</h2>' +
+      '<div style="font-size:15px;line-height:1.5">' + line + '</div>' +
+      '<div style="display:flex;gap:16px;font-size:15px;flex-wrap:wrap"><span><b>' + c.sent + '</b> sent</span><span><b>' + c.draft + '</b> draft' + (c.draft === 1 ? '' : 's') + ' started</span><span><b>' + c.none + '</b> not started</span></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="rcfill" type="button">Fill in report cards</button><a class="btn secondary" href="#reportcards">See list</a></div></section>';
+  }
+  function rcNext(afterId) {
+    var list = rcStudents().filter(function (s) { var p = rcPeriod(s); var r = rcRow(s, p.key); return p.due && !(r && r.status === 'sent'); });
+    if (!afterId) return list[0] || null;
+    var i = list.findIndex(function (s) { return s.id === afterId; });
+    return list[i + 1] || list.find(function (s) { return s.id !== afterId; }) || null;
+  }
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'rcfill') { rcFilt.cls = ''; var n = rcNext(); location.hash = n ? '#reportcard/' + n.id : '#reportcards'; }
+  });
+  // The student's mid-term grade for a report card area ("Test/Exams" averages the mid-term's Test and Exams)
+  function rcMid(mtData, area) {
+    if (!mtData || !mtData.grades) return '';
+    var parts = area.split('/').map(function (x) { return x.trim().toLowerCase(); }), got = [];
+    mtData.grades.forEach(function (g) {
+      var a = String(g.area).toLowerCase();
+      if (g.grade !== '' && g.grade != null && (a === area.toLowerCase() || parts.indexOf(a) >= 0 || parts.indexOf(a.replace(/zes$|s$/, '')) >= 0)) got.push(Number(g.grade));
+    });
+    return got.length ? Math.round(got.reduce(function (x, y) { return x + y; }, 0) / got.length * 10) / 10 : '';
+  }
+  function rcCalc(grades) {
+    var tw = 0, sum = 0, all = true;
+    grades.forEach(function (g) { if (g.grade === '' || g.grade == null) { all = false; return; } tw += Number(g.weight); sum += Number(g.grade) * Number(g.weight); });
+    if (!all || !tw) return null;
+    return Math.round(sum / tw * 10) / 10;
+  }
+
+  function viewReportcards() {
+    if (!S.reportcards) { main.innerHTML = head('Report cards', '') + '<section class="card"><div class="error-box">Run update-reportcards.sql in Supabase to turn on report cards.</div></section>'; return; }
+    var list = rcStudents(), c = rcCounts(list), sc = S.school;
+    var sub = sc.semester_start && sc.semester_end ? esc(sc.semester_name || 'This semester') + ' · report cards open ' + C.fmtDate(addDaysStr(sc.semester_end, -(Number(S.ns.reportcard_days) || 0))) : 'A report card opens when a student graduates';
+    main.innerHTML = head('Report cards', sub) +
+      '<section class="card"><div class="toolbar" style="align-items:flex-end"><div class="field" style="max-width:260px"><label for="rcc">Class</label><select id="rcc"><option value="">All classes</option>' +
+      S.classes.map(function (k) { return '<option value="' + k.id + '"' + (rcFilt.cls === k.id ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div style="display:flex;gap:16px;font-size:15px;margin-left:auto;flex-wrap:wrap"><span><b>' + c.sent + '</b> sent</span><span><b>' + c.draft + '</b> drafts</span><span><b>' + c.none + '</b> not started</span>' + (list.length - c.due ? '<span><b>' + (list.length - c.due) + '</b> not due yet</span>' : '') + '</div></div>' +
+      (list.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>Grade</th><th></th></tr></thead><tbody>' + list.map(function (s) {
+        var p = rcPeriod(s), r = rcRow(s, p.key), cls = S.classById[s.class_id];
+        var st = r && r.status === 'sent' ? '<span class="chip ok">Sent ' + C.fmtDate(C.localDate(new Date(r.sent_at), tz())) + '</span>'
+          : r ? '<span class="chip headsup">Draft · ' + esc(r.updated_by_name || '') + ' ' + C.fmtDate(C.localDate(new Date(r.updated_at), tz())) + '</span>'
+          : p.due ? '<span class="chip serious">Not started</span>' : '<span class="muted" style="font-size:14px">Not due yet</span>';
+        var gr = r && r.data && r.data.final != null && r.data.final !== '' ? r.data.final + '% (' + esc(r.data.letter || '') + ')' + (r.status === 'sent' ? ' · ' + esc(r.data.result || '') : '') : '—';
+        var btn = '<a class="btn ' + (r && r.status === 'sent' ? 'secondary ' : '') + 'small" href="#reportcard/' + s.id + '">' + (r && r.status === 'sent' ? 'View' : r ? 'Continue' : p.due ? 'Fill in' : 'Start early') + '</a>';
+        return '<tr><td><a href="#student/' + s.id + '">' + esc(s.last_name + ', ' + s.first_name) + '</a>' + (statusOf(s) === 'graduated' ? ' <span class="muted" style="font-size:13px">(graduated)</span>' : '') + '</td><td>' + esc(cls ? cls.name : '—') + '</td><td>' + st + '</td><td>' + gr + '</td><td style="text-align:right">' + btn + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="muted">No students' + (rcFilt.cls ? ' in this class' : '') + '.</div>') + '</section>';
+    document.getElementById('rcc').onchange = function () { rcFilt.cls = this.value; viewReportcards(); };
+  }
+
+  function viewReportcard(id) {
+    var s = S.studentById[id];
+    if (!s) { main.innerHTML = '<div class="error-box">Student not found.</div>'; return; }
+    if (!S.reportcards) { viewReportcards(); return; }
+    var p = rcPeriod(s), r = rcRow(s, p.key), sent = r && r.status === 'sent';
+    var mt = (S.midterms || []).find(function (x) { return x.student_id === s.id && x.period_key === (p.sem ? p.key : 'program'); });
+    var mtd = mt ? mt.data : null;
+    var m = S.sum[s.id], on = classOnFor(s), sc = S.school, t = today();
+    var levels = sc.levels || [], li = levels.indexOf(s.level), next = li >= 0 && li < levels.length - 1 ? levels[li + 1] : '';
+    // Numbers Vono fills in
+    var a = {};
+    if (!sent) {
+      var from = p.sem ? (p.start > s.start_date ? p.start : s.start_date) : s.start_date, to = p.end && p.end < t ? p.end : t;
+      var sched = 0;
+      if (p.sem) { for (var d0 = from; d0 <= p.end; d0 = addDaysStr(d0, 1)) { var c0 = on(d0); if (!c0) continue; if (C.isClassDay(d0, c0, sc)) sched += C.requiredMinutes(c0); sched += (C.onlineHours(d0, c0, sc) || 0) * 60; } }
+      else sched = (Number(sc.required_hours) || 0) * 60;
+      var att = p.sem ? hoursBetween(s, S.punchesBy[s.id] || [], from, to) : m.totalHours * 60;
+      var cls = S.classById[s.class_id];
+      a = { label: p.label, report_date: t, start: from, end: p.end, course_level: [s.level, cls && cls.name].filter(Boolean).join(' · '), level_now: s.level || '',
+        scheduled_hours: Math.round(sched / 6) / 10, attended_hours: Math.round(att / 6) / 10, attended_pct: sched ? Math.round(att * 100 / sched) : null,
+        missed_hours: Math.round(((m.absenceMinutes || 0) + (m.excusedMinutes || 0)) / 6) / 10, absence_limit: Math.round(m.absenceLimitMinutes / 6) / 10,
+        total_hours: Math.round(m.totalHours * 10) / 10, required_hours: m.requiredHours, pass_pct: Number(S.ns.rc_pass) || 70, next_level: next };
+    }
+    var w = S.ns.rc_weights || [];
+    var d = Object.assign({ grades: [], prof: MT_PROF.map(function (x) { var mr = mtd && (mtd.prof || []).find(function (y) { return y.area === x; }); return { area: x, rating: mr ? mr.rating : '' }; }),
+      result: '', move_up: null, comments: '' }, r ? r.data : {});
+    if (!sent) {
+      d.grades = w.map(function (x) { var old = (d.grades || []).find(function (g) { return g.area === x.area; }); return { area: x.area, weight: x.weight, mid: rcMid(mtd, x.area), grade: old ? old.grade : '' }; });
+      Object.keys(a).forEach(function (k) { d[k] = a[k]; });
+    }
+    var list = rcStudents().filter(function (x) { return rcPeriod(x).due || x.id === s.id; }), pos = list.findIndex(function (x) { return x.id === s.id; });
+    var dis = sent ? ' disabled' : '';
+    var box = function (k, v) { return '<div style="color:#115E59">' + k + '</div><div style="font-weight:700;font-variant-numeric:tabular-nums">' + v + '</div>'; };
+    var h3 = function (tt) { return '<h3 style="margin:10px 0 0;font-family:\'Space Grotesk\',sans-serif;font-size:17px">' + tt + '</h3>'; };
+    var midFinal = rcCalc(d.grades.map(function (g) { return { weight: g.weight, grade: g.mid }; }));
+    main.innerHTML = '<div class="head"><div><a href="#reportcards" class="muted" style="font-size:14px">← Report cards</a><h1 style="margin:4px 0 0">Report card: ' + esc(fullName(s)) + '</h1>' +
+      '<div class="muted" style="margin-top:4px">' + (p.label ? esc(p.label) + ' · ' : '') + (sent ? 'Sent ' + fmtDT(r.sent_at) + ' by ' + esc(r.data.instructor || r.updated_by_name || '') : r ? 'Draft saved ' + fmtDT(r.updated_at) + ' by ' + esc(r.updated_by_name || '') : 'Not started') + (pos >= 0 ? ' · ' + (pos + 1) + ' of ' + list.length : '') + '</div></div></div>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px;max-width:900px">' +
+      '<div style="background:#E0F2EF;border-radius:12px;padding:14px 16px"><div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 16px;font-size:15px">' +
+      box('Course/Level', esc(d.course_level || '—')) + box(p.sem ? 'Semester' : 'Program', esc(p.label || 'Whole program')) + box('Course start', C.fmtDate(d.start)) + box('Course end', d.end ? C.fmtDate(d.end) : '—') +
+      box('Scheduled hours', d.scheduled_hours) + box('Hours attended', d.attended_hours + (d.attended_pct != null ? ' (' + d.attended_pct + '%)' : '')) +
+      box('Hours missed', d.missed_hours + (d.absence_limit ? ' of ' + d.absence_limit : '')) + box('Total program hours', d.total_hours + ' of ' + Number(d.required_hours || 0).toLocaleString('en-US')) + '</div>' +
+      '<div style="font-size:13px;color:#115E59;margin-top:8px">' + (sent ? 'As of the day it was sent.' : 'Filled in from Vono Academy. Nothing to type here.' + (mtd ? '' : ' No mid-term report was sent, so the mid-term column is blank.')) + '</div></div>' +
+      h3('Academic / theory') + '<div class="table-wrap"><table class="t"><thead><tr><th>Area</th><th>Weight</th><th>Final grade</th><th>Mid-term</th></tr></thead><tbody>' +
+      d.grades.map(function (g, i) { return '<tr><td>' + esc(g.area) + '</td><td>' + g.weight + '%</td><td><input data-rg="' + i + '" type="number" min="0" max="100" step="any" value="' + esc(g.grade) + '"' + dis + ' aria-label="' + esc(g.area) + ' final grade" style="width:76px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center"> %</td><td class="muted">' + (g.mid === '' ? '—' : g.mid + '%') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<div style="background:#E0F2EF;border-radius:12px;padding:14px 16px;display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div><div style="font-size:13px;color:#115E59">Final course grade</div><div id="rcfinal" style="font-family:\'Space Grotesk\',sans-serif;font-size:28px;font-weight:700;color:var(--teal)">—</div></div>' +
+      '<div style="font-size:14px;color:#115E59;line-height:1.5">Weighted average of the ' + d.grades.length + ' areas<br>Passing grade: ' + (d.pass_pct || S.ns.rc_pass) + '%</div></div>' +
+      '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:15px" id="rcres">' + ['Passed', 'Did not pass', 'Incomplete'].map(function (o) { return '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="rcr" value="' + o + '"' + (d.result === o ? ' checked' : '') + dis + ' style="width:18px;height:18px">' + o + '</label>'; }).join('') + '</div>' +
+      (next || d.next_level ? '<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="rcmu"' + (d.move_up ? ' checked' : '') + dis + ' style="width:18px;height:18px">Move up to <b>' + esc(d.next_level || next) + '</b> when the next semester starts</label>' : '') +
+      h3('Professionalism') + '<div class="table-wrap"><table class="t"><thead><tr><th>Area</th><th style="text-align:center">Excellent</th><th style="text-align:center">Satisfactory</th><th style="text-align:center">Needs Improvement</th></tr></thead><tbody>' +
+      d.prof.map(function (x, i) { return '<tr><td>' + esc(x.area) + '</td>' + ['Excellent', 'Satisfactory', 'Needs Improvement'].map(function (o) { return '<td style="text-align:center"><input type="radio" name="rcp' + i + '" value="' + o + '" aria-label="' + esc(x.area) + ': ' + o + '"' + (x.rating === o ? ' checked' : '') + dis + ' style="width:18px;height:18px"></td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div>' + (mtd && !sent ? '<div class="muted" style="font-size:13px;margin-top:-4px">Started from the mid-term ratings. Change any that are different now.</div>' : '') +
+      h3('Instructor comments') + '<textarea id="rccm" rows="3"' + dis + ' style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--field);padding:10px 12px;font:500 15px Inter,sans-serif">' + esc(d.comments || '') + '</textarea>' +
+      '<div class="error-box" id="rce" hidden></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">' +
+      (sent ? (r.notice_id ? '<button class="btn secondary" id="rcpdf" type="button">PDF</button>' : '') + (rcNext(s.id) ? '<button class="btn" id="rcnx" type="button">Next student</button>' : '')
+        : '<button class="btn secondary" id="rcsv" type="button">Save draft</button><button class="btn secondary" id="rcpv" type="button">Preview</button><button class="btn" id="rcsd" type="button">Send to student</button>') +
+      '</div><div class="muted" style="font-size:13px;text-align:right">' + (sent ? '' : 'Sends a pop-up in the student’s app (they tap “I’ve read this”)' + (s.email ? ' and emails ' + esc(s.email) + ' a PDF copy.' : '. No email on file, so it won’t be emailed.')) + '</div></section>';
+
+    var autoResult = !sent && !d.result, autoMove = !sent && d.move_up === null;
+    function grades() { return d.grades.map(function (g, i) { var v = main.querySelector('[data-rg="' + i + '"]').value; return { area: g.area, weight: g.weight, mid: g.mid, grade: v === '' ? '' : Math.round(Number(v) * 10) / 10 }; }); }
+    function refresh() {
+      var f = sent ? (d.final === '' ? null : d.final) : rcCalc(grades());
+      document.getElementById('rcfinal').textContent = f == null ? '—' : f + '% · ' + rcLetter(f);
+      if (!sent && f != null && autoResult) { var want = f >= (Number(d.pass_pct) || 70) ? 'Passed' : 'Did not pass'; var rb = main.querySelector('input[name="rcr"][value="' + want + '"]'); if (rb) rb.checked = true; }
+      var mu = document.getElementById('rcmu'), res = main.querySelector('input[name="rcr"]:checked');
+      if (!sent && mu && autoMove) mu.checked = !!(res && res.value === 'Passed');
+    }
+    refresh();
+    if (!sent) {
+      main.querySelectorAll('[data-rg]').forEach(function (x) { x.oninput = refresh; });
+      main.querySelectorAll('input[name="rcr"]').forEach(function (x) { x.onchange = function () { autoResult = false; refresh(); }; });
+      var mu0 = document.getElementById('rcmu'); if (mu0) mu0.onchange = function () { autoMove = false; };
+    }
+    function read() {
+      var out = Object.assign({}, d), q = function (sel) { return main.querySelector(sel); }, rv = function (n) { var x = q('input[name="' + n + '"]:checked'); return x ? x.value : ''; };
+      out.grades = grades(); out.final = rcCalc(out.grades); out.letter = out.final == null ? '' : rcLetter(out.final);
+      out.mid_final = midFinal; out.result = rv('rcr');
+      var mu = q('#rcmu'); out.move_up = mu ? mu.checked : false;
+      out.prof = d.prof.map(function (x, i) { return { area: x.area, rating: rv('rcp' + i) }; });
+      out.comments = q('#rccm').value.trim(); out.instructor = S.me.name || S.me.username || '';
+      return out;
+    }
+    function err(tt) { var e = document.getElementById('rce'); e.textContent = tt; e.hidden = !tt; if (tt) e.scrollIntoView({ block: 'center' }); }
+    async function save(send) {
+      var r2 = await sb.rpc('va_save_reportcard', { p_student: s.id, p_key: p.key, p_label: p.label || '', p_data: read(), p_send: !!send });
+      if (r2.error) throw r2.error;
+      return r2.data;
+    }
+    if (sent) {
+      var pb = document.getElementById('rcpdf'); if (pb) pb.onclick = function () { VA.openPdf(r.notice_id); };
+      var nx = document.getElementById('rcnx'); if (nx) nx.onclick = function () { location.hash = '#reportcard/' + rcNext(s.id).id; };
+      return;
+    }
+    document.getElementById('rcsv').onclick = async function () {
+      err(''); this.disabled = true;
+      try { await save(false); VA.toast('Draft saved'); await reload('reportcard/' + s.id); } catch (x) { err(VA.errText(x)); this.disabled = false; }
+    };
+    document.getElementById('rcpv').onclick = function () { err(''); VA.openPdf(null, { student_id: s.id, kind: 'reportcard', data: read() }); };
+    document.getElementById('rcsd').onclick = async function () {
+      err('');
+      var data = read();
+      if (data.result !== 'Incomplete' && data.final == null) { err('Enter a final grade for every area before sending (or choose Incomplete).'); return; }
+      if (!data.result) { err('Choose Passed, Did not pass, or Incomplete before sending.'); return; }
+      var btn = this; btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        var rid = await save(true);
+        var row = VA.must(await sb.from('va_reportcards').select('notice_id').eq('id', rid).single());
+        if (s.email && row.notice_id) {
+          try { await VA.notify('send', { notice_id: row.notice_id }); }
+          catch (x) { VA.toast('Sent to the app, but the email didn’t send: ' + VA.errText(x), true); }
+        }
+        VA.toast('Report card sent to ' + fullName(s));
+        await load();
+        var nxt = rcNext(s.id);
+        location.hash = nxt ? '#reportcard/' + nxt.id : '#reportcards';
+      } catch (x) { err(VA.errText(x)); btn.disabled = false; btn.textContent = 'Send to student'; }
+    };
+  }
+
   // ---------- Semesters ----------
   function curSemName() { return S.school.semester_name || 'This semester'; }
   // Absences for a past semester: loads that student's time for those dates
@@ -1024,6 +1233,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       kv('Absence hours, ' + esc(curSemName()), C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes)) + '<div class="k">Past semesters</div><div class="v" id="pastsem">' + (S.semesters.length ? 'Loading…' : 'None') + '</div>' +
       kv('Leave of absence', leaves.length ? leaves.map(function (p) { return C.fmtDate(p.start_date) + ' – ' + (p.end_date ? C.fmtDate(p.end_date) : 'now'); }).join('<br>') : 'None') +
       kv('Services', sv.pct === null ? 'No required services set' : sv.pct + '% of required') +
+      ((S.reportcards || []).filter(function (r) { return r.student_id === s.id && r.status === 'sent'; }).length ? kv('Report cards', (S.reportcards || []).filter(function (r) { return r.student_id === s.id && r.status === 'sent'; })
+        .sort(function (a, b) { return a.sent_at < b.sent_at ? -1 : 1; }).map(function (r) { return esc(r.period_label || 'Program') + ': ' + (r.data.final == null || r.data.final === '' ? '—' : r.data.final + '% (' + esc(r.data.letter || '') + ')') + ', ' + esc(r.data.result || ''); }).join('<br>')) : '') +
       '</div>' +
       (s.status_note ? '<div style="margin-top:12px"><span class="muted">Note:</span> ' + esc(s.status_note) + '</div>' : '') +
       (sv.items.length ? '<h2 style="margin:20px 0 8px;font-size:17px">Services</h2><div class="sumgrid">' + sv.items.filter(function (i) { return i.required; }).map(function (i) { return kv(esc(i.name), i.done + ' of ' + i.required); }).join('') + '</div>' : '') +
@@ -1379,13 +1590,17 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   var nsDraft = null;
   function noticeSettingsCard() {
     var ns = S.ns, lh = ns.letterhead;
-    nsDraft = { categories: (ns.categories || []).slice(), logo: lh.logo || '' };
+    nsDraft = { categories: (ns.categories || []).slice(), logo: lh.logo || '', weights: (ns.rc_weights || []).map(function (w) { return { area: w.area, weight: w.weight }; }) };
     var f = function (id, label, val, hint, ph) { return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>'; };
     var chk = function (id, on, text) { return '<label style="display:flex;gap:10px;align-items:center;font-size:15px;flex-wrap:wrap"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px">' + text + '</label>'; };
     return '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Notices</h2>' +
       '<div class="label-caps">Automatic notices</div>' +
       chk('na', ns.attendance_on, 'Attendance Reporting Notice at <input id="nap" type="number" min="1" max="100" value="' + esc(ns.attendance_pct) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center">% of allowed absence hours (emailed, student signs in the app)') +
       chk('nm', ns.midterm_on, 'Mid-term progress reports: drafts open at <input id="nmp" type="number" min="10" max="90" value="' + esc(ns.midterm_pct) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center">% of the semester (or of the hours needed to graduate, if you don’t use semesters)') +
+      chk('nr', ns.reportcard_on, 'End of course report cards: open <input id="nrd" type="number" min="0" max="60" value="' + esc(ns.reportcard_days) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center"> days before the semester ends (or when a student graduates, if you don’t use semesters)') +
+      '<div style="margin-left:30px;display:flex;flex-direction:column;gap:8px"><div class="muted" style="font-size:14px">Report card grade areas and weights (must add up to 100). Final course grade = the weighted average.</div><div id="nrw" style="display:flex;flex-direction:column;gap:6px"></div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn secondary small" id="nra" type="button">Add an area</button><span id="nrtot" class="muted" style="font-size:14px"></span></div>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px">Passing grade <input id="nrp" type="number" min="1" max="100" value="' + esc(ns.rc_pass) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center">%</label></div>' +
       chk('no', ns.overlimit_on, 'Over the limit: ask on the Dashboard to drop the student and email the dismissal letter') +
       chk('nk', ns.checkin_on, '“We missed you in class today” check-in, <input id="nkm" type="number" min="15" max="240" value="' + esc(ns.checkin_minutes) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center"> minutes after class starts (pop-up in the app)') +
       '<div class="label-caps" style="margin-top:6px">Write-up categories</div><div id="ncats" style="display:flex;gap:8px;flex-wrap:wrap"></div>' +
@@ -1429,6 +1644,21 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     drawCats(); drawLogo();
     document.getElementById('nca').onclick = function () { var i = document.getElementById('ncn'); var v = i.value.trim(); if (v && nsDraft.categories.indexOf(v) === -1) nsDraft.categories.push(v); i.value = ''; drawCats(); };
     document.getElementById('nlr').onclick = function () { nsDraft.logo = ''; drawLogo(); };
+    function drawWeights() {
+      var el = document.getElementById('nrw'); if (!el) return;
+      el.innerHTML = nsDraft.weights.map(function (w, i) {
+        return '<div style="display:flex;gap:8px;align-items:center"><input data-wa="' + i + '" value="' + esc(w.area) + '" aria-label="Area name" style="height:36px;border:1px solid var(--field);border-radius:8px;padding:0 10px;font:500 15px Inter,sans-serif;width:220px">' +
+          '<input data-ww="' + i + '" type="number" min="0" max="100" value="' + esc(w.weight) + '" aria-label="Weight" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center">%' +
+          '<button class="btn secondary small" data-wr="' + i + '" type="button" aria-label="Remove ' + esc(w.area) + '">Remove</button></div>';
+      }).join('');
+      function total() { var t = nsDraft.weights.reduce(function (a, w) { return a + (Number(w.weight) || 0); }, 0); var s = document.getElementById('nrtot'); s.textContent = 'Total: ' + t + '%'; s.style.color = t === 100 ? '' : 'var(--red)'; }
+      el.querySelectorAll('[data-wa]').forEach(function (x) { x.oninput = function () { nsDraft.weights[+x.dataset.wa].area = x.value; }; });
+      el.querySelectorAll('[data-ww]').forEach(function (x) { x.oninput = function () { nsDraft.weights[+x.dataset.ww].weight = Number(x.value) || 0; total(); }; });
+      el.querySelectorAll('[data-wr]').forEach(function (x) { x.onclick = function () { nsDraft.weights.splice(+x.dataset.wr, 1); drawWeights(); }; });
+      total();
+    }
+    drawWeights();
+    document.getElementById('nra').onclick = function () { if (nsDraft.weights.length < 8) { nsDraft.weights.push({ area: '', weight: 0 }); drawWeights(); } };
     document.getElementById('nlf').onchange = function () {
       var file = this.files[0]; if (!file) return;
       var rd = new FileReader();
@@ -1455,9 +1685,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var levels = g('nlv').value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
       var ns = Object.assign({}, S.school.notice_settings || {}, {
         attendance_on: g('na').checked, attendance_pct: Math.min(100, Math.max(1, Number(g('nap').value) || 75)),
-        overlimit_on: g('no').checked, midterm_on: g('nm').checked, midterm_pct: Math.min(90, Math.max(10, Number(g('nmp').value) || 50)), checkin_on: g('nk').checked, checkin_minutes: Math.min(240, Math.max(15, Number(g('nkm').value) || 60)),
+        overlimit_on: g('no').checked, midterm_on: g('nm').checked, midterm_pct: Math.min(90, Math.max(10, Number(g('nmp').value) || 50)),
+        reportcard_on: g('nr').checked, reportcard_days: Math.min(60, Math.max(0, Number(g('nrd').value) || 0)), rc_pass: Math.min(100, Math.max(1, Number(g('nrp').value) || 70)),
+        rc_weights: nsDraft.weights.map(function (w) { return { area: String(w.area || '').trim(), weight: Number(w.weight) || 0 }; }).filter(function (w) { return w.area; }), checkin_on: g('nk').checked, checkin_minutes: Math.min(240, Math.max(15, Number(g('nkm').value) || 60)),
         categories: nsDraft.categories, reply_to: g('nrt').value.trim(), letterhead: readLetterhead(), dismissal_text: g('ndt').value
       });
+      if (ns.rc_weights.reduce(function (a, w) { return a + w.weight; }, 0) !== 100) { e.textContent = 'The report card weights must add up to 100%.'; e.hidden = false; return; }
       if (ns.reply_to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ns.reply_to)) { e.textContent = 'The reply email doesn’t look right.'; e.hidden = false; return; }
       this.disabled = true;
       var r = await sb.from('va_schools').update({ notice_settings: ns, levels: levels }).eq('id', S.school.id);
@@ -1938,7 +2171,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
-    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top)); });
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
     if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
@@ -1952,6 +2185,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'flags') viewFlags();
     else if (top === 'reports') viewReports();
     else if (top === 'midterms') viewMidterms();
+    else if (top === 'reportcards') viewReportcards();
+    else if (top === 'reportcard') viewReportcard(h.split('/')[1]);
     else if (top === 'midterm') viewMidterm(h.split('/')[1]);
     else if (top === 'settings') viewSettings();
     else if (top === 'services') viewServicesSetup();
@@ -1971,13 +2206,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     lastOk = Date.now(); showUpd();
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm'].indexOf(top) !== -1) return;
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);
     setTimeout(function () { window.scrollTo(0, y); }, 400);
   }
-  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms'], liveRefresh);
+  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards'], liveRefresh);
   var upd = document.createElement('div');
   upd.className = 'muted'; upd.id = 'updated'; upd.style.cssText = 'font-size:12px;margin-top:8px';
   var foot = document.querySelector('.side .foot'); if (foot) foot.appendChild(upd);

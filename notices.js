@@ -13,6 +13,10 @@ var NOTICE_DEFAULTS = {
   checkin_minutes: 60,
   midterm_on: true,
   midterm_pct: 50,
+  reportcard_on: true,
+  reportcard_days: 14,
+  rc_weights: [{ area: 'Participation', weight: 10 }, { area: 'Homework', weight: 20 }, { area: 'Quiz', weight: 30 }, { area: 'Test/Exams', weight: 40 }],
+  rc_pass: 70,
   letterhead: { logo: '', name: '', line2: '', street: '', city: '', website: '', phone: '', signer_name: '', signer_title: '', program_name: '' },
   dismissal_text:
     'We regret to inform you that you are being **dismissed from the {program_name} Program** due to exceeding the maximum allowable absence limit. ' +
@@ -425,7 +429,7 @@ async function buildPdf(PDFLib, item) {
     var mt1 = 'MID-TERM PROGRESS REPORT';
     page.drawText(mt1, { x: W - M - bold.widthOfTextAtSize(mt1, 14), y: mtop - 15, size: 14, font: bold, color: blue });
     if (d.label) page.drawText(safe(font, d.label), { x: W - M - font.widthOfTextAtSize(safe(font, d.label), 11), y: mtop - 31, size: 11, font: font, color: blue });
-    y = mafter;
+    y = Math.min(mafter, mtop - 40);
     rule(1.5);
     pairs([['Student Name', name], ['Student ID', st.student_code], ['Course/Level', d.course_level], ['Report Date', fmtShort(d.report_date)], ['Course Start Date', fmtShort(d.start)], ['Course End Date', d.end ? fmtShort(d.end) : '']]);
 
@@ -490,6 +494,62 @@ async function buildPdf(PDFLib, item) {
       'Practical Skills Improvement Plan Required', 'Professionalism Improvement Plan Required'].map(function (o) { return { label: o, on: (d.followups || []).indexOf(o) >= 0 }; }));
     pairs([['Follow-Up Date', d.followup_date ? fmtShort(d.followup_date) : '______________'], ['Instructor', d.instructor || n.created_by_name || '']]);
     if (n.read_at) { y -= 4; para('Read by the student in the Vono Academy app on ' + new Date(n.read_at).toLocaleDateString('en-US', { timeZone: item.school.timezone, month: 'short', day: 'numeric', year: 'numeric' }) + '.', { size: 9.5, color: grey }); }
+  } else if (n.kind === 'reportcard') {
+    await logo(46);
+    var rtop = y;
+    letterhead();
+    var rafter = y;
+    var rt1 = 'END OF COURSE REPORT CARD';
+    page.drawText(rt1, { x: W - M - bold.widthOfTextAtSize(rt1, 14), y: rtop - 15, size: 14, font: bold, color: blue });
+    if (d.label) page.drawText(safe(font, d.label), { x: W - M - font.widthOfTextAtSize(safe(font, d.label), 11), y: rtop - 31, size: 11, font: font, color: blue });
+    y = Math.min(rafter, rtop - 40);
+    rule(1.5);
+    pairs([['Student', name], ['Student ID', st.student_code], ['Course/Level', d.course_level], ['Course dates', fmtShort(d.start) + (d.end ? ' – ' + fmtShort(d.end) : '')],
+      ['Instructor', d.instructor || n.created_by_name || ''], ['Report date', fmtShort(d.report_date)]]);
+    // Three result boxes
+    y -= 6; need(52);
+    var bw = (W - 2 * M - 20) / 3, by = y;
+    [['FINAL COURSE GRADE', d.final == null || d.final === '' ? '—' : d.final + '% · ' + (d.letter || '')], ['RESULT', String(d.result || '—').toUpperCase()], ['NEXT LEVEL', d.move_up && d.next_level ? d.next_level : (d.level_now || '—') + (d.move_up ? '' : ' (stays)')]].forEach(function (b, i) {
+      var x = M + i * (bw + 10);
+      page.drawRectangle({ x: x, y: by - 46, width: bw, height: 46, borderColor: blue, borderWidth: 1.3 });
+      var k = safe(font, b[0]), v = safe(bold, b[1]), vs = 15;
+      while (vs > 9 && bold.widthOfTextAtSize(v, vs) > bw - 10) vs -= 0.5;
+      page.drawText(k, { x: x + (bw - font.widthOfTextAtSize(k, 8)) / 2, y: by - 14, size: 8, font: font, color: grey });
+      page.drawText(v, { x: x + (bw - bold.widthOfTextAtSize(v, vs)) / 2, y: by - 34, size: vs, font: bold, color: blue });
+    });
+    y = by - 52;
+
+    section('ACADEMIC / THEORY');
+    table(['Area', 'Weight', 'Mid-term', 'Final'], (d.grades || []).map(function (g) {
+      return [g.area, g.weight + '%', g.mid === '' || g.mid == null ? '—' : g.mid + '%', g.grade === '' || g.grade == null ? '—' : g.grade + '%'];
+    }).concat([['Final course grade', '100%', d.mid_final == null ? '—' : d.mid_final + '%', d.final == null || d.final === '' ? '—' : d.final + '% (' + (d.letter || '') + ')']]),
+      [228, 70, 85, 85], ['left', 'right', 'right', 'right'], true);
+
+    section('ATTENDANCE');
+    pairs([['Scheduled hours', d.scheduled_hours], ['Hours attended', d.attended_hours + (d.attended_pct != null ? ' (' + d.attended_pct + '%)' : '')],
+      ['Hours missed', d.missed_hours + (d.absence_limit ? ' of ' + d.absence_limit + ' allowed' : '')], ['Total program hours', d.total_hours + ' of ' + Number(d.required_hours || 0).toLocaleString('en-US')]]);
+
+    section('PROFESSIONALISM');
+    var rpw = [228, 80, 80, 80], rprh = 17;
+    function rprow(cells, head) {
+      need(rprh); var x = M;
+      cells.forEach(function (c, i) {
+        if (i === 0 || head) { var f = head ? bold : font, t = safe(f, c), sz = head && i === 3 ? 9 : 10;
+          page.drawText(t, { x: i === 0 ? x + 4 : x + (rpw[i] - f.widthOfTextAtSize(t, sz)) / 2, y: y - 12, size: sz, font: f, color: ink }); }
+        else cbox(x + rpw[i] / 2 - 4, y - 12, c);
+        x += rpw[i];
+      });
+      y -= rprh; page.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.5, color: grey });
+    }
+    rprow(['Area', 'Excellent', 'Satisfactory', 'Needs Improvement'], true);
+    (d.prof || []).forEach(function (r) { rprow([r.area, r.rating === 'Excellent', r.rating === 'Satisfactory', r.rating === 'Needs Improvement'], false); });
+
+    section('INSTRUCTOR COMMENTS');
+    para(d.comments && String(d.comments).trim() ? String(d.comments).trim() : 'None.', { size: 10.5 });
+    y -= 4;
+    var sc2 = (item.school.settings || {});
+    para('Grading scale: A 90–100 · B 80–89 · C 70–79 · D 60–69 · F below 60 · Passing grade ' + (d.pass_pct || sc2.rc_pass || 70) + '%', { size: 8.5, color: grey, after: 2 });
+    if (n.read_at) para('Read by the student in the Vono Academy app on ' + new Date(n.read_at).toLocaleDateString('en-US', { timeZone: item.school.timezone, month: 'short', day: 'numeric', year: 'numeric' }) + '.', { size: 8.5, color: grey });
   } else {
     text(n.title, { bold: true, size: 16 });
     para(d.message || '');
@@ -528,6 +588,14 @@ function buildEmail(item) {
           '<br><b>Absence hours:</b> ' + pd.absence_hours + (pd.absence_limit ? ' of ' + pd.absence_limit : '') +
           (pd.services_pct === null || pd.services_pct === undefined ? '' : '<br><b>Services:</b> ' + pd.services_pct + '% of required')) +
         p('You can also see it anytime in the Vono Academy app.') + foot };
+  }
+  if (n.kind === 'reportcard') {
+    var rd = n.data || {};
+    return { subject: 'Your report card' + (rd.label ? ': ' + rd.label : ''), filename: 'Report card' + (rd.label ? ' ' + rd.label : '') + '.pdf',
+      html: p(hi) + p('Your end of course report card' + (rd.label ? ' for <b>' + escHtml(rd.label) + '</b>' : '') + ' is attached.') +
+        p('<b>Final course grade:</b> ' + (rd.final == null || rd.final === '' ? '—' : rd.final + '% (' + escHtml(rd.letter || '') + ')') + '<br><b>Result:</b> ' + escHtml(rd.result || '—') +
+          (rd.move_up && rd.next_level ? '<br><b>Next level:</b> ' + escHtml(rd.next_level) : '')) +
+        p('Please open the Vono Academy app and tap <b>I’ve read this</b>.') + foot };
   }
   if (n.kind === 'midterm') {
     var md = n.data || {};
@@ -610,7 +678,7 @@ async function handle(body, headers, deps) {
     var pv = await deps.admin.rpc('va_notify_preview_item', { p_caller: caller, p_student: body.student_id });
     if (!pv.data) return { status: 403, body: { error: 'Your login doesn’t allow sending notices' } };
     var it = pv.data;
-    it.notice = { kind: body.kind === 'midterm' ? 'midterm' : 'progress', title: 'Preview', data: body.data || {}, created_at: new Date().toISOString(), created_by_name: (body.data || {}).instructor || '' };
+    it.notice = { kind: ['midterm', 'reportcard'].indexOf(body.kind) >= 0 ? body.kind : 'progress', title: 'Preview', data: body.data || {}, created_at: new Date().toISOString(), created_by_name: (body.data || {}).instructor || '' };
     var pb = await buildPdf(deps.PDFLib, it);
     return { status: 200, body: { pdf: b64(pb), filename: 'Preview.pdf' } };
   }
