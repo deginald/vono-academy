@@ -11,6 +11,8 @@ var NOTICE_DEFAULTS = {
   overlimit_on: true,
   checkin_on: true,
   checkin_minutes: 60,
+  midterm_on: true,
+  midterm_pct: 50,
   letterhead: { logo: '', name: '', line2: '', street: '', city: '', website: '', phone: '', signer_name: '', signer_title: '', program_name: '' },
   dismissal_text:
     'We regret to inform you that you are being **dismissed from the {program_name} Program** due to exceeding the maximum allowable absence limit. ' +
@@ -277,6 +279,44 @@ async function buildPdf(PDFLib, item) {
     y -= 6;
   }
   var name = st.first_name + ' ' + st.last_name;
+  // A checkbox at (x, baseline y), ticked when on
+  function cbox(x, by, on) {
+    page.drawRectangle({ x: x, y: by, width: 8, height: 8, borderColor: ink, borderWidth: 0.8 });
+    if (on) {
+      page.drawLine({ start: { x: x + 1.5, y: by + 4 }, end: { x: x + 3.5, y: by + 1.5 }, thickness: 1.2, color: ink });
+      page.drawLine({ start: { x: x + 3.5, y: by + 1.5 }, end: { x: x + 7, y: by + 7 }, thickness: 1.2, color: ink });
+    }
+  }
+  // A list of checkboxes, one per line
+  function checks(opts, s) {
+    s = s || 10.5;
+    opts.forEach(function (o) {
+      need(s * 1.55); cbox(M + 2, y - s, o.on);
+      var t = safe(o.on ? bold : font, o.label), x = M + 16, maxW = W - M - x;
+      if ((o.on ? bold : font).widthOfTextAtSize(t, s) <= maxW) { page.drawText(t, { x: x, y: y - s, size: s, font: o.on ? bold : font, color: ink }); y -= s * 1.55; }
+      else { var y0 = y; para(o.on ? '**' + o.label + '**' : o.label, { x: x, w: maxW, size: s, after: 2 }); if (y0 - y < s * 1.55) y = y0 - s * 1.55; }
+    });
+  }
+  function section(t) { y -= 6; need(40); text(t, { bold: true, size: 12.5, color: blue, lh: 15 }); page.drawLine({ start: { x: M, y: y + 1 }, end: { x: W - M, y: y + 1 }, thickness: 0.8, color: blue }); y -= 8; }
+  function comment(l, v) {
+    text(l, { bold: true, size: 10.5, lh: 15 });
+    if (v && String(v).trim()) para(String(v).trim(), { size: 10.5, after: 6 });
+    else { for (var i = 0; i < 2; i++) { need(18); y -= 16; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.5, color: grey }); } y -= 8; }
+  }
+  // Label/value pairs in two columns
+  function pairs(list) {
+    var s = 10.5, colW = (W - 2 * M) / 2;
+    for (var i = 0; i < list.length; i += 2) {
+      need(s * 1.6);
+      [list[i], list[i + 1]].forEach(function (pv, k) {
+        if (!pv) return;
+        var x = M + k * colW, lt = safe(font, pv[0] + ': ');
+        page.drawText(lt, { x: x, y: y - s, size: s, font: font, color: grey });
+        page.drawText(safe(bold, pv[1] == null || pv[1] === '' ? '\u2014' : String(pv[1])), { x: x + font.widthOfTextAtSize(lt, s), y: y - s, size: s, font: bold, color: ink });
+      });
+      y -= s * 1.6;
+    }
+  }
 
   if (n.kind === 'dismissal') {
     await logo();
@@ -377,6 +417,79 @@ async function buildPdf(PDFLib, item) {
     }
     y -= 6;
     para('Questions about your progress? Talk with your instructor.', { size: 9.5, color: grey });
+  } else if (n.kind === 'midterm') {
+    await logo(46);
+    var mtop = y;
+    letterhead();
+    var mafter = y;
+    var mt1 = 'MID-TERM PROGRESS REPORT';
+    page.drawText(mt1, { x: W - M - bold.widthOfTextAtSize(mt1, 14), y: mtop - 15, size: 14, font: bold, color: blue });
+    if (d.label) page.drawText(safe(font, d.label), { x: W - M - font.widthOfTextAtSize(safe(font, d.label), 11), y: mtop - 31, size: 11, font: font, color: blue });
+    y = mafter;
+    rule(1.5);
+    pairs([['Student Name', name], ['Student ID', st.student_code], ['Course/Level', d.course_level], ['Report Date', fmtShort(d.report_date)], ['Course Start Date', fmtShort(d.start)], ['Course End Date', d.end ? fmtShort(d.end) : '']]);
+
+    section('ATTENDANCE PROGRESS');
+    pairs([['Scheduled Semester Hours', d.scheduled_hours], ['Hours attended this semester', d.attended_hours], ['Hours Missed', d.missed_hours]]);
+    need(70);
+    text('Current Attendance Status:', { bold: true, size: 10.5, lh: 15 });
+    checks(['Satisfactory', 'Needs Improvement', 'At Risk'].map(function (o) { return { label: o, on: d.attendance_status === o }; }));
+    comment('Attendance Comments:', d.attendance_comments);
+
+    section('ACADEMIC / THEORY PROGRESS');
+    var gw = [196, 84, 188], gs = 10.5, grh = 19;
+    function grow(cells, head) {
+      need(grh); var x = M;
+      cells.forEach(function (c, i) {
+        if (i === 2 && !head) {
+          cbox(x + 4, y - 13, c === 'Satisfactory'); page.drawText('Satisfactory', { x: x + 16, y: y - 13, size: gs, font: c === 'Satisfactory' ? bold : font, color: ink });
+          cbox(x + 92, y - 13, c === 'Needs Improvement'); page.drawText('Needs Improvement', { x: x + 104, y: y - 13, size: gs, font: c === 'Needs Improvement' ? bold : font, color: ink });
+        } else page.drawText(safe(head ? bold : font, c), { x: x + 4, y: y - 13, size: gs, font: head || (i === 1 && c) ? bold : font, color: ink });
+        x += gw[i];
+      });
+      y -= grh; page.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.5, color: grey });
+    }
+    grow(['Area', 'Current Grade', 'Status'], true);
+    (d.grades || []).forEach(function (g) { grow([g.area, g.grade === '' || g.grade == null ? '_____%' : g.grade + '%', g.status], false); });
+    y -= 6;
+    comment('Academic Comments:', d.academic_comments);
+
+    section('CLINIC / SERVICE PROGRESS');
+    pairs([['Services Completed', d.services_completed], ['Average Services Per Lab Day', d.avg_per_lab_day]]);
+    need(88);
+    text('Current Service Pace:', { bold: true, size: 10.5, lh: 15 });
+    checks(['Ahead of Pace', 'On Pace', 'Slightly Behind Pace', 'Significantly Behind Pace'].map(function (o) { return { label: o, on: d.pace === o }; }));
+    comment('Areas Needing Additional Practice:', d.practice_areas);
+
+    section('PROFESSIONALISM & WORKPLACE READINESS');
+    var pw = [228, 80, 80, 80], prh = 18;
+    function prow(cells, head) {
+      if (!head && y - prh < M) { page = doc.addPage([W, H]); y = H - M; prow(['Area', 'Excellent', 'Satisfactory', 'Needs Improvement'], true); }
+      need(prh); var x = M;
+      cells.forEach(function (c, i) {
+        if (i === 0 || head) { var f = head ? bold : font, t = safe(f, c), sz = head && i === 3 ? 9 : 10.5;
+          page.drawText(t, { x: i === 0 ? x + 4 : x + (pw[i] - f.widthOfTextAtSize(t, sz)) / 2, y: y - 12.5, size: sz, font: f, color: ink }); }
+        else cbox(x + pw[i] / 2 - 4, y - 12.5, c);
+        x += pw[i];
+      });
+      y -= prh; page.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.5, color: grey });
+    }
+    prow(['Area', 'Excellent', 'Satisfactory', 'Needs Improvement'], true);
+    (d.prof || []).forEach(function (r) { prow([r.area, r.rating === 'Excellent', r.rating === 'Satisfactory', r.rating === 'Needs Improvement'], false); });
+
+    section('OVERALL MID-TERM STATUS');
+    checks([
+      ['Excellent Progress', 'Excellent Progress – Student is exceeding course expectations.'],
+      ['Satisfactory Progress', 'Satisfactory Progress – Student is currently meeting course expectations.'],
+      ['Needs Improvement', 'Needs Improvement – Specific areas require improvement to maintain satisfactory progress.'],
+      ['At Risk', 'At Risk – Immediate improvement is needed in attendance, academics, practical performance, and/or professionalism.']
+    ].map(function (o) { return { label: o[1], on: d.overall === o[0] }; }));
+
+    section('INSTRUCTOR FOLLOW-UP');
+    checks(['No Follow-Up Required', 'Follow-Up Conference Recommended', 'Attendance Improvement Plan Required', 'Academic Improvement Plan Required',
+      'Practical Skills Improvement Plan Required', 'Professionalism Improvement Plan Required'].map(function (o) { return { label: o, on: (d.followups || []).indexOf(o) >= 0 }; }));
+    pairs([['Follow-Up Date', d.followup_date ? fmtShort(d.followup_date) : '______________'], ['Instructor', d.instructor || n.created_by_name || '']]);
+    if (n.read_at) { y -= 4; para('Read by the student in the Vono Academy app on ' + new Date(n.read_at).toLocaleDateString('en-US', { timeZone: item.school.timezone, month: 'short', day: 'numeric', year: 'numeric' }) + '.', { size: 9.5, color: grey }); }
   } else {
     text(n.title, { bold: true, size: 16 });
     para(d.message || '');
@@ -415,6 +528,14 @@ function buildEmail(item) {
           '<br><b>Absence hours:</b> ' + pd.absence_hours + (pd.absence_limit ? ' of ' + pd.absence_limit : '') +
           (pd.services_pct === null || pd.services_pct === undefined ? '' : '<br><b>Services:</b> ' + pd.services_pct + '% of required')) +
         p('You can also see it anytime in the Vono Academy app.') + foot };
+  }
+  if (n.kind === 'midterm') {
+    var md = n.data || {};
+    return { subject: 'Your mid-term progress report' + (md.label ? ': ' + md.label : ''), filename: 'Mid-term progress report' + (md.label ? ' ' + md.label : '') + '.pdf',
+      html: p(hi) + p('Your mid-term progress report' + (md.label ? ' for <b>' + escHtml(md.label) + '</b>' : '') + ' from ' + escHtml(md.instructor || n.created_by_name || 'your instructor') + ' is attached.') +
+        p('<b>Overall status:</b> ' + escHtml(md.overall || '—') + '<br><b>Attendance:</b> ' + escHtml(md.attendance_status || '—') + '<br><b>Service pace:</b> ' + escHtml(md.pace || '—') +
+          ((md.followups || []).filter(function (f) { return f !== 'No Follow-Up Required'; }).length ? '<br><b>Follow-up:</b> ' + escHtml(md.followups.filter(function (f) { return f !== 'No Follow-Up Required'; }).join(', ')) + (md.followup_date ? ' (' + fmtShort(md.followup_date) + ')' : '') : '')) +
+        p('Please open the Vono Academy app and tap <b>I’ve read this</b>.') + foot };
   }
   return { subject: n.title, html: p(hi) + p(escHtml((n.data || {}).message || n.title)) + foot };
 }
@@ -483,6 +604,15 @@ async function handle(body, headers, deps) {
     if (!g.data) return { status: 404, body: { error: 'Notice not found' } };
     var bytes = await buildPdf(deps.PDFLib, g.data);
     return { status: 200, body: { pdf: b64(bytes), filename: buildEmail(g.data).filename || 'Notice.pdf' } };
+  }
+
+  if (action === 'preview') {
+    var pv = await deps.admin.rpc('va_notify_preview_item', { p_caller: caller, p_student: body.student_id });
+    if (!pv.data) return { status: 403, body: { error: 'Your login doesn’t allow sending notices' } };
+    var it = pv.data;
+    it.notice = { kind: body.kind === 'midterm' ? 'midterm' : 'progress', title: 'Preview', data: body.data || {}, created_at: new Date().toISOString(), created_by_name: (body.data || {}).instructor || '' };
+    var pb = await buildPdf(deps.PDFLib, it);
+    return { status: 200, body: { pdf: b64(pb), filename: 'Preview.pdf' } };
   }
 
   return { status: 400, body: { error: 'Unknown request' } };

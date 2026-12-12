@@ -105,6 +105,16 @@ nav button.on { font-weight: 700; color: var(--teal); }
         }).join('') + '</div>' : '') +
         (n.send_email ? '<div class="muted" style="font-size:12px">A copy was emailed to you.</div>' : '');
     }
+    if (n.kind === 'midterm') {
+      var row = function (k, v) { return v ? '<div class="line" style="font-size:14px;padding:4px 0"><span>' + k + '</span><b style="text-align:right">' + e(v) + '</b></div>' : ''; };
+      var fu = (d.followups || []).filter(function (f) { return f !== 'No Follow-Up Required'; });
+      return '<div class="muted" style="font-size:13px">From ' + e(d.instructor || n.created_by_name || 'your instructor') + (d.label ? ' · ' + e(d.label) : '') + '</div>' +
+        '<div style="background:var(--bg);border-radius:12px;padding:12px 14px"><div class="label-caps" style="font-size:11px">Overall</div><div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;color:' + (d.overall === 'At Risk' || d.overall === 'Needs Improvement' ? 'var(--red)' : 'var(--teal)') + '">' + e(d.overall || '—') + '</div></div>' +
+        '<div>' + row('Attendance', d.attendance_status) + row('Hours attended', d.attended_hours + (d.scheduled_hours ? ' of ' + d.scheduled_hours + ' scheduled' : '')) + row('Hours missed', String(d.missed_hours)) +
+        row('Service pace', d.pace) + row('Services completed', String(d.services_completed)) + '</div>' +
+        (fu.length ? '<div style="font-size:14px;line-height:1.5"><b>Follow-up:</b> ' + e(fu.join(', ')) + (d.followup_date ? ' · ' + C.fmtDate(d.followup_date) : '') + '</div>' : '') +
+        '<div class="muted" style="font-size:12px">Open the full report for grades, professionalism and comments.' + (n.send_email ? ' A copy was emailed to you.' : '') + '</div>';
+    }
     if (n.kind === 'writeup') return '<div class="muted" style="font-size:13px">' + C.fmtDate(d.date || n.created_at.slice(0, 10)) + ' · From ' + e(n.created_by_name || 'your instructor') + ' · ' + e(d.category || '') + '</div>' +
       '<div style="font-size:15px;line-height:1.5">' + e(d.what || '') + (d.next ? '<br><b>Next step:</b> ' + e(d.next) : '') + '</div>';
     if (n.kind === 'attendance') return '<div style="font-size:15px;line-height:1.6">You’ve missed <b>' + d.hours_missed + ' of ' + d.limit_hours + '</b> allowed absence hours' + (d.semester_name ? ' this semester (' + e(d.semester_name) + ')' : '') +
@@ -120,7 +130,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
   }
   function popup(n) {
     showing = n.id;
-    var must = n.must_ack !== 'none', pdf = ['writeup', 'attendance', 'progress'].indexOf(n.kind) !== -1;
+    var must = n.must_ack !== 'none', pdf = ['writeup', 'attendance', 'progress', 'midterm'].indexOf(n.kind) !== -1;
     var m = VA.modal('<div class="label-caps">' + VA.esc(KIND[n.kind] || 'Notice') + (must ? ' · New' : '') + '</div>' +
       '<h2 style="margin:0">' + VA.esc(n.kind === 'progress' ? (n.data && n.data.month) || n.title : n.kind === 'attendance' ? 'Attendance Reporting Notice' : n.title) + '</h2>' + noticeBody(n) +
       (pdf ? '<div><button class="btn secondary small" id="npdf" type="button">Open the full notice</button></div>' : '') +
@@ -143,13 +153,13 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var list = notices.filter(function (x) { return x.kind !== 'dismissal'; }).slice(0, 8);
     el.innerHTML = list.length ? list.map(function (n) {
       var st = n.signed_at ? 'Signed' : n.read_at ? '' : n.must_ack === 'sign' ? '<span style="color:var(--red);font-weight:600">Needs your signature</span>' : '<span style="color:var(--teal);font-weight:600">New</span>';
-      return '<button type="button" class="line" data-n="' + n.id + '" style="width:100%;border:0;background:none;padding:8px 0;text-align:left;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)"><span>' + VA.esc(KIND[n.kind] || 'Notice') + (n.kind === 'writeup' ? ': ' + VA.esc(n.title) : '') + '<br><span class="muted" style="font-size:12px">' + C.fmtDate(n.created_at.slice(0, 10)) + '</span></span><span style="font-size:13px">' + st + '</span></button>';
+      return '<button type="button" class="line" data-n="' + n.id + '" style="width:100%;border:0;background:none;padding:8px 0;text-align:left;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)"><span>' + VA.esc(KIND[n.kind] || 'Notice') + (n.kind === 'writeup' ? ': ' + VA.esc(n.title) : n.kind === 'midterm' && n.data && n.data.label ? ': ' + VA.esc(n.data.label) : '') + '<br><span class="muted" style="font-size:12px">' + C.fmtDate(n.created_at.slice(0, 10)) + '</span></span><span style="font-size:13px">' + st + '</span></button>';
     }).join('') : '<div class="muted" style="font-size:14px">No notices.</div>';
     el.querySelectorAll('[data-n]').forEach(function (b) {
       b.onclick = function () {
         var n = notices.find(function (x) { return x.id === b.dataset.n; });
         if (!n.read_at || (n.must_ack === 'sign' && !n.signed_at)) { if (!showing) popup(n); return; }
-        var pdf = ['writeup', 'attendance', 'progress'].indexOf(n.kind) !== -1;
+        var pdf = ['writeup', 'attendance', 'progress', 'midterm'].indexOf(n.kind) !== -1;
         var m = VA.modal('<div class="label-caps">' + VA.esc(KIND[n.kind] || 'Notice') + '</div><h2 style="margin:0">' + VA.esc(n.kind === 'attendance' ? 'Attendance Reporting Notice' : n.title) + '</h2>' + noticeBody(n) +
           (n.signed_at ? '<div class="muted" style="font-size:13px">Signed electronically by ' + VA.esc(n.signed_name) + ', ' + C.fmtDate(n.signed_at.slice(0, 10)) + '</div>' : '') +
           '<div class="row">' + (pdf ? '<button class="btn secondary" id="vp" type="button">Open the full notice</button>' : '') + '<button class="btn" id="vx" type="button">Close</button></div>');

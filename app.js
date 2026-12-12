@@ -160,10 +160,10 @@
     return out;
   }
   // Open a notice's PDF (write-ups, Attendance Reporting Notices, dismissal letters)
-  async function openPdf(noticeId) {
+  async function openPdf(noticeId, previewBody) {
     var w = window.open('', '_blank');
     try {
-      var r = await notify('pdf', { notice_id: noticeId });
+      var r = previewBody ? await notify('preview', previewBody) : await notify('pdf', { notice_id: noticeId });
       var bin = atob(r.pdf), bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
