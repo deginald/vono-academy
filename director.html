@@ -23,6 +23,31 @@
 .sumgrid .k { color: var(--muted); } .sumgrid .v { font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { .sumgrid { grid-template-columns: 1fr 1fr; } }
 @media print { .side, .supportbar, .noprint, #toast { display: none !important; } .shell { display: block !important; } main { padding: 0 !important; } .card { box-shadow: none !important; } body { background: #fff !important; } }
+/* Printing: US Letter, portrait, half-inch margins */
+.printonly { display: none; }
+@page { size: letter portrait; margin: 0.5in 0.5in 0.6in; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8pt Inter, Arial, sans-serif; color: #555; } }
+@media print {
+  html, body { font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: none !important; width: auto !important; }
+  .card { border: 0 !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+  .printonly { display: block !important; } .screenonly { display: none !important; }
+  .table-wrap { overflow: visible !important; }
+  table.t { width: 100% !important; max-width: none !important; font-size: 9.5pt; }
+  table.t th, table.t td { padding: 4px 6px !important; height: auto !important; }
+  table.t thead { display: table-header-group; } table.t tr { break-inside: avoid; }
+  h1 { font-size: 16pt !important; } h2 { font-size: 13pt !important; }
+  .sumgrid { grid-template-columns: 1.55in 1fr 1.55in 1fr !important; font-size: 10pt !important; gap: 5px 12px !important; }
+  .summary .btn { display: none !important; }
+  .rphead { display: flex !important; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #14213D; padding-bottom: 6px; margin-bottom: 10px; }
+  table.svp { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+  table.svp th, table.svp td { border: 0.6pt solid #9aa3b5; padding: 3px 2px; text-align: center; font-variant-numeric: tabular-nums; }
+  table.svp td.nm { text-align: left; padding-left: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.svp th.vt { height: 1.25in; vertical-align: bottom; padding: 4px 0; }
+  table.svp th.vt span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 600; font-size: 8pt; }
+  table.svp tr.req td { background: #EEF1F6; font-weight: 600; }
+  table.svp td.met { background: #DCEFE6; font-weight: 700; }
+  table.svp thead { display: table-header-group; } table.svp tr { break-inside: avoid; }
+}
 .supportbar { position: sticky; top: 0; z-index: 50; background: #FEF3C7; color: #92400E; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; font-size: 14px; flex-wrap: wrap; }
 body { min-height: 100dvh; }
 .shell { display: flex; flex-wrap: wrap; min-height: 100dvh; }
@@ -1240,8 +1265,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var base = today().slice(0, 7).split('-').map(Number);
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
-    main.innerHTML = head('Reports', '') +
-      '<div class="toolbar"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button></div></div>' +
+    main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button></div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
@@ -1252,6 +1277,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       document.getElementById('rc').onchange = function () { rep.cls = this.value; viewReports(); };
       document.getElementById('rp').onclick = function () { window.print(); };
       document.getElementById('rx').onclick = function () { downloadSheet(fileName, sheetName, header, rows); };
+    }
+    function phead(title, sub) {
+      return '<div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">' + esc(title) + '</div>' +
+        '<div style="font-size:9.5pt;color:#444;margin-top:2px">' + sub + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</div></div>';
     }
     var list = S.students.filter(function (x) { return !rep.cls || x.class_id === rep.cls; });
     if (rep.tab === 'hours') {
@@ -1271,7 +1300,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         .sort(function (a, b2) { return a[0] < b2[0] ? -1 : 1; });
       var total = rows.reduce(function (n, r) { return n + r[1]; }, 0);
       body.innerHTML = tools('<div class="field" style="max-width:220px"><label for="rm">Month</label><select id="rm">' + months.map(function (ym) { return '<option value="' + ym + '"' + (ym === rep.ym ? ' selected' : '') + '>' + monthLabel(ym) + '</option>'; }).join('') + '</select></div>') +
-        '<h2 style="margin:6px 0 2px">Hours attended: ' + monthLabel(rep.ym) + '</h2><div class="muted" style="font-size:14px;margin-bottom:10px">' + esc(S.school.name) + (rep.cls ? ' · ' + esc(S.classById[rep.cls].name) : '') + ' · ' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</div>' +
+        phead('Hours attended: ' + monthLabel(rep.ym), (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + rows.length + ' student' + (rows.length === 1 ? '' : 's')) +
+        '<h2 class="noprint" style="margin:6px 0 2px">Hours attended: ' + monthLabel(rep.ym) + '</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">' + esc(S.school.name) + (rep.cls ? ' · ' + esc(S.classById[rep.cls].name) : '') + ' · ' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</div>' +
         '<div class="table-wrap"><table class="t" style="max-width:560px"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Hours attended</th></tr></thead><tbody>' +
         rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + r[1].toFixed(1) + '</td></tr>'; }).join('') +
         '<tr><td style="font-weight:700">Total</td><td class="num" style="font-weight:700">' + total.toFixed(1) + '</td></tr></tbody></table></div>' +
@@ -1284,8 +1314,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         var sv = S.svc[x.id], done = S.svcDone[x.id] || {};
         return { s: x, pct: sv && sv.pct !== null ? sv.pct : 0, cells: types.map(function (ty) { return [done[ty.id] || 0, Number(ty.required)]; }) };
       }).sort(function (a, b2) { return a.pct - b2.pct; });
-      body.innerHTML = tools('') + '<h2 style="margin:6px 0 2px">Services progress</h2><div class="muted" style="font-size:14px;margin-bottom:10px">Completed / required, enrolled students, furthest behind first</div>' +
-        (types.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      var ptable = !types.length ? '' : '<div class="printonly"><table class="svp"><colgroup><col style="width:1.45in"><col style="width:0.5in">' + types.map(function () { return '<col>'; }).join('') + '</colgroup>' +
+        '<thead><tr><th style="text-align:left;vertical-align:bottom;padding-left:5px">Student</th><th style="vertical-align:bottom">Overall</th>' + types.map(function (ty) { return '<th class="vt"><span>' + esc(ty.name) + '</span></th>'; }).join('') + '</tr>' +
+        '<tr class="req"><td class="nm">Required</td><td></td>' + types.map(function (ty) { return '<td>' + Number(ty.required) + '</td>'; }).join('') + '</tr></thead><tbody>' +
+        srows.map(function (r) { return '<tr><td class="nm">' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td style="font-weight:700">' + r.pct + '%</td>' + r.cells.map(function (c) { return '<td' + (c[0] >= c[1] ? ' class="met"' : '') + '>' + c[0] + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table><div style="font-size:8.5pt;color:#444;margin-top:6px">Numbers are services completed. Shaded boxes = requirement met. Students furthest behind are listed first.</div></div>';
+      body.innerHTML = tools('') + phead('Services progress', (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' enrolled student' + (srows.length === 1 ? '' : 's')) + ptable +
+        '<h2 class="noprint" style="margin:6px 0 2px">Services progress</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">Completed / required, enrolled students, furthest behind first</div>' +
+        (types.length ? '<div class="table-wrap screenonly"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           srows.map(function (r) { return '<tr data-sid="' + r.s.id + '" style="cursor:pointer"><td>' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td class="num" style="font-weight:700">' + r.pct + '%</td>' + r.cells.map(function (c) { return '<td class="num">' + c[0] + ' / ' + c[1] + '</td>'; }).join('') + '</tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="muted">No required services are set up yet.</div>');
       body.querySelectorAll('tr[data-sid]').forEach(function (tr) { tr.onclick = function () { location.hash = 'student/' + tr.dataset.sid; }; });
