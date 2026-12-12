@@ -759,7 +759,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   // ---------- Mid-term progress reports ----------
-  var MT_GRADES = ['Theory / Written Assignments', 'Quizzes', 'Exams', 'Online Coursework', 'Overall Academic Average'];
+  var MT_GRADES = ['Participation', 'Homework', 'Quiz', 'Test', 'Exams'];
   var MT_PROF = ['Punctuality', 'Professional Appearance', 'Communication', 'Client Interaction', 'Teamwork', 'Initiative', 'Workstation Cleanliness', 'Following Instructions', 'Time Management', 'Accountability'];
   var MT_FOLLOW = ['No Follow-Up Required', 'Follow-Up Conference Recommended', 'Attendance Improvement Plan Required', 'Academic Improvement Plan Required', 'Practical Skills Improvement Plan Required', 'Professionalism Improvement Plan Required'];
   var mtFilt = { cls: '' };
@@ -864,6 +864,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var p = mtPeriod(s), r = mtRow(s, p.key), sent = r && r.status === 'sent', a = mtAuto(s, p);
     var d = Object.assign({ attendance_status: a.suggest.attendance, pace: a.suggest.pace, grades: MT_GRADES.map(function (g) { return { area: g, grade: '', status: '' }; }),
       prof: MT_PROF.map(function (x) { return { area: x, rating: '' }; }), followups: [], followup_date: '', overall: '', attendance_comments: '', academic_comments: '', practice_areas: '' }, r ? r.data : {});
+    if (!sent) d.grades = MT_GRADES.map(function (g) { return (d.grades || []).find(function (x) { return x.area === g; }) || { area: g, grade: '', status: '' }; });   // keeps drafts in step with the current list
     if (!sent) Object.keys(a).forEach(function (k) { if (k !== 'suggest') d[k] = a[k]; });   // numbers are always current until it's sent
     var list = mtStudents().filter(function (x) { return mtPeriod(x).due || x.id === s.id; }), pos = list.findIndex(function (x) { return x.id === s.id; });
     var dis = sent ? ' disabled' : '';
