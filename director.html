@@ -47,6 +47,8 @@
   table.svp tr.req td { background: #EEF1F6; font-weight: 600; }
   table.svp td.met { background: #DCEFE6; font-weight: 700; }
   table.svp thead { display: table-header-group; } table.svp tr { break-inside: avoid; }
+  table.svp.land { font-size: 8.5pt; } table.svp.land td { white-space: nowrap; }
+  table.svp.land th.hz { vertical-align: bottom; padding: 4px 1px; font-size: 6.8pt; font-weight: 600; line-height: 1.2; white-space: normal; word-break: keep-all; overflow-wrap: normal; hyphens: none; }
 }
 .supportbar { position: sticky; top: 0; z-index: 50; background: #FEF3C7; color: #92400E; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; font-size: 14px; flex-wrap: wrap; }
 body { min-height: 100dvh; }
@@ -1257,7 +1259,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   // ---------- Reports ----------
-  var rep = { ym: null, cls: '', tab: 'hours' };
+  function setPageOrient(o) {
+    var el = document.getElementById('pageorient');
+    if (!el) { el = document.createElement('style'); el.id = 'pageorient'; document.head.appendChild(el); }
+    el.textContent = o === 'landscape' ? '@page { size: letter landscape; margin: 0.5in 0.5in 0.6in; }' : '';
+  }
+  var rep = { ym: null, cls: '', tab: 'hours', orient: (function () { try { return localStorage.getItem('va_svc_orient') || 'portrait'; } catch (e) { return 'portrait'; } })() };
   async function viewReports() {
     var t = tz();
     if (!rep.ym) rep.ym = today().slice(0, 7);
@@ -1271,11 +1278,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
     function tools(extra) {
-      return '<div class="toolbar noprint" style="align-items:flex-end">' + extra + clsSel + '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="rp" type="button">Print</button><button class="btn" id="rx" type="button">Download Excel</button></div></div>';
+      var paper = rep.tab !== 'services' ? '' : '<div class="field" style="flex:0 0 auto"><label>Paper</label><div class="seg" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait" class="' + (rep.orient === 'portrait' ? 'on' : '') + '">Portrait</button><button type="button" data-or="landscape" class="' + (rep.orient === 'landscape' ? 'on' : '') + '">Landscape</button></div></div>';
+      return '<div class="toolbar noprint" style="align-items:flex-end">' + extra + clsSel + paper + '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="rp" type="button">Print</button><button class="btn" id="rx" type="button">Download Excel</button></div></div>';
     }
     function bindTools(sheetName, header, rows, fileName) {
       document.getElementById('rc').onchange = function () { rep.cls = this.value; viewReports(); };
       document.getElementById('rp').onclick = function () { window.print(); };
+      main.querySelectorAll('[data-or]').forEach(function (b) { b.onclick = function () { rep.orient = b.dataset.or; try { localStorage.setItem('va_svc_orient', rep.orient); } catch (e) {} viewReports(); }; });
+      setPageOrient(rep.tab === 'services' ? rep.orient : 'portrait');
       document.getElementById('rx').onclick = function () { downloadSheet(fileName, sheetName, header, rows); };
     }
     function phead(title, sub) {
@@ -1314,11 +1324,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         var sv = S.svc[x.id], done = S.svcDone[x.id] || {};
         return { s: x, pct: sv && sv.pct !== null ? sv.pct : 0, cells: types.map(function (ty) { return [done[ty.id] || 0, Number(ty.required)]; }) };
       }).sort(function (a, b2) { return a.pct - b2.pct; });
-      var ptable = !types.length ? '' : '<div class="printonly"><table class="svp"><colgroup><col style="width:1.45in"><col style="width:0.5in">' + types.map(function () { return '<col>'; }).join('') + '</colgroup>' +
-        '<thead><tr><th style="text-align:left;vertical-align:bottom;padding-left:5px">Student</th><th style="vertical-align:bottom">Overall</th>' + types.map(function (ty) { return '<th class="vt"><span>' + esc(ty.name) + '</span></th>'; }).join('') + '</tr>' +
+      var land = rep.orient === 'landscape';
+      var ptable = !types.length ? '' : '<div class="printonly"><table class="svp' + (land ? ' land' : '') + '"><colgroup><col style="width:' + (land ? '1.3in' : '1.45in') + '"><col style="width:0.55in">' + types.map(function () { return '<col>'; }).join('') + '</colgroup>' +
+        '<thead><tr><th style="text-align:left;vertical-align:bottom;padding-left:5px">Student</th><th style="vertical-align:bottom">Overall</th>' + types.map(function (ty) { return land ? '<th class="hz">' + esc(ty.name) + '</th>' : '<th class="vt"><span>' + esc(ty.name) + '</span></th>'; }).join('') + '</tr>' +
         '<tr class="req"><td class="nm">Required</td><td></td>' + types.map(function (ty) { return '<td>' + Number(ty.required) + '</td>'; }).join('') + '</tr></thead><tbody>' +
-        srows.map(function (r) { return '<tr><td class="nm">' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td style="font-weight:700">' + r.pct + '%</td>' + r.cells.map(function (c) { return '<td' + (c[0] >= c[1] ? ' class="met"' : '') + '>' + c[0] + '</td>'; }).join('') + '</tr>'; }).join('') +
-        '</tbody></table><div style="font-size:8.5pt;color:#444;margin-top:6px">Numbers are services completed. Shaded boxes = requirement met. Students furthest behind are listed first.</div></div>';
+        srows.map(function (r) { return '<tr><td class="nm">' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td style="font-weight:700">' + r.pct + '%</td>' + r.cells.map(function (c) { return '<td' + (c[0] >= c[1] ? ' class="met"' : '') + '>' + (land ? '<b>' + c[0] + '</b>' : c[0]) + (land ? '<span style="color:#666;font-weight:400">/' + c[1] + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table><div style="font-size:8.5pt;color:#444;margin-top:6px">' + (land ? 'Each box: completed / required.' : 'Numbers are services completed.') + ' Shaded boxes = requirement met. Students furthest behind are listed first.</div></div>';
       body.innerHTML = tools('') + phead('Services progress', (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' enrolled student' + (srows.length === 1 ? '' : 's')) + ptable +
         '<h2 class="noprint" style="margin:6px 0 2px">Services progress</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">Completed / required, enrolled students, furthest behind first</div>' +
         (types.length ? '<div class="table-wrap screenonly"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -1709,6 +1720,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // ---------- Router ----------
   var lastLogged = '';
   function route(keepScroll) {
+    setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff' }[top] || 'dashboard';
