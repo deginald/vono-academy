@@ -14,6 +14,7 @@
 <script src="config.js"></script>
 <script src="calc.js"></script>
 <script src="notices.js"></script>
+<script src="transcript.js"></script>
 <script src="app.js"></script>
 <style>
 body { min-height: 100dvh; display: flex; flex-direction: column; }
@@ -219,7 +220,25 @@ nav button.on { font-weight: 700; color: var(--teal); }
       var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
       var done = {};
       VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
-      renderServices(C.servicesSummary(types, done));
+      var svSum = C.servicesSummary(types, done);
+      renderServices(svSum);
+      // My transcript (unofficial copy), on the Hours tab
+      try {
+        var past = VA.must(await sb.from('va_past_semesters').select('*').eq('student_id', me.id).order('start_date'));
+        var rcs = VA.must(await sb.from('va_reportcards').select('*').eq('student_id', me.id).eq('status', 'sent'));
+        var tr = VATranscript.build({ C: C, school: school, ns: VANotify.noticeSettings(school), student: me, cls: cls, punches: punches, summary: s, reportcards: rcs, past: past, services: svSum, official: false });
+        var hrsEl = document.getElementById('hours'), card = document.getElementById('trcard');
+        if (!card) { card = document.createElement('div'); card.id = 'trcard'; card.className = 'card'; card.style.cssText = 'display:flex;flex-direction:column;gap:10px'; }
+        hrsEl.appendChild(card);
+        card.innerHTML = '<div class="label-caps">My transcript</div>' +
+          '<div class="line" style="font-size:14px"><span>Overall average</span><b>' + (tr.overall == null ? '—' : tr.overall + '% · ' + VATranscript.letter(tr.overall)) + '</b></div>' +
+          (tr.rows.length ? '<div>' + tr.rows.slice().reverse().map(function (r) {
+            return '<div class="line" style="font-size:14px;padding:6px 0;border-top:1px solid var(--line)"><span>' + VA.esc(r.name) + '<br><span class="muted" style="font-size:12px">' + VA.esc(r.level || '') + (r.level ? ' · ' : '') + C.hrs(r.attended * 60) + ' hrs</span></span>' +
+              '<b style="text-align:right">' + (r.final == null ? '—' : r.final + '% ' + VATranscript.letter(r.final)) + '<br><span style="font-size:12px;color:' + (r.result === 'Passed' ? 'var(--teal)' : r.result === 'In progress' ? 'var(--muted)' : 'var(--red)') + '">' + VA.esc(r.result || '') + '</span></b></div>';
+          }).join('') + '</div>' : '<div class="muted" style="font-size:14px">No semesters yet.</div>') +
+          '<button class="btn secondary" id="trop" type="button">Open unofficial copy</button><div class="muted" style="font-size:12px;text-align:center">Need an official transcript? Ask the school office.</div>';
+        document.getElementById('trop').onclick = function () { if (!VATranscript.open(tr)) VA.toast('Your browser blocked the new tab. Allow pop-ups for this site, then try again.', true); };
+      } catch (e) { /* transcripts not set up yet */ }
       notices = VA.must(await sb.from('va_notices').select('*').eq('student_id', me.id).order('created_at', { ascending: false }));
       drawNotices(); nextPopup();
       lastOk = Date.now(); firstLoad = false; showUpdated();
