@@ -161,9 +161,13 @@
   }
   // Open a notice's PDF (write-ups, Attendance Reporting Notices, dismissal letters)
   async function openPdf(noticeId, previewBody) {
+    return openPdfWith(function () { return previewBody ? notify('preview', previewBody) : notify('pdf', { notice_id: noticeId }); });
+  }
+  // Opens a tab right away (so the browser allows it), then shows the PDF that getter() returns ({ pdf: base64 })
+  async function openPdfWith(getter) {
     var w = window.open('', '_blank');
     try {
-      var r = previewBody ? await notify('preview', previewBody) : await notify('pdf', { notice_id: noticeId });
+      var r = await getter();
       var bin = atob(r.pdf), bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -283,7 +287,7 @@
   }
 
   window.VA = {
-    live: live, updatedText: updatedText, notify: notify, openPdf: openPdf,
+    live: live, updatedText: updatedText, notify: notify, openPdf: openPdf, openPdfWith: openPdfWith,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,
     link: link, homeFor: homeFor, requireRole: requireRole, fetchAll: fetchAll,

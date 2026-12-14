@@ -633,6 +633,83 @@ async function emailOne(deps, item) {
 
 // ---------- The request handler ----------
 
+
+// ---------- State forms ----------
+// mapping = { labels: {key: label}, fields: [ {page, x, y, value|text, size, maxWidth, align, equals, mark} or {pdf_field, value} ],
+//             rows: { page, y, step, count, cols: [ {x, value, size, maxWidth, align} ] } }
+// Values are a flat object ({"student.name": "..."}) plus rows: [ {n, name, first, last, id, month_hours, total_hours}, ... ].
+function sampleVals() {
+  var v = { 'school.name': 'Sample Barber School', 'school.street': '100 Main Street', 'school.city_state_zip': 'Wilmington, NC 28401', 'school.phone': '(910) 555-0100',
+    'school.license': 'BS-0000', 'school.director': 'Pat Director', 'student.name': 'Jordan Sample', 'student.first': 'Jordan', 'student.last': 'Sample', 'student.id': '1234',
+    'student.start_date': '01/12/2026', 'student.level': 'Barber II', 'student.class': 'Day Class', 'student.status': 'Enrolled', 'student.status_date': '', 'student.total_hours': '1,104.5',
+    'student.hours_before': '0.0', 'student.absence_hours': '21.5', 'student.services_pct': '68%', 'student.graduation_date': '', 'student.birth_date': '',
+    'month.label': 'November 2026', 'month.start': '11/01/2026', 'month.end': '11/30/2026', 'today': '12/01/2026', 'prepared_by': 'Pat Director', rows: [] };
+  var names = ['Brooks, Aaliyah', 'Carter, Jaylen', 'Coleman, Tyrese', 'Howard, Destiny', 'Johnson, Marcus', 'Lewis, Kiara', 'Mitchell, Andre', 'Price, Imani', 'Reed, Marcus', 'Scott, Brianna',
+    'Adams, Chris', 'Baker, Dana', 'Cruz, Eli', 'Diaz, Fran', 'Evans, Gabe', 'Fox, Hana', 'Gray, Ian', 'Hill, Jo', 'Ivy, Kai', 'Jones, Lee', 'King, Max', 'Lane, Nia'];
+  names.forEach(function (nm, i) { v.rows.push({ n: String(i + 1), name: nm, last: nm.split(', ')[0], first: nm.split(', ')[1], id: String(2001 + i), month_hours: (120 + i * 1.5).toFixed(1), total_hours: (400 + i * 37.5).toFixed(1) }); });
+  return v;
+}
+async function fillForm(PDFLib, srcB64, mapping, vals) {
+  var bytes = typeof Buffer !== 'undefined' ? Buffer.from(srcB64, 'base64') : Uint8Array.from(atob(srcB64), function (c) { return c.charCodeAt(0); });
+  var doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+  var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  var black = PDFLib.rgb(0, 0, 0);
+  function clean(s) {
+    s = String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...');
+    var out = ''; for (var i = 0; i < s.length; i++) { try { font.encodeText(s[i]); out += s[i]; } catch (e) { out += '?'; } }
+    return out;
+  }
+  function get(key, row) {
+    if (key == null) return '';
+    if (row && /^row\./.test(key)) return row[key.slice(4)] == null ? '' : row[key.slice(4)];
+    return vals[key] == null ? '' : vals[key];
+  }
+  function draw(page, f, row) {
+    var t = f.text != null ? f.text : get(f.value, row);
+    if (f.equals != null) t = String(t).toLowerCase() === String(f.equals).toLowerCase() ? (f.mark || 'X') : '';
+    t = clean(t); if (!t) return;
+    var size = Number(f.size) || 10;
+    if (f.maxWidth) while (size > 5 && font.widthOfTextAtSize(t, size) > f.maxWidth) size -= 0.25;
+    var w = font.widthOfTextAtSize(t, size), x = Number(f.x);
+    if (f.align === 'right') x -= w; else if (f.align === 'center') x -= w / 2;
+    page.drawText(t, { x: x, y: Number(f.y), size: size, font: font, color: black });
+  }
+  var fields = mapping.fields || [], rows = mapping.rows, nTpl = doc.getPageCount();
+  var all = vals.rows || [], per = rows ? Math.max(1, Number(rows.count) || 1) : 0;
+  var copies = rows && all.length > per ? Math.ceil(all.length / per) : 1;
+  if (copies > 1) {
+    var tpl = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+    for (var c = 1; c < copies; c++) {
+      var pages = await doc.copyPages(tpl, tpl.getPageIndices());
+      pages.forEach(function (pg) { doc.addPage(pg); });
+    }
+  }
+  // Fillable PDF fields (first copy only)
+  var form = null;
+  fields.filter(function (f) { return f.pdf_field; }).forEach(function (f) {
+    try {
+      form = form || doc.getForm();
+      var fld = form.getField(f.pdf_field), val = f.text != null ? f.text : get(f.value);
+      if (fld.constructor.name === 'PDFCheckBox' || typeof fld.check === 'function') { var on = f.equals != null ? String(val).toLowerCase() === String(f.equals).toLowerCase() : !!val; if (on) fld.check(); else fld.uncheck(); }
+      else if (typeof fld.setText === 'function') fld.setText(clean(val));
+      else if (typeof fld.select === 'function') fld.select(String(val));
+    } catch (e) { /* field name not in this PDF */ }
+  });
+  for (var k = 0; k < copies; k++) {
+    var off = k * nTpl;
+    fields.filter(function (f) { return !f.pdf_field; }).forEach(function (f) {
+      var pg = doc.getPage(off + (Number(f.page) || 1) - 1); if (pg) draw(pg, f, null);
+    });
+    if (rows) {
+      var rp = doc.getPage(off + (Number(rows.page) || 1) - 1);
+      all.slice(k * per, (k + 1) * per).forEach(function (r, i) {
+        (rows.cols || []).forEach(function (col) { draw(rp, Object.assign({}, col, { y: Number(rows.y) - i * Number(rows.step) }), r); });
+      });
+    }
+  }
+  return await doc.save();
+}
+
 async function handle(body, headers, deps) {
   var action = body && body.action;
   if (action === 'cron') {
@@ -674,6 +751,20 @@ async function handle(body, headers, deps) {
     return { status: 200, body: { pdf: b64(bytes), filename: buildEmail(g.data).filename || 'Notice.pdf' } };
   }
 
+  if (action === 'fillform') {
+    var ff = await deps.admin.rpc('va_notify_form_fill', { p_caller: caller, p_fill: body.fill_id });
+    if (!ff.data) return { status: 403, body: { error: 'Form not found, or your login doesn’t allow state forms' } };
+    var fb = await fillForm(deps.PDFLib, ff.data.b64, ff.data.mapping || {}, ff.data.vals || {});
+    return { status: 200, body: { pdf: b64(fb), filename: ff.data.name + (ff.data.label ? ' ' + ff.data.label : '') + '.pdf' } };
+  }
+  if (action === 'testform') {
+    var tf = await deps.admin.rpc('va_notify_form_test', { p_caller: caller, p_form: body.form_id });
+    if (!tf.data) return { status: 403, body: { error: 'Owners only' } };
+    var tm = body.mapping || tf.data.mapping;
+    if (!tm) return { status: 400, body: { error: 'Paste the setup code first' } };
+    var tb = await fillForm(deps.PDFLib, tf.data.b64, tm, sampleVals());
+    return { status: 200, body: { pdf: b64(tb), filename: 'Test fill.pdf' } };
+  }
   if (action === 'preview') {
     var pv = await deps.admin.rpc('va_notify_preview_item', { p_caller: caller, p_student: body.student_id });
     if (!pv.data) return { status: 403, body: { error: 'Your login doesn’t allow sending notices' } };

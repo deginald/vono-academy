@@ -62,7 +62,8 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   <nav class="side">
     <div id="brand"></div>
     <div class="school">Owner dashboard</div>
-    <a class="nav on" href="#schools">Schools</a>
+    <a class="nav on" href="#schools" data-v="schools">Schools</a>
+    <a class="nav" href="#forms" data-v="forms">Form requests <span class="cnt" id="fcnt" hidden></span></a>
     <a class="nav" href="#admins" aria-disabled="true" style="opacity:.7">Owner admins <span class="later">Later</span></a>
     <div class="foot">
       <button class="btn outbtn" id="acct" type="button">My account</button>
@@ -286,16 +287,103 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     };
   }
 
+  // ---------- Form requests (state forms schools uploaded) ----------
+  var forms = [];
+  async function loadForms() {
+    try { forms = VA.must(await sb.rpc('va_owner_form_requests')) || []; } catch (e) { forms = null; }
+    var c = document.getElementById('fcnt'), n = (forms || []).filter(function (f) { return f.status === 'setup'; }).length;
+    c.textContent = n; c.hidden = !n;
+  }
+  function b64Download(name, type, b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: type || 'application/octet-stream' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function viewForms() {
+    if (forms === null) { main.innerHTML = head('Form requests', '') + '<section class="card"><div class="error-box">Run update-state-forms.sql in Supabase to turn on state forms.</div></section>'; return; }
+    var chip = function (f) { return f.status === 'ready' ? '<span class="chip ok">Ready</span>' : f.status === 'returned' ? '<span class="chip grey">Sent back</span>' : '<span class="chip serious">Needs setup</span>'; };
+    main.innerHTML = head('Form requests', 'State forms schools uploaded. Bring a form to Claude in chat to get its setup code.') +
+      '<section class="card">' + (forms.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>School</th><th>Form</th><th>Who’s on it</th><th>Uploaded</th><th>Status</th><th></th></tr></thead><tbody>' +
+        forms.map(function (f) {
+          return '<tr><td>' + esc(f.school_name) + (f.school_state ? ' <span class="muted">(' + esc(f.school_state) + ')</span>' : '') + '</td><td>' + esc(f.name) + '<div class="muted" style="font-size:13px">' + esc(f.file_name) + '</div></td><td>' + (f.per === 'month' ? 'Class, per month' : 'One student') + '</td><td>' + esc(when(f.created_at)) + (f.uploaded_by_name ? '<div class="muted" style="font-size:13px">' + esc(f.uploaded_by_name) + '</div>' : '') + '</td><td>' + chip(f) + '</td>' +
+            '<td style="text-align:right"><a class="btn small' + (f.status === 'ready' ? ' secondary' : '') + '" href="#form/' + f.id + '">' + (f.status === 'ready' ? 'Open' : 'Set up') + '</a></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="muted">No form requests yet.</div>') + '</section>';
+  }
+  function viewForm(id) {
+    var f = (forms || []).find(function (x) { return x.id === id; });
+    if (!f) { location.hash = '#forms'; return; }
+    var word = !/pdf/i.test(f.file_type) && !/\.pdf$/i.test(f.file_name);
+    var others = schools.filter(function (s) { return s.id !== f.school_id; });
+    main.innerHTML = '<div><a href="#forms">← Form requests</a></div>' + head(f.name, esc(f.school_name) + ' · ' + (f.per === 'month' ? 'the class, one per month' : 'one student') + ' · uploaded ' + esc(when(f.created_at)) + (f.uploaded_by_name ? ' by ' + esc(f.uploaded_by_name) : '')) +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn secondary" id="fdl" type="button">Download ' + esc(f.file_name) + '</button>' +
+      '<label class="btn secondary" style="cursor:pointer">Replace with a PDF<input id="frp" type="file" accept="application/pdf,.pdf" hidden></label></div>' +
+      (word ? '<div class="error-box" style="background:#FFF4E0;color:#5C3D00;border-color:#F2C46D">This is a Word file. Save it as a PDF (or ask Claude to), then use <b>Replace with a PDF</b> before setting it up.</div>' : '') +
+      '<div class="field"><label for="fmap">Setup code (from Claude)</label><textarea id="fmap" rows="10" spellcheck="false" style="border-radius:10px;border:1px solid var(--field);padding:10px 12px;font:12.5px/1.5 ui-monospace,Menlo,monospace">' + esc(f.mapping ? JSON.stringify(f.mapping, null, 1) : '') + '</textarea>' +
+      '<span class="hint">Paste the code exactly as Claude gives it.</span></div>' +
+      '<div class="field"><label for="fnote">Note to the school (for Send back)</label><input id="fnote" value="' + esc(f.note || '') + '" placeholder="For example: Please upload the blank version of this form"></div>' +
+      '<div class="error-box" id="fer" hidden></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="fts" type="button">Test fill</button><button class="btn secondary" id="fsv" type="button">Save code</button><button class="btn secondary" id="fsb" type="button">Send back to school</button><button class="btn" id="frd" type="button">' + (f.status === 'ready' ? 'Save and keep ready' : 'Mark ready') + '</button></div>' +
+      '<div class="muted" style="font-size:13px"><b>Test fill</b> opens the form filled with a sample student and 22 sample rows, so you can check everything lines up before marking it ready.</div></section>' +
+      (f.status === 'ready' && others.length ? '<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Use this form at another school</h2><div class="muted">For another school in the same state using the same board form. It copies the form and its setup, ready to use.</div>' +
+        '<div class="row" style="align-items:flex-end"><div class="field"><label for="fcs">School</label><select id="fcs">' + others.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + (s.state ? ' (' + esc(s.state) + ')' : '') + '</option>'; }).join('') + '</select></div><button class="btn secondary" id="fcp" type="button" style="flex:0 0 auto">Copy</button></div></section>' : '');
+    function err(t) { var e = document.getElementById('fer'); e.textContent = t || ''; e.hidden = !t; }
+    function mapping() {
+      var t = document.getElementById('fmap').value.trim();
+      if (!t) return null;
+      try { var j = JSON.parse(t); if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error(); return j; }
+      catch (e) { throw new Error('The setup code isn’t complete. Copy it again from Claude, including the first { and the last }.'); }
+    }
+    async function save(status) {
+      err('');
+      try {
+        var mp = mapping();
+        if (status === 'ready' && !mp) throw new Error('Paste the setup code first.');
+        VA.must(await sb.rpc('va_owner_set_form', { p_id: f.id, p_mapping: mp, p_status: status, p_note: document.getElementById('fnote').value }));
+        VA.toast(status === 'ready' ? 'Ready. The school can fill it in now.' : status === 'returned' ? 'Sent back to the school' : 'Saved');
+        await loadForms(); location.hash = '#forms';
+      } catch (x) { err(VA.errText(x)); }
+    }
+    document.getElementById('fdl').onclick = async function () {
+      try { var r = VA.must(await sb.rpc('va_owner_form_file', { p_id: f.id })); b64Download(r.file_name, r.file_type, r.b64); } catch (x) { err(VA.errText(x)); }
+    };
+    document.getElementById('frp').onchange = async function () {
+      var file = this.files[0]; if (!file) return;
+      try {
+        var b64 = await new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1]); }; fr.onerror = rej; fr.readAsDataURL(file); });
+        VA.must(await sb.rpc('va_owner_replace_form_file', { p_id: f.id, p_file_name: file.name, p_b64: b64 }));
+        VA.toast('Replaced with ' + file.name); await loadForms(); viewForm(f.id);
+      } catch (x) { err(VA.errText(x)); }
+    };
+    document.getElementById('fts').onclick = function () {
+      var mp; try { mp = mapping(); } catch (x) { err(x.message); return; }
+      if (!mp) { err('Paste the setup code first.'); return; }
+      err(''); VA.openPdfWith(function () { return VA.notify('testform', { form_id: f.id, mapping: mp }); });
+    };
+    document.getElementById('fsv').onclick = function () { save(f.status === 'ready' ? 'ready' : 'setup'); };
+    document.getElementById('fsb').onclick = function () { if (!document.getElementById('fnote').value.trim()) { err('Write a note so the school knows what to do.'); return; } save('returned'); };
+    document.getElementById('frd').onclick = function () { save('ready'); };
+    var cp = document.getElementById('fcp');
+    if (cp) cp.onclick = async function () {
+      var sid = document.getElementById('fcs').value, nm = (schools.find(function (s) { return s.id === sid; }) || {}).name;
+      try { VA.must(await sb.rpc('va_owner_copy_form', { p_from: f.id, p_school: sid })); VA.toast('Copied to ' + nm); await loadForms(); } catch (x) { err(VA.errText(x)); }
+    };
+  }
+
   async function refresh() { await load(); route(); }
   function route() {
     var h = location.hash.slice(1) || 'schools', top = h.split('/')[0];
     window.scrollTo(0, 0);
+    document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : 'schools')); });
     if (top === 'new') viewNew();
+    else if (top === 'forms') viewForms();
+    else if (top === 'form') viewForm(h.split('/')[1]);
     else if (top === 'school') viewSchool(h.split('/')[1]);
     else viewSchools();
   }
   window.addEventListener('hashchange', route);
   try { await load(); } catch (e) { main.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+  await loadForms();
   route();
 })();
 </script>

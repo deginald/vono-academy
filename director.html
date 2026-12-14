@@ -436,7 +436,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         (can('students_edit') ? '<button class="btn secondary" id="ed" type="button">Edit info</button>' + (S.classes.length > 1 || !s.class_id ? '<button class="btn secondary" id="cc" type="button">Change class</button>' : '') : '') +
         (can('students_inactive') ? (statusOf(s) === 'enrolled' ? '<button class="btn danger" id="lv" type="button">Leave the school</button>'
           : statusOf(s) === 'leave' ? '<button class="btn" id="ret" type="button">Return</button>' : '<button class="btn secondary" id="ren" type="button">Re-enroll</button>') : '') +
-        '<a class="btn secondary" href="#summary/' + s.id + '">Final summary</a>' + (S.past && can('reports') ? '<button class="btn secondary" id="trb" type="button">Transcript</button>' : '') + '</div>') +
+        '<a class="btn secondary" href="#summary/' + s.id + '">Final summary</a>' + (S.past && can('reports') ? '<button class="btn secondary" id="trb" type="button">Transcript</button>' : '') + (can('reports') ? '<button class="btn secondary" id="sfb" type="button" hidden>State forms</button>' : '') + '</div>') +
       (s.account_moved_at && !s.user_id && (statusOf(s) === 'enrolled' || statusOf(s) === 'leave') ? '<div class="card" style="background:#FFF4E0;border:1px solid #F2C46D;color:#5C3D00;font-size:15px;line-height:1.5;margin-bottom:14px"><b>' + esc(s.first_name) + '’s account is now connected to another school.</b> ' +
         esc(s.first_name) + ' can’t sign in here anymore. If ' + esc(s.first_name) + ' transferred, use <b>Leave the school → Transferred</b> to close this record.</div>' : '') +
       '<section class="card"><div class="kv">' +
@@ -495,6 +495,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var wub = document.getElementById('wu'); if (wub) wub.onclick = function () { writeupForm(s); };
     var prb = document.getElementById('prs'); if (prb) prb.onclick = function () { progressForm(s); };
     var trb = document.getElementById('trb'); if (trb) trb.onclick = function () { openTranscript(s); };
+    var sfb = document.getElementById('sfb');
+    if (sfb) stateForms().then(function (fs) {
+      var mine = fs.filter(function (f) { return f.status === 'ready' && f.per === 'student'; });
+      if (!mine.length || !document.body.contains(sfb)) return;
+      sfb.hidden = false;
+      sfb.onclick = function () {
+        if (mine.length === 1) { fillCheck(mine[0], { student: s }); return; }
+        var m = VA.modal('<h2>State forms</h2><div class="muted">Choose a form to fill in for ' + esc(fullName(s)) + '.</div><div style="display:flex;flex-direction:column;gap:8px">' +
+          mine.map(function (f) { return '<button class="btn secondary" data-pick="' + f.id + '" type="button" style="justify-content:flex-start">' + esc(f.name) + '</button>'; }).join('') + '</div><div class="row"><button class="btn secondary" id="sfx" type="button">Cancel</button></div>');
+        m.el.querySelector('#sfx').onclick = m.close;
+        m.el.querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { m.close(); fillCheck(mine.find(function (f) { return f.id === b.dataset.pick; }), { student: s }); }; });
+      };
+    }).catch(function () {});
     bindTranscriptSection(s);
     drawNotices(s);
     var semsel = document.getElementById('semsel');
@@ -1177,6 +1190,132 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     };
   }
 
+  // ---------- State forms ----------
+  var sfCache = null;
+  async function stateForms(force) {
+    if (!sfCache || force) sfCache = VA.must(await sb.rpc('va_state_forms_list')) || [];
+    return sfCache;
+  }
+  function us(d) { if (!d) return ''; var a = String(d).slice(0, 10).split('-'); return a[1] + '/' + a[2] + '/' + a[0]; }
+  function schoolVals() {
+    var lh = S.ns.letterhead || {}, sc = S.school;
+    return { 'school.name': [lh.name, lh.line2].filter(Boolean).join(' ') || sc.name, 'school.street': lh.street || sc.street || '',
+      'school.city_state_zip': lh.city || [sc.city, [sc.state, sc.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), 'school.phone': lh.phone || '',
+      'school.license': lh.license || '', 'school.director': lh.signer_name || '', today: us(today()), prepared_by: S.me.name || S.me.username || '' };
+  }
+  function studentVals(s) {
+    var m = S.sum[s.id] || {}, sv = S.svc[s.id], st = statusOf(s), cls = S.classById[s.class_id];
+    return { 'student.name': fullName(s), 'student.first': s.first_name, 'student.last': s.last_name, 'student.id': s.student_code, 'student.start_date': us(s.start_date),
+      'student.level': s.level || '', 'student.class': cls ? cls.name : '', 'student.status': STATUS[st] || st, 'student.status_date': st !== 'enrolled' ? us(s.status_date) : '',
+      'student.total_hours': (m.totalHours || 0).toFixed(1), 'student.hours_before': (Number(s.starting_hours) || 0).toFixed(1), 'student.absence_hours': ((m.absenceMinutes || 0) / 60).toFixed(1),
+      'student.services_pct': sv && sv.pct !== null ? sv.pct + '%' : '', 'student.graduation_date': st === 'graduated' ? us(s.status_date) : '' };
+  }
+  async function monthVals(ym, clsId) {
+    var b = monthBounds(ym), t = tz();
+    var ps = await VA.fetchAll(function () {
+      return sb.from('va_punches').select('student_id,in_at,out_at').gte('in_at', C.zoned(b[0], '00:00', t).toISOString()).lte('in_at', C.zoned(b[1], '23:59', t).toISOString()).order('in_at');
+    });
+    var by = {}; ps.forEach(function (p) { (by[p.student_id] = by[p.student_id] || []).push(p); });
+    var rows = S.students.filter(function (x) {
+      if (clsId && x.class_id !== clsId) return false;
+      if (x.start_date > b[1]) return false;
+      var st = statusOf(x);
+      return st === 'enrolled' || st === 'leave' || (x.status_date && x.status_date >= b[0]);
+    }).sort(byName).map(function (x, i) {
+      return { n: String(i + 1), name: x.last_name + ', ' + x.first_name, first: x.first_name, last: x.last_name, id: x.student_code,
+        month_hours: (Math.round(hoursBetween(x, by[x.id] || [], b[0], b[1]) / 6) / 10).toFixed(1), total_hours: ((S.sum[x.id] || {}).totalHours || 0).toFixed(1) };
+    });
+    return { 'month.label': monthLabel(ym), 'month.start': us(b[0]), 'month.end': us(b[1]), rows: rows };
+  }
+
+  async function viewStateForms(body) {
+    var fs;
+    try { fs = await stateForms(true); } catch (e) { body.innerHTML = '<div class="error-box">Run update-state-forms.sql in Supabase to turn on state forms.</div>'; return; }
+    var fills = [];
+    try { fills = VA.must(await sb.from('va_state_form_fills').select('id,form_id,student_id,label,created_by_name,created_at').order('created_at', { ascending: false }).limit(25)); } catch (e) {}
+    if (location.hash.slice(1).split('/')[0] !== 'reports' || rep.tab !== 'forms') return;
+    var chip = function (f) { return f.status === 'ready' ? '<span class="chip ok">Ready</span>' : f.status === 'returned' ? '<span class="chip serious">Sent back</span>' : '<span class="chip headsup">Being set up</span>'; };
+    body.innerHTML = '<h2 style="margin:0 0 4px">State forms</h2><div class="muted" style="font-size:14px;margin-bottom:12px">Upload a blank form from your state board. Vono Academy support sets it up so it fills in from your records, usually within a few days.</div>' +
+      (fs.length ? '<div style="display:flex;flex-direction:column;gap:8px">' + fs.map(function (f) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap"><div><div style="font-weight:600">' + esc(f.name) + '</div>' +
+          '<div class="muted" style="font-size:13px">' + (f.per === 'month' ? 'One per month' : 'One per student') + ' · ' + (f.status === 'ready' ? 'ready ' + C.fmtDate(C.localDate(new Date(f.ready_at), tz())) : 'uploaded ' + C.fmtDate(C.localDate(new Date(f.created_at), tz())) + (f.uploaded_by_name ? ' by ' + esc(f.uploaded_by_name) : '')) + '</div>' +
+          (f.status === 'returned' && f.note ? '<div style="font-size:14px;margin-top:4px;color:var(--red)">Note from Vono Academy: ' + esc(f.note) + '</div>' : '') + '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center">' + chip(f) + (f.status === 'ready' ? (f.per === 'month' ? '<button class="btn small" data-fill="' + f.id + '" type="button">Fill in</button>' : '<span class="muted" style="font-size:13px">Fill in from a student’s page</span>') : '') +
+          '<button class="btn secondary small" data-sfrm="' + f.id + '" type="button" aria-label="Remove ' + esc(f.name) + '">Remove</button></div></div>';
+      }).join('') + '</div>' : '<div class="muted">No state forms yet.</div>') +
+      '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:600">Upload a blank form</div>' +
+      '<div class="row"><div class="field"><label for="sfn">Form name</label><input id="sfn" placeholder="For example: Monthly Attendance Report"></div>' +
+      '<div class="field" style="max-width:240px"><label for="sfp">Who’s on it</label><select id="sfp"><option value="month">The class, one per month</option><option value="student">One student</option></select></div></div>' +
+      '<div class="row" style="align-items:center"><input id="sff" type="file" accept=".pdf,.doc,.docx,application/pdf" style="flex:1"><button class="btn" id="sfu" type="button" style="flex:0 0 auto">Upload</button></div>' +
+      '<div class="muted" style="font-size:13px">Use the board’s blank form, not one that’s filled in. PDF works best; Word is fine too. 10 MB at most.</div><div class="error-box" id="sfe" hidden></div></div>' +
+      (fills.length ? '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><div style="font-weight:600;margin-bottom:8px">History</div><div class="table-wrap"><table class="t"><thead><tr><th>Form</th><th>For</th><th>Filled</th><th></th></tr></thead><tbody>' +
+        fills.map(function (x) {
+          var f = fs.find(function (y) { return y.id === x.form_id; }), st = x.student_id && S.studentById[x.student_id];
+          return '<tr><td>' + esc(f ? f.name : 'Removed form') + '</td><td>' + esc(st ? fullName(st) : x.label || '') + '</td><td>' + fmtDT(x.created_at) + ' · ' + esc(x.created_by_name || '') + '</td><td style="text-align:right">' + (f ? '<button class="btn secondary small" data-sfo="' + x.id + '" type="button">Open</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>' : '');
+    body.querySelectorAll('[data-fill]').forEach(function (b) { b.onclick = function () { monthPick(fs.find(function (f) { return f.id === b.dataset.fill; })); }; });
+    body.querySelectorAll('[data-sfo]').forEach(function (b) { b.onclick = function () { VA.openPdfWith(function () { return VA.notify('fillform', { fill_id: b.dataset.sfo }); }); }; });
+    body.querySelectorAll('[data-sfrm]').forEach(function (b) {
+      b.onclick = function () {
+        var f = fs.find(function (x) { return x.id === b.dataset.sfrm; });
+        var m = VA.modal('<h2>Remove ' + esc(f.name) + '?</h2><div class="muted">The form and its filled copies come off Vono. You can upload it again later.</div><div class="error-box" id="sre" hidden></div><div class="row"><button class="btn secondary" id="srx" type="button">Cancel</button><button class="btn danger" id="sro" type="button">Remove</button></div>');
+        m.el.querySelector('#srx').onclick = m.close;
+        m.el.querySelector('#sro').onclick = async function () {
+          this.disabled = true; var r = await sb.rpc('va_remove_state_form', { p_id: f.id });
+          if (r.error) { var e = m.el.querySelector('#sre'); e.textContent = VA.errText(r.error); e.hidden = false; this.disabled = false; return; }
+          m.close(); VA.toast('Form removed'); viewReports();
+        };
+      };
+    });
+    document.getElementById('sfu').onclick = async function () {
+      var e = document.getElementById('sfe'); e.hidden = true;
+      var name = document.getElementById('sfn').value.trim(), file = document.getElementById('sff').files[0];
+      if (!name) { e.textContent = 'Enter the form name.'; e.hidden = false; return; }
+      if (!file) { e.textContent = 'Choose the file.'; e.hidden = false; return; }
+      if (file.size > 10 * 1024 * 1024) { e.textContent = 'That file is too big (10 MB at most).'; e.hidden = false; return; }
+      var btn = this; btn.disabled = true; btn.textContent = 'Uploading…';
+      try {
+        var b64 = await new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1]); }; fr.onerror = rej; fr.readAsDataURL(file); });
+        VA.must(await sb.rpc('va_upload_state_form', { p_name: name, p_per: document.getElementById('sfp').value, p_file_name: file.name, p_file_type: file.type || '', p_b64: b64 }));
+        VA.toast('Uploaded. Vono Academy support will set it up.'); viewReports();
+      } catch (x) { e.textContent = VA.errText(x); e.hidden = false; btn.disabled = false; btn.textContent = 'Upload'; }
+    };
+  }
+
+  function monthPick(f) {
+    var base = today().slice(0, 7).split('-').map(Number), months = [];
+    for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
+    var m = VA.modal('<h2>' + esc(f.name) + '</h2><div class="row"><div class="field"><label for="fpm">Month</label><select id="fpm">' + months.map(function (ym, i) { return '<option value="' + ym + '"' + (i === 1 ? ' selected' : '') + '>' + monthLabel(ym) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fpc">Class</label><select id="fpc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="row"><button class="btn secondary" id="fpx" type="button">Cancel</button><button class="btn" id="fpo" type="button">Next</button></div>');
+    m.el.querySelector('#fpx').onclick = m.close;
+    m.el.querySelector('#fpo').onclick = function () { var ym = m.el.querySelector('#fpm').value, c = m.el.querySelector('#fpc').value; m.close(); fillCheck(f, { ym: ym, cls: c }); };
+  }
+
+  // Check what goes on the form, then fill it
+  async function fillCheck(f, ctx) {
+    var vals = schoolVals(), label = '';
+    if (ctx.student) { Object.assign(vals, studentVals(ctx.student)); label = fullName(ctx.student); }
+    if (ctx.ym) { VA.toast('Adding up hours…'); Object.assign(vals, await monthVals(ctx.ym, ctx.cls)); label = monthLabel(ctx.ym) + (ctx.cls ? ' · ' + S.classById[ctx.cls].name : ''); }
+    var labels = f.labels || {}, keys = Object.keys(labels).filter(function (k) { return !/^row\./.test(k); });
+    var hasRows = Object.keys(labels).some(function (k) { return /^row\./.test(k); }) || !!ctx.ym;
+    var m = VA.modal('<h2>' + esc(f.name) + '</h2><div class="muted">' + esc(label) + '. Check what will go on the form. Changes here only change this copy, not your records.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto">' + keys.map(function (k, i) {
+        return '<div class="field"><label for="fv' + i + '">' + esc(labels[k]) + '</label><input id="fv' + i + '" data-key="' + esc(k) + '" value="' + esc(vals[k] == null ? '' : vals[k]) + '"></div>';
+      }).join('') + (hasRows && vals.rows ? '<div class="muted" style="font-size:14px">Students: <b>' + vals.rows.length + '</b> with their ' + esc(vals['month.label'] || '') + ' hours' + (vals.rows.length ? ' (' + esc(vals.rows[0].name) + ' … ' + esc(vals.rows[vals.rows.length - 1].name) + ')' : '') + '</div>' : '') + '</div>' +
+      (keys.indexOf('school.license') >= 0 && !vals['school.license'] ? '<div class="muted" style="font-size:13px;color:var(--red)">Tip: add your school license number in School settings → Notices so it fills in next time.</div>' : '') +
+      '<div class="error-box" id="fve" hidden></div><div class="row"><button class="btn secondary" id="fvx" type="button">Cancel</button><button class="btn" id="fvo" type="button">Fill form</button></div>');
+    m.el.querySelector('#fvx').onclick = m.close;
+    m.el.querySelector('#fvo').onclick = function () {
+      m.el.querySelectorAll('[data-key]').forEach(function (x) { vals[x.dataset.key] = x.value; });
+      var btn = this; btn.disabled = true;
+      VA.openPdfWith(async function () {
+        var id = VA.must(await sb.rpc('va_save_form_fill', { p_form: f.id, p_student: ctx.student ? ctx.student.id : null, p_label: label, p_vals: vals }));
+        return VA.notify('fillform', { fill_id: id });
+      }).then(function () { m.close(); if (location.hash.slice(1).split('/')[0] === 'reports' && rep.tab === 'forms') viewReports(); });
+    };
+  }
+
   // ---------- Transcripts ----------
   function openTranscript(s) {
     var t = VATranscript.build({ C: C, school: S.school, ns: S.ns, student: s, cls: S.classById[s.class_id] || null, punches: S.punchesBy[s.id] || [], summary: S.sum[s.id],
@@ -1681,6 +1820,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row">' + f('nl1', 'School name on letters', lh.name) + f('nl2', 'Second line', lh.line2, '', 'For example: Barber School') + '</div>' +
       '<div class="row">' + f('nl3', 'Street', lh.street) + f('nl4', 'City, state, ZIP', lh.city) + '</div>' +
       '<div class="row">' + f('nl5', 'Website', lh.website) + f('nl6', 'Office phone', lh.phone) + '</div>' +
+      f('nl9', 'School license number', lh.license, 'Your state board school license number. Used on state forms.') +
       '<div class="row">' + f('nl7', 'Letters signed by', lh.signer_name) + f('nl8', 'Their title', lh.signer_title) + '</div>' +
       f('nlp', 'Program name used in letters', lh.program_name, 'For example: Cape Fear Community College Barber School') +
       f('nrt', 'Replies go to (office email)', ns.reply_to, 'When a student replies to a notice email, it goes here.', 'office@school.edu') +
@@ -1702,7 +1842,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
   function readLetterhead() {
     var g = function (id) { return document.getElementById(id).value.trim(); };
-    return { logo: nsDraft.logo, name: g('nl1'), line2: g('nl2'), street: g('nl3'), city: g('nl4'), website: g('nl5'), phone: g('nl6'), signer_name: g('nl7'), signer_title: g('nl8'), program_name: g('nlp') };
+    return { logo: nsDraft.logo, name: g('nl1'), line2: g('nl2'), street: g('nl3'), city: g('nl4'), website: g('nl5'), phone: g('nl6'), license: g('nl9'), signer_name: g('nl7'), signer_title: g('nl8'), program_name: g('nlp') };
   }
   function bindNoticeSettings() {
     function drawCats() {
@@ -1785,10 +1925,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button></div></div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button></div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
+    if (rep.tab === 'forms') { setPageOrient('portrait'); await viewStateForms(body); return; }
     function tools(extra) {
       var paper = rep.tab !== 'services' ? '' : '<div class="field" style="flex:0 0 auto"><label>Paper</label><div class="seg" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait" class="' + (rep.orient === 'portrait' ? 'on' : '') + '">Portrait</button><button type="button" data-or="landscape" class="' + (rep.orient === 'landscape' ? 'on' : '') + '">Landscape</button></div></div>';
       return '<div class="toolbar noprint" style="align-items:flex-end">' + extra + clsSel + paper + '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="rp" type="button">Print</button><button class="btn" id="rx" type="button">Download Excel</button></div></div>';
