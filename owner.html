@@ -225,7 +225,10 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
         '<div><button class="btn secondary" id="os" type="button">Save notes</button></div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">School status</h2>' +
         '<div class="muted" style="font-size:14px;line-height:1.5">Turning a school off stops everyone there from signing in, including their time clock. Nothing is deleted. Turn it back on any time and everything is where they left it.</div>' +
-        '<div><button class="btn ' + (s.active ? 'danger' : '') + '" id="st" type="button">' + (s.active ? 'Turn off this school' : 'Turn this school back on') + '</button></div></section>' +
+        '<div><button class="btn ' + (s.active ? 'danger' : '') + '" id="st" type="button">' + (s.active ? 'Turn off this school' : 'Turn this school back on') + '</button></div>' +
+        '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700;color:var(--red)">Delete this school</div>' +
+        '<div class="muted" style="font-size:14px;line-height:1.5">Removes the school for good: its students, hours, classes, notices, report cards and forms, and its staff logins (so their usernames can be used again). Students’ own accounts stay, but aren’t connected to anything. This can’t be undone.</div>' +
+        (s.active ? '<div class="muted" style="font-size:14px">Turn the school off first to delete it.</div>' : '<div><button class="btn secondary" id="sdel" type="button" style="color:var(--red);border-color:var(--red)">Delete this school…</button></div>') + '</div></section>' +
       '</div>';
 
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
@@ -270,6 +273,26 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       var r = await sb.rpc('va_owner_set_school_active', { p_school: s.id, p_active: !s.active });
       if (r.error) { VA.toast(VA.errText(r.error), true); return; }
       VA.toast(s.active ? 'School turned off' : 'School turned back on'); await refresh();
+    };
+    var sdel = document.getElementById('sdel');
+    if (sdel) sdel.onclick = async function () {
+      var c;
+      try { c = VA.must(await sb.rpc('va_owner_school_counts', { p_school: s.id })); } catch (x) { VA.toast(VA.errText(x), true); return; }
+      var pl = function (n, one, many) { return '<b>' + n + '</b> ' + (n === 1 ? one : many); };
+      var m = VA.modal('<h2>Delete ' + esc(s.name) + '?</h2>' +
+        '<div style="background:#FEF3F2;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#7A271A">This deletes, for good:<br>• ' + pl(c.students, 'student', 'students') + ' and all their hours, services and notices<br>• ' +
+          pl(c.classes, 'class', 'classes') + ' and ' + pl(c.semesters, 'past semester', 'past semesters') + '<br>• ' + pl(c.staff.length, 'staff login', 'staff logins') + (c.staff.length ? ' (' + esc(c.staff.join(', ')) + ')' : '') + '</div>' +
+        '<div class="field"><label for="dn">Type the school’s name to confirm</label><input id="dn" autocomplete="off" spellcheck="false" placeholder="' + esc(s.name) + '"></div>' +
+        '<div class="error-box" id="de" hidden></div><div class="row"><button class="btn secondary" id="dx" type="button">Cancel</button><button class="btn danger" id="dgo" type="button" disabled>Delete forever</button></div>');
+      var inp = m.el.querySelector('#dn'), go = m.el.querySelector('#dgo');
+      inp.oninput = function () { go.disabled = inp.value.trim() !== s.name.trim(); };
+      m.el.querySelector('#dx').onclick = m.close;
+      go.onclick = async function () {
+        go.disabled = true;
+        var r = await sb.rpc('va_owner_delete_school', { p_school: s.id, p_confirm_name: inp.value });
+        if (r.error) { var e = m.el.querySelector('#de'); e.textContent = VA.errText(r.error); e.hidden = false; go.disabled = false; return; }
+        m.close(); VA.toast(s.name + ' was deleted'); location.hash = '#schools'; await refresh();
+      };
     };
     document.getElementById('ea').onclick = function () {
       var m = VA.modal('<h2>Edit name and address</h2>' +
