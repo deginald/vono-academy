@@ -397,7 +397,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="field"><label for="f9">Program level</label><select id="f9"><option value="">None</option>' + (S.school.levels || []).map(function (l) { return '<option' + (s && s.level === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="f4">Email</label><input id="f4" type="email" value="' + esc(s ? s.email || '' : '') + '"><span class="hint">The student creates an account with this email to see their hours.</span></div>' +
       '<div class="field"><label for="f6">Tracking start date</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint">The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.</span></div>' +
-      '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro</span></div>' +
+      '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro or a transfer student’s previous school</span></div>' +
       '<div class="field"><label for="f8">Absence hours already used this semester</label><input id="f8" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_absence_hours || 0 : 0) + '"><span class="hint">Before the tracking start date</span></div></div>' +
       '<div class="error-box" id="fe" hidden></div>' +
       '<div class="row"><button class="btn secondary" id="fx" type="button">Cancel</button><button class="btn" id="fs" type="button">Save</button></div>');
@@ -437,6 +437,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         (can('students_inactive') ? (statusOf(s) === 'enrolled' ? '<button class="btn danger" id="lv" type="button">Leave the school</button>'
           : statusOf(s) === 'leave' ? '<button class="btn" id="ret" type="button">Return</button>' : '<button class="btn secondary" id="ren" type="button">Re-enroll</button>') : '') +
         '<a class="btn secondary" href="#summary/' + s.id + '">Final summary</a>' + (S.past && can('reports') ? '<button class="btn secondary" id="trb" type="button">Transcript</button>' : '') + '</div>') +
+      (s.account_moved_at && !s.user_id && (statusOf(s) === 'enrolled' || statusOf(s) === 'leave') ? '<div class="card" style="background:#FFF4E0;border:1px solid #F2C46D;color:#5C3D00;font-size:15px;line-height:1.5;margin-bottom:14px"><b>' + esc(s.first_name) + '’s account is now connected to another school.</b> ' +
+        esc(s.first_name) + ' can’t sign in here anymore. If ' + esc(s.first_name) + ' transferred, use <b>Leave the school → Transferred</b> to close this record.</div>' : '') +
       '<section class="card"><div class="kv">' +
       '<div><div class="k">Total hours</div><div class="v">' + C.hrs(m.totalHours * 60) + ' of ' + C.hrs(m.requiredHours * 60, 0) + '</div></div>' +
       '<div><div class="k">Absence hours used</div><div class="v">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</div></div>' +
@@ -445,7 +447,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div><div class="k">Tracking since</div><div class="v">' + C.fmtDate(s.start_date) + '</div></div>' +
       '<div><div class="k">Carried over</div><div class="v">' + C.hrs((Number(s.starting_hours) || 0) * 60) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
       '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +
-      '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? (s.locked_at ? '<span style="color:var(--red)">Locked</span>' : 'Connected') + (s.username ? ' · ' + esc(s.username) : '') : 'Not yet') + '</div></div>' +
+      '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? (s.locked_at ? '<span style="color:var(--red)">Locked</span>' : 'Connected') + (s.username ? ' · ' + esc(s.username) : '') : s.account_moved_at ? '<span style="color:#B45309">Moved to another school</span>' : 'Not yet') + '</div></div>' +
       '</div>' + (s.user_id && can('students_edit') ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
         (s.locked_at ? '<span style="color:var(--red);font-size:14px;font-weight:600">Locked ' + fmtDT(s.locked_at) + ' after too many wrong passwords</span><button class="btn small" id="sunl" type="button">Unlock</button>' : '') +
         '<button class="btn secondary small" id="sreset" type="button">Reset password</button></div>' : '') + '</section>' +

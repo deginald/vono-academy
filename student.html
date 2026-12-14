@@ -203,6 +203,14 @@ nav button.on { font-weight: 700; color: var(--teal); }
       if (ids.length) VA.must(await sb.from('va_classes').select('*').in('id', ids)).forEach(function (c) { me.classesById[c.id] = c; });
       var s = C.studentSummary(me, cls, school, punches, worked, now, removals);
       render(school, me, cls, punches, s);
+      if (me.welcome_pending && !document.getElementById('welcome')) {
+        var wc = document.createElement('div'); wc.id = 'welcome'; wc.className = 'card'; wc.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+        wc.innerHTML = '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:18px;font-weight:700">Welcome to ' + VA.esc(school.name) + '</div>' +
+          '<div style="font-size:15px;line-height:1.5">Your Vono Academy login is now connected to your new school. Your records from your previous school stay with that school.</div>' +
+          '<button class="btn" id="wok" type="button">Got it</button>';
+        var homeEl = document.getElementById('home'); homeEl.insertBefore(wc, homeEl.firstChild);
+        document.getElementById('wok').onclick = async function () { this.disabled = true; try { await sb.rpc('va_dismiss_welcome'); } catch (e) {} wc.remove(); me.welcome_pending = false; };
+      }
       // Last semester's absences, for the line under Recent absences
       try {
         var last = VA.must(await sb.from('va_semesters').select('*').order('end_date', { ascending: false }).limit(1));
