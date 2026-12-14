@@ -48,7 +48,9 @@
   table.svp tr.req td { background: #EEF1F6; font-weight: 600; }
   table.svp td.met { background: #DCEFE6; font-weight: 700; }
   table.svp thead { display: table-header-group; } table.svp tr { break-inside: avoid; }
-  table.svp.land { font-size: 8.5pt; } table.svp.land td { white-space: nowrap; }
+  table.svp.land { font-size: 8.5pt; }
+  table.t.semrep { font-size: 8.5pt; } table.t.semrep th, table.t.semrep td { padding: 3px 4px !important; }
+  table.t.semrep .chip { background: none !important; padding: 0 !important; color: inherit !important; font-weight: 600; } table.svp.land td { white-space: nowrap; }
   table.svp.land th.hz { vertical-align: bottom; padding: 4px 1px; font-size: 6.8pt; font-weight: 600; line-height: 1.2; white-space: normal; word-break: keep-all; overflow-wrap: normal; hyphens: none; }
 }
 .supportbar { position: sticky; top: 0; z-index: 50; background: #FEF3C7; color: #92400E; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; font-size: 14px; flex-wrap: wrap; }
@@ -1088,7 +1090,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var att = p.sem ? hoursBetween(s, S.punchesBy[s.id] || [], from, to) : m.totalHours * 60;
       var cls = S.classById[s.class_id];
       a = { label: p.label, report_date: t, start: from, end: p.end, course_level: [s.level, cls && cls.name].filter(Boolean).join(' · '), level_now: s.level || '',
-        scheduled_hours: Math.round(sched / 6) / 10, attended_hours: Math.round(att / 6) / 10, attended_pct: sched ? Math.round(att * 100 / sched) : null,
+        scheduled_hours: Math.round(sched / 6) / 10, attended_hours: Math.round(att / 6) / 10, attended_pct: sched ? Math.min(100, Math.round(att * 100 / sched)) : null,
         missed_hours: Math.round(((m.absenceMinutes || 0) + (m.excusedMinutes || 0)) / 6) / 10, absence_limit: Math.round(m.absenceLimitMinutes / 6) / 10,
         total_hours: Math.round(m.totalHours * 10) / 10, required_hours: m.requiredHours, pass_pct: Number(S.ns.rc_pass) || 70, next_level: next };
     }
@@ -1925,7 +1927,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button></div></div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button></div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
@@ -1938,7 +1940,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       document.getElementById('rc').onchange = function () { rep.cls = this.value; viewReports(); };
       document.getElementById('rp').onclick = function () { window.print(); };
       main.querySelectorAll('[data-or]').forEach(function (b) { b.onclick = function () { rep.orient = b.dataset.or; try { localStorage.setItem('va_svc_orient', rep.orient); } catch (e) {} viewReports(); }; });
-      setPageOrient(rep.tab === 'services' ? rep.orient : 'portrait');
+      setPageOrient(rep.tab === 'services' ? rep.orient : rep.tab === 'semester' ? 'landscape' : 'portrait');
       document.getElementById('rx').onclick = function () { downloadSheet(fileName, sheetName, header, rows); };
     }
     function phead(title, sub) {
@@ -1946,6 +1948,71 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         '<div style="font-size:9.5pt;color:#444;margin-top:2px">' + sub + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</div></div>';
     }
     var list = S.students.filter(function (x) { return !rep.cls || x.class_id === rep.cls; });
+    if (rep.tab === 'semester') {
+      // Semesters: the current one plus every saved past one
+      var sems = [];
+      if (S.school.semester_start) sems.push({ key: S.school.semester_start, name: curSemName(), start_date: S.school.semester_start, end_date: S.school.semester_end || today(), current: true });
+      S.semesters.forEach(function (x) { sems.push({ key: x.start_date, name: x.name, start_date: x.start_date, end_date: x.end_date }); });
+      if (!sems.length) { body.innerHTML = '<h2 style="margin:0 0 6px">Semester close-out</h2><div class="muted">Set semester dates in School settings to use this report.</div>'; return; }
+      if (!rep.sem || !sems.some(function (x) { return x.key === rep.sem; })) rep.sem = sems[0].key;
+      var sem = sems.find(function (x) { return x.key === rep.sem; });
+      var semSel = '<div class="field" style="max-width:300px"><label for="rsem">Semester</label><select id="rsem">' + sems.map(function (x) { return '<option value="' + x.key + '"' + (x.key === rep.sem ? ' selected' : '') + '>' + esc(x.name) + (x.current ? ' (current)' : '') + ' · ' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + '</option>'; }).join('') + '</select></div>';
+      var s0 = C.zoned(sem.start_date, '00:00', t).toISOString(), s1 = C.zoned(sem.end_date, '23:59', t).toISOString();
+      var allP = await VA.fetchAll(function () { return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,source').gte('in_at', s0).lte('in_at', s1).order('in_at'); });
+      var allL = await VA.fetchAll(function () { return sb.from('va_service_logs').select('student_id,qty,logged_at').gte('logged_at', s0).lte('logged_at', s1); });
+      if (location.hash.slice(1).split('/')[0] !== 'reports' || rep.tab !== 'semester') return;
+      var pBy = {}, lBy = {};
+      allP.forEach(function (p) { (pBy[p.student_id] = pBy[p.student_id] || []).push(p); });
+      allL.forEach(function (l) { lBy[l.student_id] = (lBy[l.student_id] || 0) + Number(l.qty || 0); });
+      var sch = Object.assign({}, S.school, { semester_start: sem.start_date, semester_end: sem.end_date });
+      var limitH = Number(S.school.absence_limit_hours) || 0;
+      var srows = list.filter(function (x) {
+        if (x.start_date > sem.end_date) return false;
+        var st = statusOf(x);
+        return st === 'enrolled' || st === 'leave' || !x.status_date || x.status_date >= sem.start_date;
+      }).sort(byName).map(function (x) {
+        var st = statusOf(x), left = st !== 'enrolled' && x.status_date && x.status_date <= sem.end_date;
+        var stopAt = left ? addDaysStr(x.status_date, -1) : sem.end_date;
+        var from = sem.start_date > x.start_date ? sem.start_date : x.start_date;
+        var m = C.studentSummary(x, S.classById[x.class_id], sch, pBy[x.id] || [], S.totals[x.id] || 0, new Date(), S.removalsBy[x.id] || []);
+        var on = classOnFor(x), sched = 0, att = 0;
+        for (var d = from; d <= stopAt; d = addDaysStr(d, 1)) { var c = on(d); if (!c) continue; if (C.isClassDay(d, c, sch)) sched += C.requiredMinutes(c); sched += (C.onlineHours(d, c, sch) || 0) * 60; }
+        var byDay = C.groupByDay(pBy[x.id] || [], t);
+        Object.keys(byDay).forEach(function (d) { if (d >= sem.start_date && d <= sem.end_date) att += C.dayWorked(byDay[d], on(d), new Date()); });
+        (m.onlineDays || []).forEach(function (o) { if (o.date >= sem.start_date && o.date <= sem.end_date && !o.clockedIn && !o.removal) att += o.minutes; });
+        var rc = (S.reportcards || []).find(function (r) { return r.student_id === x.id && r.period_key === sem.key && r.status === 'sent'; });
+        var cls = S.classById[x.class_id];
+        return { s: x, cls: [cls && cls.name, x.level].filter(Boolean).join(' · '), sched: sched / 60, att: att / 60, pct: sched ? Math.min(100, Math.round(att * 100 / sched)) : null,
+          abs: (m.absenceMinutes || 0) / 60, exc: (m.excusedMinutes || 0) / 60, svc: lBy[x.id] || 0,
+          grade: rc && rc.data.final !== '' && rc.data.final != null ? rc.data.final + '% ' + (rc.data.letter || '') : '', result: rc ? rc.data.result || '' : (left && st !== 'leave' ? '' : 'No report card'),
+          status: left ? (STATUS[st] || st) + ' (' + C.fmtDate(x.status_date) + ')' : 'Enrolled', left: left && st !== 'leave', over: limitH && (m.absenceMinutes || 0) / 60 > limitH };
+      });
+      var tot = { att: 0, sched: 0 }, over = 0, withG = srows.filter(function (r) { return r.grade; }), passed = srows.filter(function (r) { return r.result === 'Passed'; }).length;
+      srows.forEach(function (r) { tot.att += r.att; tot.sched += r.sched; if (r.over) over++; });
+      var avg = withG.length ? (withG.reduce(function (a, r) { return a + parseFloat(r.grade); }, 0) / withG.length).toFixed(1) : null;
+      var grads = srows.filter(function (r) { return /^Graduated/.test(r.status); }).length, leftN = srows.filter(function (r) { return r.left; }).length;
+      var h1 = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+      var chip = function (r) { return !r.result ? '' : r.result === 'Passed' ? '<span class="chip ok">Passed</span>' : r.result === 'Did not pass' ? '<span class="chip serious">Did not pass</span>' : r.result === 'Incomplete' ? '<span class="chip">Incomplete</span>' : '<span class="chip headsup">' + esc(r.result) + '</span>'; };
+      var box = function (k, v, sub) { return '<div style="background:var(--bg);border-radius:12px;padding:12px 14px"><div class="muted" style="font-size:12px;font-weight:600">' + k + '</div><div style="font:700 22px \'Space Grotesk\',sans-serif">' + v + '</div><div class="muted" style="font-size:13px">' + sub + '</div></div>'; };
+      var sub = C.fmtDate(sem.start_date) + ' – ' + C.fmtDate(sem.end_date) + ' · ' + (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' students · absence limit ' + limitH + ' hrs';
+      body.innerHTML = tools(semSel) + phead('Semester Close-out Report: ' + sem.name, sub) +
+        '<h2 class="noprint" style="margin:6px 0 2px">Semester close-out: ' + esc(sem.name) + '</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">' + sub + (sem.current ? ' · so far' : '') + '</div>' +
+        '<div class="noprint" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px">' +
+          box('Students', srows.length, (srows.length - leftN) + ' finished · ' + leftN + ' left') + box('Hours attended', Math.round(tot.att).toLocaleString('en-US'), (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled') +
+          box('Over the absence limit', over, 'limit ' + limitH + ' hrs') + box('Passed', passed + ' of ' + withG.length, avg ? 'average ' + avg + '%' : 'no report cards yet') + box('Graduated', grads, 'this semester') + '</div>' +
+        '<div class="printonly" style="font-size:9pt;margin-bottom:6px"><b>' + Math.round(tot.att).toLocaleString('en-US') + '</b> hours attended (' + (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled) · <b>' + over + '</b> over absence limit · <b>' + passed + ' of ' + withG.length + '</b> passed' + (avg ? ' · avg ' + avg + '%' : '') + ' · <b>' + grads + '</b> graduated</div>' +
+        (srows.length ? '<div class="table-wrap"><table class="t semrep"><thead><tr><th>Student</th><th>ID</th><th>Class · level</th><th class="num">Scheduled</th><th class="num">Attended</th><th class="num">Attend. %</th><th class="num">Absence hrs</th><th class="num">Excused</th><th class="num">Services</th><th class="num">Final grade</th><th>Result</th><th>Status at end</th></tr></thead><tbody>' +
+          srows.map(function (r) {
+            return '<tr><td>' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td>' + esc(r.s.student_code || '') + '</td><td>' + esc(r.cls) + '</td><td class="num">' + Math.round(r.sched) + '</td><td class="num">' + h1(r.att) + '</td><td class="num">' + (r.pct == null ? '—' : r.pct + '%') + '</td>' +
+              '<td class="num"' + (r.over ? ' style="color:var(--red);font-weight:700"' : '') + '>' + h1(r.abs) + (r.over ? '*' : '') + '</td><td class="num">' + h1(r.exc) + '</td><td class="num">' + r.svc + '</td><td class="num">' + (r.grade || '—') + '</td><td>' + chip(r) + '</td><td>' + esc(r.status) + '</td></tr>';
+          }).join('') + '</tbody></table></div><div class="muted" style="font-size:13px;margin-top:8px">Everyone enrolled at any point in the semester. * Over the absence limit. Final grade and Result come from each student’s report card for this semester.</div>'
+          : '<div class="muted">No students in this semester' + (rep.cls ? ' for this class' : '') + '.</div>');
+      document.getElementById('rsem').onchange = function () { rep.sem = this.value; viewReports(); };
+      bindTools('Semester close-out', ['Student', 'ID', 'Class / level', 'Scheduled hours', 'Hours attended', 'Attendance %', 'Absence hours', 'Excused hours', 'Services', 'Final grade', 'Result', 'Status at end'],
+        srows.map(function (r) { return [r.s.last_name + ', ' + r.s.first_name, r.s.student_code || '', r.cls, Math.round(r.sched), Number(h1(r.att)), r.pct == null ? '' : r.pct, Number(h1(r.abs)), Number(h1(r.exc)), r.svc, r.grade, r.result, r.status]; }),
+        'Semester close-out ' + sem.name + '.xlsx');
+      return;
+    }
     if (rep.tab === 'hours') {
       var b = monthBounds(rep.ym);
       var ps = await VA.fetchAll(function () {
