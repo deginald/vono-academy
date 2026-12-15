@@ -27,6 +27,8 @@
 /* Printing: US Letter, portrait, half-inch margins */
 .printonly { display: none; }
 .wkrow td { background: var(--bg); }
+.qpick { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13.5px Inter, sans-serif; color: var(--teal); cursor: pointer; min-height: 34px; }
+.qpick.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .pagebreak { height: 24px; }
 @media print { .pagebreak { height: 0; break-after: page; page-break-after: always; } }
 @page { size: letter portrait; margin: 0.5in 0.5in 0.6in; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8pt Inter, Arial, sans-serif; color: #555; } }
@@ -2134,6 +2136,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   function empTable(e, punches, from, to, editable) {
     var t = tz(), res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date());
     var rows = '';
+    var hasNote = res.days.some(function (d) { return d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length); }); }) || res.weeks.some(function (w) { return w.net > 40 * 60; });
     res.weeks.forEach(function (w) {
       w.days.forEach(function (d) {
         d.entries.forEach(function (en, i) {
@@ -2142,18 +2145,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) : '') + '</td><td>' + esc(C.fmtTime(en.in_at, t)) + '</td><td>' + (en.out_at ? esc(C.fmtTime(en.out_at, t)) : '—') + '</td>' +
             '<td class="num">' + (en.out_at || en.working ? h2(en.mins) : '—') + '</td>' +
             (i === d.entries.length - 1 ? '<td class="num">' + (d.lunch ? '−' + h2(d.lunch) : '—') + '</td><td class="num"><b>' + h2(d.net) + '</b></td>' : '<td></td><td></td>') +
-            '<td style="font-size:13px">' + [flag, (en.edits && en.edits.length ? '<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' : '') + note].filter(Boolean).join(' ') + '</td>' +
+            (hasNote ? '<td style="font-size:13px">' + [flag, (en.edits && en.edits.length ? '<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' : '') + note].filter(Boolean).join(' ') + '</td>' : '') +
             (editable ? '<td class="noprint" style="text-align:right"><button class="btn secondary small" type="button" data-efix="' + en.id + '">Fix</button></td>' : '') + '</tr>';
         });
       });
-      rows += '<tr class="wkrow"><td colspan="5"><b>Week of ' + esc(C.fmtDate(w.start)) + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td><td colspan="' + (editable ? 2 : 1) + '">' + (w.net > 40 * 60 ? '<span style="color:var(--amber-ink);font-weight:600">Over 40 hours</span>' : '') + '</td></tr>';
+      rows += '<tr class="wkrow"><td colspan="5"><b>Week of ' + esc(C.fmtMD(w.start)) + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td>' + ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '">' + (w.net > 40 * 60 ? '<span style="color:var(--amber-ink);font-weight:600">Over 40 hours</span>' : '') + '</td>' : '') + '</tr>';
     });
     return { res: res, html: '<div class="empsheet"><div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Employee Hours</div><div style="font-size:9.5pt;color:#444;margin-top:2px">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + ' · ' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap" class="screenonly"><div><h2 style="margin:0">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + '</h2><div class="muted" style="font-size:14px">' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + ' · ' + esc(ruleText()) + '</div></div>' +
       '<div style="text-align:right"><div class="muted" style="font-size:12px;font-weight:700">TOTAL HOURS</div><div class="display" style="font-size:30px;font-weight:700">' + h2(res.total) + '</div></div></div>' +
       (res.missing ? '<div class="error-box noprint" style="margin-top:8px">' + res.missing + ' day' + (res.missing === 1 ? ' has' : 's have') + ' a clock-in with no clock-out. Those count 0 hours until you fix them.</div>' : '') +
-      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th><th>Note</th>' + (editable ? '<th class="noprint"></th>' : '') + '</tr></thead><tbody>' + rows +
-        '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td><td colspan="' + (editable ? 2 : 1) + '"></td></tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
+      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th>' + (hasNote ? '<th>Note</th>' : '') + (editable ? '<th class="noprint" style="width:70px"></th>' : '') + '</tr></thead><tbody>' + rows +
+        '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td>' + ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '"></td>' : '') + '</tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
       '<div class="printonly" style="font-size:8.5pt;color:#555;margin-top:8px">' + esc(ruleText()) + '. From Vono Academy records.</div></div>' };
   }
   async function viewEmpHours(body, myEmp) {
@@ -2165,8 +2168,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     body.innerHTML = '<div class="toolbar noprint" style="align-items:flex-end">' +
       (myEmp ? '' : '<div class="field" style="max-width:240px"><label for="ee">Employee</label><select id="ee"><option value="all"' + (sel === 'all' ? ' selected' : '') + '>All employees</option>' + list.map(function (e) { return '<option value="' + e.id + '"' + (sel === e.id ? ' selected' : '') + '>' + esc(e.name) + (e.active ? '' : ' (off)') + '</option>'; }).join('') + '</select></div>') +
       '<div class="field" style="max-width:170px"><label for="ef">From</label><input id="ef" type="date" value="' + emp.from + '"></div><div class="field" style="max-width:170px"><label for="et">To</label><input id="et" type="date" value="' + emp.to + '"></div>' +
-      '<div style="display:flex;gap:10px;margin-left:auto;flex-wrap:wrap"><button class="btn secondary" id="ep" type="button">Print</button>' + (myEmp ? '' : '<button class="btn" id="em" type="button">Email</button>') + '</div></div>' +
-      '<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin:-4px 0 12px"><span class="muted">Quick picks:</span>' + [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']].map(function (k) { return '<button class="linkbtn" type="button" data-eq="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:10px;margin-left:auto;flex-wrap:wrap"><button class="btn secondary" id="ep" type="button">Print</button>' + (myEmp ? '' : '<button class="btn" id="em" type="button">' + (sel === 'all' ? 'Email each person' : 'Email to ' + esc(((list.find(function (x) { return x.id === sel; }) || {}).name || '').split(' ')[0])) + '</button>') + '</div></div>' +
+      '<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;margin:6px 0 18px"><span class="muted">Quick picks:</span>' + [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']].map(function (k) { var q = quickRange(k[0]), on = q[0] === emp.from && q[1] === emp.to; return '<button type="button" class="qpick' + (on ? ' on' : '') + '" data-eq="' + k[0] + '"' + (on ? ' aria-pressed="true"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>' +
       '<div id="eout"><div class="loading">Loading…</div></div>';
     function again() { viewEmpHours(body, myEmp); }
     var ee = document.getElementById('ee'); if (ee) ee.onchange = function () { rep.emp = this.value; again(); };
