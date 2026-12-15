@@ -62,6 +62,20 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .gate { cursor: pointer; flex-direction: column; gap: 14px; color: #fff; text-align: center; }
 .gate .big { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; }
 
+.iostip { display: flex; gap: 14px; align-items: center; justify-content: space-between; background: #E0F2EF; color: #115E59; padding: 12px 20px; font-size: 15px; line-height: 1.45; }
+.iostip button { flex: 0 0 auto; border: 0; border-radius: 10px; background: #0F766E; color: #fff; font: 600 15px Inter, sans-serif; min-height: 40px; padding: 0 16px; }
+#code[readonly] { caret-color: transparent; }
+/* Tablets: a bigger clock and keypad that fill the screen */
+@media (min-width: 700px) and (min-height: 700px) {
+  .clockside { justify-content: center; gap: 26px; }
+  .time { font-size: 104px; } .date { font-size: 22px; }
+  .result, .entry { max-width: 600px; } .result { min-height: 110px; }
+  #code { height: 80px; font-size: 36px; }
+  .pad { gap: 14px; } .pad button { height: 88px; font-size: 34px; border-radius: 16px; } .pad .wide { font-size: 22px; }
+}
+@media (min-width: 700px) and (min-height: 700px) and (orientation: landscape) and (max-height: 900px) {
+  .time { font-size: 68px; } .date { font-size: 18px; margin-top: 4px; } .result { min-height: 76px; } .pad { gap: 10px; } .pad button { height: 62px; font-size: 28px; } #code { height: 60px; font-size: 30px; } .clockside { gap: 14px; padding-top: 14px; padding-bottom: 14px; } .entry { gap: 8px; } .entry label { display: none; }
+}
 </style>
 </head>
 <body>
@@ -83,6 +97,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   <div class="big">Tap to start the time clock</div>
   <div class="small">Opens full screen</div>
 </div>
+<div class="iostip" id="iostip" hidden><span><b>For full screen on this iPad:</b> tap the Share button <span aria-hidden="true">⎋</span>, then <b>Add to Home Screen</b>. Open <b>Time Clock</b> from the home screen from now on.</span><button type="button" id="iostipx">Got it</button></div>
 <div class="bar">
   <div class="left"><span id="brand"></span><span id="opened">Time Clock</span></div>
   <div class="right"><span id="net"><span class="dot"></span>Online</span><button class="exit" id="exit" type="button">Exit</button></div>
@@ -110,10 +125,13 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   // "staff": a director or instructor signed in with their own account.
   var mode = null, token = null, who = null;
 
-  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function isStandalone() { return (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true; }
+  // iPad and iPhone: Safari leaves full screen whenever the on-screen keyboard opens, so full screen there comes from Add to Home Screen instead.
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var TOUCH = IOS || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
   function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function enterFull() {
-    if (isStandalone() || isFull()) return;
+    if (IOS || isStandalone() || isFull()) return;
     var el = document.documentElement;
     try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {}
   }
@@ -203,9 +221,11 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   if (mode === 'station') {
     document.getElementById('opened').textContent = 'Time clock · ' + school.school_name;
     // Full screen needs a tap; ask for one when the page opens and whenever full screen is left
-    function needGate() { return !isStandalone() && !isFull() && document.getElementById('login').hidden; }
+    function needGate() { return !IOS && !isStandalone() && !isFull() && document.getElementById('login').hidden; }
     var gate = document.getElementById('gate');
-    gate.onclick = function () { enterFull(); gate.hidden = true; document.getElementById('code').focus(); };
+    gate.onclick = function () { enterFull(); gate.hidden = true; focusCode(); };
+    if (IOS && !isStandalone()) { var tipOff = false; try { tipOff = localStorage.getItem('va_ios_tip') === '1'; } catch (x) {} if (!tipOff) document.getElementById('iostip').hidden = false; }
+    document.getElementById('iostipx').onclick = function () { document.getElementById('iostip').hidden = true; try { localStorage.setItem('va_ios_tip', '1'); } catch (x) {} };
     if (needGate()) gate.hidden = false;
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
       document.addEventListener(ev, function () { if (needGate()) gate.hidden = false; });
@@ -217,21 +237,37 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 
   // ---------- Clock ----------
   function tick() {
-    var now = new Date();
-    document.getElementById('time').textContent = now.toLocaleTimeString('en-US', { timeZone: school.timezone, hour: 'numeric', minute: '2-digit' });
-    document.getElementById('date').textContent = now.toLocaleDateString('en-US', { timeZone: school.timezone, weekday: 'long', month: 'long', day: 'numeric' });
+    var now = new Date(), tz = school && school.timezone ? { timeZone: school.timezone } : {};
+    try {
+      document.getElementById('time').textContent = now.toLocaleTimeString('en-US', Object.assign({ hour: 'numeric', minute: '2-digit' }, tz));
+      document.getElementById('date').textContent = now.toLocaleDateString('en-US', Object.assign({ weekday: 'long', month: 'long', day: 'numeric' }, tz));
+    } catch (x) {
+      document.getElementById('time').textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    }
   }
   tick(); setInterval(tick, 1000);
 
   // ---------- Keypad ----------
   var pad = document.getElementById('pad'), code = document.getElementById('code');
+  // On touch screens the keypad is the only way to type, so the on-screen keyboard never pops up
+  if (TOUCH) { code.readOnly = true; code.setAttribute('inputmode', 'none'); code.tabIndex = -1; }
+  function focusCode() { if (!TOUCH) code.focus(); }
+  // A plugged-in keyboard or ID scanner still works when the box is read-only
+  if (TOUCH) document.addEventListener('keydown', function (e) {
+    if (!document.querySelector('.modal-bg') && document.getElementById('login').hidden) {
+      if (/^[0-9A-Za-z]$/.test(e.key) && code.value.length < 20) { code.value += e.key; e.preventDefault(); }
+      else if (e.key === 'Backspace') { code.value = code.value.slice(0, -1); e.preventDefault(); }
+      else if (e.key === 'Enter') { e.preventDefault(); document.getElementById('form').requestSubmit(); }
+    }
+  });
   ['1','2','3','4','5','6','7','8','9','Clear','0','Enter'].forEach(function (k) {
     var b = document.createElement('button');
     b.type = k === 'Enter' ? 'submit' : 'button';
     b.textContent = k;
     if (k === 'Clear' || k === 'Enter') b.className = 'wide' + (k === 'Enter' ? ' go' : '');
-    if (k === 'Clear') b.onclick = function () { code.value = ''; code.focus(); };
-    else if (k !== 'Enter') b.onclick = function () { code.value += k; code.focus(); };
+    if (k === 'Clear') b.onclick = function () { code.value = ''; focusCode(); };
+    else if (k !== 'Enter') b.onclick = function () { if (code.value.length < 20) code.value += k; focusCode(); };
     pad.appendChild(b);
   });
 
@@ -340,7 +376,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     m.el.querySelector('#xo').onclick = go;
     m.el.querySelector('#xp').onkeydown = function (e) { if (e.key === 'Enter') go(); };
   };
-  code.focus();
+  focusCode();
 })();
 </script>
 </body>
