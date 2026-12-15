@@ -80,7 +80,7 @@
       official: !!o.official, issuedBy: o.issuedBy || '', issued: today,
       school: { name: lh.name || sc.name, line2: lh.line2 || '', street: lh.street || '', city: lh.city || '', logo: lh.logo || '' },
       student: { name: st.first_name + ' ' + st.last_name, code: st.student_code, start: st.start_date, status: STATUS[status] || status, status_date: status !== 'enrolled' ? st.status_date : null, level: st.level || '' },
-      program: 'Barbering', required: Number(m.requiredHours) || 0,
+      program: ns.program || '', required: Number(m.requiredHours) || 0,
       rows: rows, total: m.totalHours, online: (m.onlineMinutes || 0) / 60, before: Number(st.starting_hours) || 0,
       services_pct: o.services ? o.services.pct : null, services: o.services ? o.services.items.filter(function (i) { return i.required; }) : [],
       overall: overall, expected: expected, events: events.map(function (e) { return e.t; }), pass: Number(ns.rc_pass) || 70
@@ -96,6 +96,7 @@
         (b ? '<td>' + esc(b.name) + '</td><td class="r">' + b.done + '</td><td class="r">' + b.required + '</td>' : '<td></td><td></td><td></td>') + '</tr>';
     }
     var pct = t.required ? Math.round(t.total * 100 / t.required) : 0;
+    var lvl = !!t.student.level || t.rows.some(function (r) { return r.level; });
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(t.student.name) + ' – ' + (t.official ? 'Transcript' : 'Unofficial transcript') + '</title><style>' +
       '@page{size:letter portrait;margin:0.5in}' +
       'body{margin:0;background:#E9ECF1;font-family:Helvetica,Arial,sans-serif;color:#14213D}' +
@@ -115,12 +116,12 @@
       '<div style="text-align:right"><div style="font-size:16pt;font-weight:700;color:#1F4F66">' + title + '</div><div style="font-size:10pt;color:#1F4F66">' + (t.official ? 'Issued ' : 'Printed ') + d(t.issued) + '</div></div></div>' +
       '<div style="border-bottom:1.5px solid #14213D;margin:10px 0 8px"></div>' +
       '<div class="kv"><div><span>Student:</span> <b>' + esc(t.student.name) + '</b></div><div><span>Student ID:</span> <b>' + esc(t.student.code) + '</b></div>' +
-      '<div><span>Program:</span> <b>' + esc(t.program) + ' (' + num(t.required) + ' hours)</b></div><div><span>Start date:</span> <b>' + d(t.student.start) + '</b></div>' +
-      '<div><span>Status:</span> <b>' + esc(t.student.status) + (t.student.status_date ? ', ' + d(t.student.status_date) : '') + '</b></div><div><span>Current level:</span> <b>' + esc(t.student.level || '—') + '</b></div></div>' +
+      '<div><span>Program:</span> <b>' + (t.program ? esc(t.program) + ' (' + num(t.required) + ' hours)' : num(t.required) + ' hours') + '</b></div><div><span>Start date:</span> <b>' + d(t.student.start) + '</b></div>' +
+      '<div><span>Status:</span> <b>' + esc(t.student.status) + (t.student.status_date ? ', ' + d(t.student.status_date) : '') + '</b></div>' + (t.student.level ? '<div><span>Current level:</span> <b>' + esc(t.student.level) + '</b></div>' : '') + '</div>' +
       '<div class="sec">SEMESTER RECORD</div>' +
-      (t.rows.length ? '<table><thead><tr><th>Semester</th><th>Dates</th><th>Level</th><th class="r">Hours<br>scheduled</th><th class="r">Hours<br>attended</th><th class="r">Absence<br>hours</th><th class="r">Final<br>grade</th><th>Result</th></tr></thead><tbody>' +
+      (t.rows.length ? '<table><thead><tr><th>Semester</th><th>Dates</th>' + (lvl ? '<th>Level</th>' : '') + '<th class="r">Hours<br>scheduled</th><th class="r">Hours<br>attended</th><th class="r">Absence<br>hours</th><th class="r">Final<br>grade</th><th>Result</th></tr></thead><tbody>' +
         t.rows.map(function (r) {
-          return '<tr><td>' + esc(r.name) + '</td><td>' + range(r.start, r.end) + '</td><td>' + esc(r.level || '—') + '</td><td class="r">' + num(r.scheduled, r.scheduled % 1 ? 1 : 0) + '</td><td class="r">' + num(r.attended, 1) +
+          return '<tr><td>' + esc(r.name) + '</td><td>' + range(r.start, r.end) + '</td>' + (lvl ? '<td>' + esc(r.level || '—') + '</td>' : '') + '<td class="r">' + num(r.scheduled, r.scheduled % 1 ? 1 : 0) + '</td><td class="r">' + num(r.attended, 1) +
             '</td><td class="r">' + num(r.absence, 1) + '</td><td class="r">' + (r.final == null ? '—' : num(r.final, 1) + '% ' + letter(r.final)) + '</td><td>' + esc(r.result || '—') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div style="color:#6B7385">No semesters on record yet.</div>') +
       '<div class="sec">PROGRAM TOTALS</div><div class="kv">' +

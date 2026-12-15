@@ -396,7 +396,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><div class="field"><label for="f3">Student ID</label><input id="f3" value="' + esc(s ? s.student_code : '') + '"><span class="hint">Used to clock in</span></div>' +
       (s ? '<div class="field"><label>Class</label><div style="min-height:46px;display:flex;align-items:center;font-weight:600">' + esc(S.classById[s.class_id] ? S.classById[s.class_id].name : 'No class') + '</div><span class="hint">To move them, use Change class on their page</span><input type="hidden" id="f5" value="' + esc(s.class_id || '') + '"></div></div>'
         : '<div class="field"><label for="f5">Class</label><select id="f5"><option value="">' + (S.classes.length ? 'Choose a class' : 'No class') + '</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div></div>') +
-      '<div class="field"><label for="f9">Program level</label><select id="f9"><option value="">None</option>' + (S.school.levels || []).map(function (l) { return '<option' + (s && s.level === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' +
+      ((S.school.levels || []).length || (s && s.level) ? '<div class="field"><label for="f9">Program level</label><select id="f9"><option value="">None</option>' + (S.school.levels || []).map(function (l) { return '<option' + (s && s.level === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' : '') +
       '<div class="field"><label for="f4">Email</label><input id="f4" type="email" value="' + esc(s ? s.email || '' : '') + '"><span class="hint">The student creates an account with this email to see their hours.</span></div>' +
       '<div class="field"><label for="f6">Tracking start date</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint">The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.</span></div>' +
       '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro or a transfer student’s previous school</span></div>' +
@@ -405,7 +405,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><button class="btn secondary" id="fx" type="button">Cancel</button><button class="btn" id="fs" type="button">Save</button></div>');
     m.el.querySelector('#fx').onclick = m.close;
     m.el.querySelector('#fs').onclick = async function () {
-      var v = function (id) { return m.el.querySelector(id).value.trim(); };
+      var v = function (id) { var el = m.el.querySelector(id); return el ? el.value.trim() : ''; };
       var rec = { first_name: v('#f1'), last_name: v('#f2'), student_code: v('#f3'), email: v('#f4') || null,
         class_id: v('#f5') || null, level: v('#f9') || null, start_date: v('#f6'), starting_hours: Number(v('#f7') || 0), starting_absence_hours: Number(v('#f8') || 0) };
       var e = m.el.querySelector('#fe');
@@ -1203,7 +1203,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var lh = S.ns.letterhead || {}, sc = S.school;
     return { 'school.name': [lh.name, lh.line2].filter(Boolean).join(' ') || sc.name, 'school.street': lh.street || sc.street || '',
       'school.city_state_zip': lh.city || [sc.city, [sc.state, sc.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), 'school.phone': lh.phone || '',
-      'school.license': lh.license || '', 'school.director': lh.signer_name || '', today: us(today()), prepared_by: S.me.name || S.me.username || '' };
+      'school.license': lh.license || '', 'school.program': S.ns.program || '', 'school.director': lh.signer_name || '', today: us(today()), prepared_by: S.me.name || S.me.username || '' };
   }
   function studentVals(s) {
     var m = S.sum[s.id] || {}, sv = S.svc[s.id], st = statusOf(s), cls = S.classById[s.class_id];
@@ -1332,11 +1332,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var rows = past.map(function (p) { return { k: 'p', id: p.id, name: p.name, start: p.start_date, level: p.level, hrs: p.attended_hours, g: p.final_grade, res: p.result }; })
       .concat(rcs.map(function (r) { return { k: 'r', name: r.period_label || 'Program', start: r.data.start, level: r.data.level_now, hrs: r.data.attended_hours, g: r.data.final, res: r.data.result }; }))
       .sort(function (a, b) { return String(a.start) < String(b.start) ? -1 : 1; });
+    var lvc = (S.school.levels || []).length > 0 || rows.some(function (r) { return r.level; });
     return '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Transcript semesters</h2>' +
       (can('students_edit') ? '<button class="btn secondary small" id="psadd" type="button">Add a past semester</button>' : '') + '</div>' +
-      (rows.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Semester</th><th>Level</th><th class="num">Hours</th><th>Grade</th><th>Result</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+      (rows.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Semester</th>' + (lvc ? '<th>Level</th>' : '') + '<th class="num">Hours</th><th>Grade</th><th>Result</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
         var g = r.g === '' || r.g == null ? '—' : Number(r.g).toFixed(1) + '% ' + VATranscript.letter(Number(r.g));
-        return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.level || '—') + '</td><td class="num">' + (r.hrs == null ? '—' : Number(r.hrs).toFixed(1)) + '</td><td>' + g + '</td><td>' + esc(r.res || '—') + '</td><td style="text-align:right;white-space:nowrap">' +
+        return '<tr><td>' + esc(r.name) + '</td>' + (lvc ? '<td>' + esc(r.level || '—') + '</td>' : '') + '<td class="num">' + (r.hrs == null ? '—' : Number(r.hrs).toFixed(1)) + '</td><td>' + g + '</td><td>' + esc(r.res || '—') + '</td><td style="text-align:right;white-space:nowrap">' +
           (r.k === 'r' ? '<span class="chip ok">Report card</span>' : (can('students_edit') ? '<button class="btn secondary small" data-psed="' + r.id + '" type="button">Edit</button> <button class="btn danger small" data-psdel="' + r.id + '" type="button">Remove</button>' : '<span class="chip">Typed in</span>')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="muted">No semesters yet. Semesters with a report card show here by themselves.</div>') +
       '<div class="muted" style="font-size:13px;margin-top:8px">For time before Vono Academy, add the semester from your old records (Discovery Pro, paper files). ' + (S.school.semester_name ? 'The current semester (' + esc(S.school.semester_name) + ') shows on the transcript as In progress until its report card is sent.' : '') + '</div></section>';
@@ -1359,10 +1360,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     });
   }
   function pastForm(s, p) {
-    var lv = S.school.levels || [], v = function (k) { return p && p[k] != null ? esc(p[k]) : ''; };
+    var lv = (S.school.levels || []).slice(); if (p && p.level && lv.indexOf(p.level) < 0) lv.push(p.level); var v = function (k) { return p && p[k] != null ? esc(p[k]) : ''; };
     var m = VA.modal('<h2>' + (p ? 'Change ' + esc(p.name) : 'Add a past semester') + '</h2><div class="muted">' + esc(fullName(s)) + ' · from your old records</div>' +
       '<div class="row"><div class="field"><label for="pn">Semester name</label><input id="pn" value="' + v('name') + '" placeholder="For example: Spring 2026"></div>' +
-      '<div class="field"><label for="pl">Level</label><select id="pl"><option value="">—</option>' + lv.map(function (x) { return '<option' + (p && p.level === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>' +
+      (lv.length || (p && p.level) ? '<div class="field"><label for="pl">Level</label><select id="pl"><option value="">—</option>' + lv.map(function (x) { return '<option' + (p && p.level === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' : '') + '</div>' +
       '<div class="row"><div class="field"><label for="p1">First day</label><input id="p1" type="date" value="' + v('start_date') + '"></div><div class="field"><label for="p2">Last day</label><input id="p2" type="date" value="' + v('end_date') + '"></div></div>' +
       '<div class="row"><div class="field"><label for="ps">Hours scheduled (optional)</label><input id="ps" type="number" min="0" step="any" value="' + v('scheduled_hours') + '"></div><div class="field"><label for="pa">Hours attended</label><input id="pa" type="number" min="0" step="any" value="' + v('attended_hours') + '"></div><div class="field"><label for="pb">Absence hours</label><input id="pb" type="number" min="0" step="any" value="' + v('absence_hours') + '"></div></div>' +
       '<div class="row"><div class="field"><label for="pg">Final grade % (optional)</label><input id="pg" type="number" min="0" max="100" step="any" value="' + v('final_grade') + '"></div>' +
@@ -1371,7 +1372,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="error-box" id="pe" hidden></div><div class="row"><button class="btn secondary" id="px" type="button">Cancel</button><button class="btn" id="po" type="button">Save</button></div>');
     m.el.querySelector('#px').onclick = m.close;
     m.el.querySelector('#po').onclick = async function () {
-      var g = function (id) { return m.el.querySelector(id).value.trim(); }, n = function (id) { var x = g(id); return x === '' ? null : Number(x); };
+      var g = function (id) { var el = m.el.querySelector(id); return el ? el.value.trim() : ''; }, n = function (id) { var x = g(id); return x === '' ? null : Number(x); };
       var e = m.el.querySelector('#pe'); e.hidden = true;
       if (!g('#pn') || !g('#p1') || !g('#p2') || g('#pa') === '') { e.textContent = 'Enter the semester name, first and last day, and hours attended.'; e.hidden = false; return; }
       this.disabled = true;
@@ -1411,12 +1412,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div style="background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6"><b>What happens:</b><br>' +
       (sc.semester_start ? '• ' + esc(curSemName()) + ' (' + C.fmtDate(sc.semester_start) + (sc.semester_end ? ' – ' + C.fmtDate(sc.semester_end) : '') + ') is saved. Nothing is erased.<br>' : '') +
       '• Every student’s absence count starts at 0 on the first day.<br>• Absence warnings clear and start again.<br>• Total hours keep adding up across semesters.</div>' +
-      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="mu" checked style="width:20px;height:20px">Move every enrolled student up one level (' + esc((S.school.levels || []).slice(0, 2).join(' → ')) + ', and so on)</label>' +
+      ((S.school.levels || []).length > 1 ? '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="mu" checked style="width:20px;height:20px">Move every enrolled student up one level (' + esc((S.school.levels || []).slice(0, 2).join(' → ')) + ', and so on)</label>' : '') +
       '<div class="error-box" id="ne" hidden></div><div class="row"><button class="btn secondary" id="nx" type="button">Cancel</button><button class="btn" id="ns" type="button">Start semester</button></div>');
     m.el.querySelector('#nx').onclick = m.close;
     m.el.querySelector('#ns').onclick = async function () {
       var e = m.el.querySelector('#ne'); e.hidden = true;
-      var r = await sb.rpc('va_start_semester', { p_name: m.el.querySelector('#nn').value, p_start: m.el.querySelector('#n1').value || null, p_end: m.el.querySelector('#n2').value || null, p_move_up: m.el.querySelector('#mu').checked });
+      var r = await sb.rpc('va_start_semester', { p_name: m.el.querySelector('#nn').value, p_start: m.el.querySelector('#n1').value || null, p_end: m.el.querySelector('#n2').value || null, p_move_up: !!(m.el.querySelector('#mu') && m.el.querySelector('#mu').checked) });
       if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
       m.close(); VA.toast('New semester started'); reload('settings');
     };
@@ -1700,12 +1701,39 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   // ---------- Required services (director) ----------
-  var STANDARD = [
-    ['Haircut service', ['Clipper Cuts', '4 Basic Haircuts', 'Haircut Razor']],
-    ['Hairstyling service', ['Blow-dry Style', 'Flat Iron', 'Thermal Iron']],
-    ['Wet service', ['Facial Shaving', 'Shampoo / Scalp Massage', 'Facial Massage', 'Hair Wrap', 'Finger Wave', 'Roller Set']],
-    ['Chemical service', ['Relaxer', 'Bleaching / Highlights', 'Color', 'Permanent Wave']]
-  ];
+  // Starter lists by program. Each one is only a starting point: schools change them to match their state board.
+  var STANDARD = {
+    'Barbering': [
+      ['Haircut service', ['Clipper Cuts', '4 Basic Haircuts', 'Haircut Razor']],
+      ['Hairstyling service', ['Blow-dry Style', 'Flat Iron', 'Thermal Iron']],
+      ['Wet service', ['Facial Shaving', 'Shampoo / Scalp Massage', 'Facial Massage', 'Hair Wrap', 'Finger Wave', 'Roller Set']],
+      ['Chemical service', ['Relaxer', 'Bleaching / Highlights', 'Color', 'Permanent Wave']]
+    ],
+    'Cosmetology': [
+      ['Haircutting', ['Haircut', 'Razor Cut', 'Clipper Cut']],
+      ['Hairstyling', ['Shampoo / Scalp Treatment', 'Blow-dry Style', 'Thermal / Flat Iron', 'Roller Set', 'Updo', 'Braiding']],
+      ['Chemical service', ['Color', 'Highlights / Lightening', 'Permanent Wave', 'Relaxer']],
+      ['Skin and nails', ['Facial', 'Waxing', 'Makeup Application', 'Manicure', 'Pedicure']]
+    ],
+    'Esthetics': [
+      ['Facials', ['Basic Facial', 'Deep-cleansing Facial', 'Facial Massage', 'Exfoliation Treatment', 'Mask Treatment']],
+      ['Hair removal', ['Eyebrow Wax', 'Lip / Chin Wax', 'Body Wax']],
+      ['Makeup and lashes', ['Makeup Application', 'Lash / Brow Tint']],
+      ['Client care', ['Skin Analysis / Consultation']]
+    ],
+    'Nail technology': [
+      ['Manicures', ['Basic Manicure', 'Hand and Arm Massage', 'Polish Change']],
+      ['Pedicures', ['Basic Pedicure', 'Foot and Leg Massage']],
+      ['Enhancements', ['Acrylic Full Set', 'Gel Full Set', 'Nail Tips', 'Nail Wraps', 'Fill / Rebalance']],
+      ['Nail art', ['Nail Art Design']]
+    ],
+    'Massage therapy': [
+      ['Full-body sessions', ['Swedish Massage', 'Deep Tissue Massage']],
+      ['Specialty sessions', ['Sports Massage', 'Chair Massage', 'Prenatal Massage', 'Hot Stone Massage']],
+      ['Documentation', ['Client Intake / Assessment', 'SOAP Notes']]
+    ]
+  };
+  var PROGRAMS = ['Barbering', 'Cosmetology', 'Esthetics', 'Nail technology', 'Massage therapy', 'Instructor training'];
   function viewServicesSetup() {
     // Working copy: [{name, rows:[{id?, name, required}]}]
     var cats = C.servicesSummary(S.stypes, {}).categories.map(function (c) {
@@ -1719,12 +1747,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     function draw() {
       var box = document.getElementById('svcats');
       if (!cats.length) {
-        box.innerHTML = '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div>No services yet.</div>' +
-          '<div><button class="btn" id="std" type="button">Start with the standard barbering list</button></div><div class="muted" style="font-size:13px">16 services in 4 categories. You can change any of them, then set how many are required.</div></section>';
-        document.getElementById('std').onclick = function () {
-          cats = STANDARD.map(function (c) { return { name: c[0], rows: c[1].map(function (n) { return { name: n, required: '' }; }) }; });
-          draw();
-        };
+        var mine = S.ns.program && STANDARD[S.ns.program] ? S.ns.program : '';
+        var names = Object.keys(STANDARD).sort(function (a, b) { return (b === mine) - (a === mine); });
+        box.innerHTML = '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div>No services yet. Start with a list for your program, or add your own with “Add category”.</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' + names.map(function (n) {
+            var c = STANDARD[n], cnt = c.reduce(function (a, x) { return a + x[1].length; }, 0);
+            return '<button class="btn' + (n === mine ? '' : ' secondary') + '" type="button" data-std="' + esc(n) + '">' + esc(n) + ' (' + cnt + ')</button>';
+          }).join('') + '</div><div class="muted" style="font-size:13px">These are starting points. Change, add or remove services to match your state board, then set how many are required.</div></section>';
+        box.querySelectorAll('[data-std]').forEach(function (b) {
+          b.onclick = function () {
+            cats = STANDARD[b.dataset.std].map(function (c) { return { name: c[0], rows: c[1].map(function (n) { return { name: n, required: '' }; }) }; });
+            draw();
+          };
+        });
         return;
       }
       box.innerHTML = cats.map(function (c, ci) {
@@ -1816,15 +1851,16 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       chk('nk', ns.checkin_on, '“We missed you in class today” check-in, <input id="nkm" type="number" min="15" max="240" value="' + esc(ns.checkin_minutes) + '" style="width:70px;height:36px;border:1px solid var(--field);border-radius:8px;text-align:center"> minutes after class starts (pop-up in the app)') +
       '<div class="label-caps" style="margin-top:6px">Write-up categories</div><div id="ncats" style="display:flex;gap:8px;flex-wrap:wrap"></div>' +
       '<div class="row" style="align-items:flex-end"><div class="field"><label for="ncn">Add a category</label><input id="ncn" placeholder="For example: Professionalism"></div><button class="btn secondary" id="nca" type="button" style="flex:0 0 auto">Add</button></div>' +
-      '<div class="label-caps" style="margin-top:6px">Program levels</div>' +
-      f('nlv', 'Levels, in order, separated by commas', (S.school.levels || []).join(', '), 'Shown as the Program boxes on the Attendance Reporting Notice. “Start a new semester” can move students up one level.') +
+      '<div class="label-caps" style="margin-top:6px">Program</div>' +
+      '<div class="field"><label for="npg">Program this school teaches</label><input id="npg" list="npgl" value="' + esc(ns.program || '') + '" placeholder="For example: Cosmetology"><datalist id="npgl">' + PROGRAMS.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist><span class="hint">Pick one or type your own. Shown on transcripts and state forms, and picks the starter services list.</span></div>' +
+      f('nlv', 'Levels (optional), in order, separated by commas', (S.school.levels || []).join(', '), 'Leave blank if your school doesn’t use levels. If you add them (for example: Level 1, Level 2), they show on the Attendance Reporting Notice and “Start a new semester” can move students up one level.') +
       '<div class="label-caps" style="margin-top:6px">Letterhead and replies</div>' +
-      '<div class="row">' + f('nl1', 'School name on letters', lh.name) + f('nl2', 'Second line', lh.line2, '', 'For example: Barber School') + '</div>' +
+      '<div class="row">' + f('nl1', 'School name on letters', lh.name) + f('nl2', 'Second line', lh.line2, '', 'For example: School of Cosmetology') + '</div>' +
       '<div class="row">' + f('nl3', 'Street', lh.street) + f('nl4', 'City, state, ZIP', lh.city) + '</div>' +
       '<div class="row">' + f('nl5', 'Website', lh.website) + f('nl6', 'Office phone', lh.phone) + '</div>' +
       f('nl9', 'School license number', lh.license, 'Your state board school license number. Used on state forms.') +
       '<div class="row">' + f('nl7', 'Letters signed by', lh.signer_name) + f('nl8', 'Their title', lh.signer_title) + '</div>' +
-      f('nlp', 'Program name used in letters', lh.program_name, 'For example: Cape Fear Community College Barber School') +
+      f('nlp', 'Program name used in letters', lh.program_name, 'For example: Coastal Beauty Institute Cosmetology Program') +
       f('nrt', 'Replies go to (office email)', ns.reply_to, 'When a student replies to a notice email, it goes here.', 'office@school.edu') +
       '<div class="field"><label>Logo</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div id="nlogo" style="min-height:56px;display:flex;align-items:center"></div><label class="btn secondary small" style="cursor:pointer">Upload logo<input id="nlf" type="file" accept="image/png,image/jpeg" hidden></label><button class="btn secondary small" id="nlr" type="button">Remove</button></div><span class="hint">PNG or JPG. Shown centered at the top of letters.</span></div>' +
       '<div class="label-caps" style="margin-top:6px">Dismissal letter</div>' +
@@ -1900,7 +1936,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         overlimit_on: g('no').checked, midterm_on: g('nm').checked, midterm_pct: Math.min(90, Math.max(10, Number(g('nmp').value) || 50)),
         reportcard_on: g('nr').checked, reportcard_days: Math.min(60, Math.max(0, Number(g('nrd').value) || 0)), rc_pass: Math.min(100, Math.max(1, Number(g('nrp').value) || 70)),
         rc_weights: nsDraft.weights.map(function (w) { return { area: String(w.area || '').trim(), weight: Number(w.weight) || 0 }; }).filter(function (w) { return w.area; }), checkin_on: g('nk').checked, checkin_minutes: Math.min(240, Math.max(15, Number(g('nkm').value) || 60)),
-        categories: nsDraft.categories, reply_to: g('nrt').value.trim(), letterhead: readLetterhead(), dismissal_text: g('ndt').value
+        program: g('npg').value.trim(), categories: nsDraft.categories, reply_to: g('nrt').value.trim(), letterhead: readLetterhead(), dismissal_text: g('ndt').value
       });
       if (ns.rc_weights.reduce(function (a, w) { return a + w.weight; }, 0) !== 100) { e.textContent = 'The report card weights must add up to 100%.'; e.hidden = false; return; }
       if (ns.reply_to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ns.reply_to)) { e.textContent = 'The reply email doesn’t look right.'; e.hidden = false; return; }

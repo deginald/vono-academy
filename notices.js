@@ -17,15 +17,16 @@ var NOTICE_DEFAULTS = {
   reportcard_days: 14,
   rc_weights: [{ area: 'Participation', weight: 10 }, { area: 'Homework', weight: 20 }, { area: 'Quiz', weight: 30 }, { area: 'Test/Exams', weight: 40 }],
   rc_pass: 70,
+  program: '',
   letterhead: { logo: '', name: '', line2: '', street: '', city: '', website: '', phone: '', signer_name: '', signer_title: '', program_name: '' },
   dismissal_text:
     'We regret to inform you that you are being **dismissed from the {program_name} Program** due to exceeding the maximum allowable absence limit. ' +
     'According to program policy, students who accumulate **{absence_limit} or more hours of missed instruction** are withdrawn from the program for failure to meet attendance requirements.\n\n' +
     'We understand that unforeseen circumstances may arise, and we encourage you to **reapply for the next available registration period**. ' +
-    'Re-entry into the Barber School program is available on a **first-come, first-served basis** during the next open enrollment.\n\n' +
+    'Re-entry into the program is available on a **first-come, first-served basis** during the next open enrollment.\n\n' +
     'Please visit our official website at {website} to review upcoming registration dates, re-entry procedures, and additional program information.\n\n' +
-    'We value your interest in the barbering profession and hope that you will take advantage of the opportunity to complete your barber training in the future. ' +
-    'If you have any questions or need guidance about re-enrollment, please contact the Barber School Office at **{phone}**.',
+    'We value your interest in this profession and hope that you will take advantage of the opportunity to complete your training in the future. ' +
+    'If you have any questions or need guidance about re-enrollment, please contact the school office at **{phone}**.',
   attendance_notes: [
     '{program_name} requires consistent attendance to meet state board training requirements.',
     'Excessive absences may cause you to be dropped from the program.',
@@ -357,8 +358,9 @@ async function buildPdf(PDFLib, item) {
     label('Student Name:', name);
     label('Student ID:', st.student_code);
     var levels = (item.school.levels || []).map(function (l) { return { label: l, on: l === (d.level || st.level) }; });
+    if (!levels.length && set.program) levels = [{ label: set.program, on: true }];
     var sched = d.schedule || st.class_schedule;
-    boxes('Program:', levels.concat([{ sep: true }, { label: 'Part-Time', on: sched === 'Part-Time' }, { label: 'Full-Time', on: sched === 'Full-Time' }]));
+    boxes('Program:', levels.concat(levels.length ? [{ sep: true }] : [], [{ label: 'Part-Time', on: sched === 'Part-Time' }, { label: 'Full-Time', on: sched === 'Full-Time' }]));
     y -= 6;
     label('Date of Report:', fmtLong(d.report_date));
     rule(1.5);
@@ -387,7 +389,7 @@ async function buildPdf(PDFLib, item) {
       label('Date:', '_______________');
     }
     rule(1.5);
-    para('If you have questions about your attendance, please contact your instructor or the Barber School office.', { size: 10 });
+    para('If you have questions about your attendance, please contact your instructor or the school office.', { size: 10 });
   } else if (n.kind === 'progress') {
     await logo(46);
     var top = y;
@@ -639,9 +641,9 @@ async function emailOne(deps, item) {
 //             rows: { page, y, step, count, cols: [ {x, value, size, maxWidth, align} ] } }
 // Values are a flat object ({"student.name": "..."}) plus rows: [ {n, name, first, last, id, month_hours, total_hours}, ... ].
 function sampleVals() {
-  var v = { 'school.name': 'Sample Barber School', 'school.street': '100 Main Street', 'school.city_state_zip': 'Wilmington, NC 28401', 'school.phone': '(910) 555-0100',
+  var v = { 'school.name': 'Sample Academy', 'school.program': 'Cosmetology', 'school.street': '100 Main Street', 'school.city_state_zip': 'Wilmington, NC 28401', 'school.phone': '(910) 555-0100',
     'school.license': 'BS-0000', 'school.director': 'Pat Director', 'student.name': 'Jordan Sample', 'student.first': 'Jordan', 'student.last': 'Sample', 'student.id': '1234',
-    'student.start_date': '01/12/2026', 'student.level': 'Barber II', 'student.class': 'Day Class', 'student.status': 'Enrolled', 'student.status_date': '', 'student.total_hours': '1,104.5',
+    'student.start_date': '01/12/2026', 'student.level': '', 'student.class': 'Day Class', 'student.status': 'Enrolled', 'student.status_date': '', 'student.total_hours': '1,104.5',
     'student.hours_before': '0.0', 'student.absence_hours': '21.5', 'student.services_pct': '68%', 'student.graduation_date': '', 'student.birth_date': '',
     'month.label': 'November 2026', 'month.start': '11/01/2026', 'month.end': '11/30/2026', 'today': '12/01/2026', 'prepared_by': 'Pat Director', rows: [] };
   var names = ['Brooks, Aaliyah', 'Carter, Jaylen', 'Coleman, Tyrese', 'Howard, Destiny', 'Johnson, Marcus', 'Lewis, Kiara', 'Mitchell, Andre', 'Price, Imani', 'Reed, Marcus', 'Scott, Brianna',
