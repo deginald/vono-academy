@@ -129,12 +129,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   .side .foot .who { grid-column: 1 / -1; }
   main { padding: 18px 14px; }
 }
+@media (max-width: 900px) { .logwrap { flex-direction: column; align-items: stretch; } .logwrap .logmain, .logwrap .logside { flex: 0 0 auto; width: 100%; } .logwrap .logside { order: -1; } }
 @media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
 </style>
 </head>
 <body>
 <div class="shell">
-  <nav class="side" id="side">
+  <nav class="side" id="sidenav">
     <div class="mtop"><div id="brand"></div><button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="mbody"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path id="menuicon" d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menulbl">Menu</span></button></div>
     <div class="mbody" id="mbody">
     <div class="school" id="schoolname"></div>
@@ -184,7 +185,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   var css = Object.keys(HIDE).filter(function (p) { return !can(p); }).map(function (p) { return HIDE[p].split(', ').map(function (x) { return '#main ' + x; }).join(', ') + ' { display: none !important; }'; }).join('\n');
   if (css) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
   // Phones and small tablets: the menu folds into a Menu button
-  var side = document.getElementById('side'), menubtn = document.getElementById('menubtn');
+  var side = document.getElementById('sidenav'), menubtn = document.getElementById('menubtn');
   function setMenu(open) {
     side.classList.toggle('open', open); menubtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     document.getElementById('menulbl').textContent = open ? 'Close' : 'Menu';
@@ -1719,11 +1720,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         S.classes.map(function (c) { var n = act.filter(function (x) { return x.class_id === c.id; }).length; return '<option value="' + c.id + '"' + (pick === c.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + n + ')</option>'; }).join('') +
         '<option value=""' + (!pick ? ' selected' : '') + '>All classes (' + act.length + ')</option></select></div>' : '') +
       '<div class="field" style="max-width:380px"><label for="ls">Student</label><select id="ls">' + studentOptions() + '</select></div></div>' +
-      '<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start"><div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:14px">' +
+      '<div class="logwrap" style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start"><div class="logmain" style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:14px">' +
       '<div id="cats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px"></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap"><span class="muted" id="lcount" style="font-size:14px"></span>' +
       '<button class="btn secondary" id="lclear" type="button">Clear</button><button class="btn" id="lsave" type="button">Save services</button></div></div>' +
-      '<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:14px" id="side"></div></div>';
+      '<div class="logside" style="flex:1 1 260px;display:flex;flex-direction:column;gap:14px" id="side"></div></div>';
     var cats = C.servicesSummary(S.stypes, {}).categories;
     function draw() {
       document.getElementById('cats').innerHTML = cats.map(function (c) {
