@@ -1852,7 +1852,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="label-caps" style="margin-top:6px">Write-up categories</div><div id="ncats" style="display:flex;gap:8px;flex-wrap:wrap"></div>' +
       '<div class="row" style="align-items:flex-end"><div class="field"><label for="ncn">Add a category</label><input id="ncn" placeholder="For example: Professionalism"></div><button class="btn secondary" id="nca" type="button" style="flex:0 0 auto">Add</button></div>' +
       '<div class="label-caps" style="margin-top:6px">Program</div>' +
-      '<div class="field"><label for="npg">Program this school teaches</label><input id="npg" list="npgl" value="' + esc(ns.program || '') + '" placeholder="For example: Cosmetology"><datalist id="npgl">' + PROGRAMS.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist><span class="hint">Pick one or type your own. Shown on transcripts and state forms, and picks the starter services list.</span></div>' +
+      '<div class="field"><label for="npgs">Program this school teaches</label><select id="npgs"><option value="">Choose a program</option>' +
+        PROGRAMS.map(function (p) { return '<option' + (ns.program === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') +
+        '<option value="__other"' + (ns.program && PROGRAMS.indexOf(ns.program) < 0 ? ' selected' : '') + '>Other (type your own)</option></select>' +
+        '<input id="npg" value="' + esc(ns.program && PROGRAMS.indexOf(ns.program) < 0 ? ns.program : '') + '" placeholder="Type your program name" style="margin-top:8px"' + (ns.program && PROGRAMS.indexOf(ns.program) < 0 ? '' : ' hidden') + '>' +
+        '<span class="hint">Shown on transcripts and state forms, and picks the starter services list.</span></div>' +
       f('nlv', 'Levels (optional), in order, separated by commas', (S.school.levels || []).join(', '), 'Leave blank if your school doesn’t use levels. If you add them (for example: Level 1, Level 2), they show on the Attendance Reporting Notice and “Start a new semester” can move students up one level.') +
       '<div class="label-caps" style="margin-top:6px">Letterhead and replies</div>' +
       '<div class="row">' + f('nl1', 'School name on letters', lh.name) + f('nl2', 'Second line', lh.line2, '', 'For example: School of Cosmetology') + '</div>' +
@@ -1927,6 +1931,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var m = VA.modal('<h2>Dismissal letter preview</h2>' + letterPreviewHtml(document.getElementById('ndt').value, readLetterhead()) + '<div class="muted" style="font-size:13px">The emailed PDF uses the same wording and letterhead.</div><div class="row"><button class="btn" id="lpx" type="button">Close</button></div>');
       m.el.querySelector('#lpx').onclick = m.close;
     };
+    document.getElementById('npgs').onchange = function () { var o = this.value === '__other', i = document.getElementById('npg'); i.hidden = !o; if (o) i.focus(); };
     document.getElementById('nss').onclick = async function () {
       var e = document.getElementById('nse'); e.hidden = true;
       var g = function (id) { return document.getElementById(id); };
@@ -1936,7 +1941,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         overlimit_on: g('no').checked, midterm_on: g('nm').checked, midterm_pct: Math.min(90, Math.max(10, Number(g('nmp').value) || 50)),
         reportcard_on: g('nr').checked, reportcard_days: Math.min(60, Math.max(0, Number(g('nrd').value) || 0)), rc_pass: Math.min(100, Math.max(1, Number(g('nrp').value) || 70)),
         rc_weights: nsDraft.weights.map(function (w) { return { area: String(w.area || '').trim(), weight: Number(w.weight) || 0 }; }).filter(function (w) { return w.area; }), checkin_on: g('nk').checked, checkin_minutes: Math.min(240, Math.max(15, Number(g('nkm').value) || 60)),
-        program: g('npg').value.trim(), categories: nsDraft.categories, reply_to: g('nrt').value.trim(), letterhead: readLetterhead(), dismissal_text: g('ndt').value
+        program: g('npgs').value === '__other' ? g('npg').value.trim() : g('npgs').value, categories: nsDraft.categories, reply_to: g('nrt').value.trim(), letterhead: readLetterhead(), dismissal_text: g('ndt').value
       });
       if (ns.rc_weights.reduce(function (a, w) { return a + w.weight; }, 0) !== 100) { e.textContent = 'The report card weights must add up to 100%.'; e.hidden = false; return; }
       if (ns.reply_to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ns.reply_to)) { e.textContent = 'The reply email doesn’t look right.'; e.hidden = false; return; }
