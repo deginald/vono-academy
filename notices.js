@@ -731,6 +731,31 @@ async function handle(body, headers, deps) {
     return { status: 200, body: { made: made, emailed: sent } };
   }
 
+  // "Request a demo" form on the website (no sign-in)
+  if (action === 'demo') {
+    var f = body.form || {};
+    if (f.website) return { status: 200, body: { ok: true } }; // hidden field only robots fill in
+    var add = await deps.admin.rpc('va_demo_request_add', { p: f });
+    if (add.error) return { status: 400, body: { error: add.error.message } };
+    var to = (add.data && add.data.to) || [];
+    if (!to.length) return { status: 200, body: { ok: true } };
+    var row = function (k, v) { return v ? '<tr><td style="padding:4px 14px 4px 0;color:#5B6477">' + k + '</td><td style="padding:4px 0"><b>' + escHtml(v) + '</b></td></tr>' : ''; };
+    var addrD = (deps.env.EMAIL_FROM || 'Vono Academy <notices@vonoacademy.com>').match(/<([^>]+)>/);
+    var payloadD = {
+      from: 'Vono Academy website <' + (addrD ? addrD[1] : deps.env.EMAIL_FROM) + '>', to: to,
+      reply_to: String(f.email || '').trim(),
+      subject: 'Demo request: ' + String(f.school || '').trim().slice(0, 120),
+      html: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#14213D"><p>New demo request from vonoacademy.com. Reply to this email to answer them directly.</p><table>' +
+        row('Name', f.name) + row('School', f.school) + row('Email', f.email) + row('Phone', f.phone) + row('Programs', f.programs) + row('Students', f.students) + '</table>' +
+        (f.notes ? '<p style="white-space:pre-wrap;border-left:3px solid #0F766E;padding-left:10px">' + escHtml(f.notes) + '</p>' : '') +
+        '<p style="color:#5B6477;font-size:13px">Also saved in the Owner dashboard under Demo requests.</p></div>'
+    };
+    var rd;
+    try { rd = await deps.sendEmail(payloadD); } catch (x) { rd = { ok: false, error: String(x && x.message || x) }; }
+    await deps.admin.rpc('va_demo_request_mark', { p_id: add.data.id, p_ok: !!rd.ok, p_error: rd.ok ? null : rd.error });
+    return { status: 200, body: { ok: true } };
+  }
+
   // Everything else is for a signed-in person
   var token = String(headers.authorization || '').replace(/^Bearer\s+/i, '');
   var who = token ? await deps.admin.auth.getUser(token) : { data: null };

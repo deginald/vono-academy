@@ -64,6 +64,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     <div class="school">Owner dashboard</div>
     <a class="nav on" href="#schools" data-v="schools">Schools</a>
     <a class="nav" href="#forms" data-v="forms">Form requests <span class="cnt" id="fcnt" hidden></span></a>
+    <a class="nav" href="#demos" data-v="demos">Demo requests <span class="cnt" id="dcnt" hidden></span></a>
     <a class="nav" href="#admins" aria-disabled="true" style="opacity:.7">Owner admins <span class="later">Later</span></a>
     <div class="foot">
       <button class="btn outbtn" id="acct" type="button">My account</button>
@@ -178,9 +179,9 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       }
       this.hidden = true;
       main.querySelectorAll('input, select').forEach(function (i) { i.disabled = true; });
-      var text = 'Vono Academy sign-in for ' + body.name + '\nSign in at: ' + SITE + '\nUsername: ' + body.username + '\nStarter password: ' + body.password + (body.must_change ? '\nYou will choose your own password the first time you sign in.' : '');
+      var text = 'Vono Academy sign-in for ' + body.name + '\nSign in at: ' + SITE + 'login\nUsername: ' + body.username + '\nStarter password: ' + body.password + (body.must_change ? '\nYou will choose your own password the first time you sign in.' : '');
       document.getElementById('give').innerHTML = '<section class="card" style="border:2px solid var(--teal);display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">' + esc(body.name) + ' is set up. Give the school this:</h2>' +
-        '<div class="give"><div class="muted">Sign in at</div><div><b>' + esc(SITE) + '</b></div><div class="muted">Username</div><div class="mono">' + esc(body.username) + '</div><div class="muted">Starter password</div><div class="mono">' + esc(body.password) + '</div></div>' +
+        '<div class="give"><div class="muted">Sign in at</div><div><b>' + esc(SITE + 'login') + '</b></div><div class="muted">Username</div><div class="mono">' + esc(body.username) + '</div><div class="muted">Starter password</div><div class="mono">' + esc(body.password) + '</div></div>' +
         '<div class="row" style="justify-content:flex-start"><button class="btn secondary small" id="gc" type="button" style="flex:0 0 auto">Copy</button><button class="btn secondary small" id="gp" type="button" style="flex:0 0 auto">Print</button><a class="btn small" href="#school/' + res.school_id + '" style="flex:0 0 auto">Go to this school</a></div></section>';
       document.getElementById('gc').onclick = async function () { try { await navigator.clipboard.writeText(text); VA.toast('Copied'); } catch (x) { VA.toast('Couldn’t copy. Select the text and copy it instead.', true); } };
       document.getElementById('gp').onclick = function () { window.print(); };
@@ -393,13 +394,46 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     };
   }
 
+  // ---------- Demo requests (Request a demo form on vonoacademy.com) ----------
+  var demos = [];
+  async function loadDemos() {
+    try { demos = VA.must(await sb.rpc('va_owner_demo_requests')) || []; } catch (e) { demos = null; }
+    var c = document.getElementById('dcnt'), n = (demos || []).filter(function (d) { return d.status === 'new'; }).length;
+    c.textContent = n; c.hidden = !n;
+  }
+  function viewDemos() {
+    if (demos === null) { main.innerHTML = head('Demo requests', '') + '<section class="card"><div class="error-box">Run update-demo-requests.sql in Supabase to turn on demo requests.</div></section>'; return; }
+    var chip = function (d) { return d.status === 'new' ? '<span class="chip serious">New</span>' : d.status === 'contacted' ? '<span class="chip ok">Contacted</span>' : '<span class="chip grey">Closed</span>'; };
+    var dt = function (t) { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    main.innerHTML = head('Demo requests', 'From the Request a demo form on vonoacademy.com. Each one is also emailed to you.') +
+      (demos.length ? demos.map(function (d) {
+        return '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
+          '<div><h2 style="margin:0">' + esc(d.school) + '</h2><div class="muted" style="font-size:14px;margin-top:4px">' + esc(dt(d.created_at)) + (d.emailed ? '' : ' · <span style="color:var(--red)">email didn’t send' + (d.email_error ? ': ' + esc(d.email_error) : '') + '</span>') + '</div></div>' + chip(d) + '</div>' +
+          '<div class="give"><div class="muted">Name</div><div>' + esc(d.name) + '</div><div class="muted">Email</div><div><a href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></div>' +
+          (d.phone ? '<div class="muted">Phone</div><div><a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a></div>' : '') +
+          (d.programs ? '<div class="muted">Programs</div><div>' + esc(d.programs) + '</div>' : '') + (d.students ? '<div class="muted">Students</div><div>' + esc(d.students) + '</div>' : '') +
+          (d.notes ? '<div class="muted">Notes</div><div style="white-space:pre-wrap">' + esc(d.notes) + '</div>' : '') + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' + ['new', 'contacted', 'closed'].filter(function (s) { return s !== d.status; }).map(function (s) {
+            return '<button class="btn secondary small" type="button" data-ds="' + d.id + '" data-st="' + s + '">Mark ' + ({ new: 'as new', contacted: 'contacted', closed: 'closed' })[s] + '</button>';
+          }).join('') + '</div></section>';
+      }).join('') : '<section class="card"><div class="muted">No demo requests yet.</div></section>');
+    main.querySelectorAll('[data-ds]').forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        try { VA.must(await sb.rpc('va_owner_demo_status', { p_id: b.dataset.ds, p_status: b.dataset.st })); await loadDemos(); viewDemos(); }
+        catch (x) { b.disabled = false; VA.toast(VA.errText(x), true); }
+      };
+    });
+  }
+
   async function refresh() { await load(); route(); }
   function route() {
     var h = location.hash.slice(1) || 'schools', top = h.split('/')[0];
     window.scrollTo(0, 0);
-    document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : 'schools')); });
+    document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : top === 'demos' ? 'demos' : 'schools')); });
     if (top === 'new') viewNew();
     else if (top === 'forms') viewForms();
+    else if (top === 'demos') viewDemos();
     else if (top === 'form') viewForm(h.split('/')[1]);
     else if (top === 'school') viewSchool(h.split('/')[1]);
     else viewSchools();
@@ -407,6 +441,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   window.addEventListener('hashchange', route);
   try { await load(); } catch (e) { main.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
   await loadForms();
+  await loadDemos();
   route();
 })();
 </script>

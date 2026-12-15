@@ -2452,7 +2452,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           (me || p.role === 'director' ? '' : '<button class="btn ' + (p.active ? 'danger' : 'secondary') + ' small" data-onoff="' + p.user_id + '" type="button">' + (p.active ? 'Turn off' : 'Turn on') + '</button>') +
           '</div></div>';
       }).join('') +
-      '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:10px">Everyone signs in at <b>' + esc(site) + '</b> with their username and password. To change your own password, use <b>My account</b> in the menu.</div></section>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:10px">Everyone signs in at <b>' + esc(site + 'login') + '</b> with their username and password. To change your own password, use <b>My account</b> in the menu.</div></section>' +
       stationSection(station, stationErr, site) + '<div id="supportbox"></div>';
     bindStation(station);
     drawSupport();

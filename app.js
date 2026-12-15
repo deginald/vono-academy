@@ -46,17 +46,17 @@
     if (role === 'director' || role === 'instructor') return 'director.html';
     if (role === 'student') return 'student.html';
     if (role === 'owner') return 'owner.html';
-    return 'index.html';
+    return 'login.html';
   }
 
   // Sends anyone without the right role back to the sign-in page
   async function requireRole(roles) {
-    if (!sb) { location.replace('index.html'); return null; }
+    if (!sb) { location.replace('login.html'); return null; }
     var s = (await sb.auth.getSession()).data.session;
-    if (!s) { location.replace('index.html'); return null; }
+    if (!s) { location.replace('login.html'); return null; }
     var who;
     try { who = await link(); } catch (e) { toast(errText(e), true); return null; }
-    if (who && !who.role && (who.locked || who.school_off || who.inactive || who.closed)) { await sb.auth.signOut(); location.replace('index.html'); return null; }
+    if (who && !who.role && (who.locked || who.school_off || who.inactive || who.closed)) { await sb.auth.signOut(); location.replace('login.html'); return null; }
     if (!who || roles.indexOf(who.role) === -1) { location.replace(homeFor(who && who.role)); return null; }
     who.user = s.user;
     who.perms = who.perms || [];
@@ -77,7 +77,7 @@
 
   async function signOut() {
     if (sb) await sb.auth.signOut();
-    location.replace('index.html');
+    location.replace('login.html');
   }
 
   function brandHTML() {

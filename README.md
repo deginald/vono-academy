@@ -6,7 +6,8 @@ School management for barber schools: time clock, student hours, absence warning
 
 | Page | Who uses it |
 | --- | --- |
-| `index.html` | Everyone: sign in, create an account, reset a password, set up a new school |
+| `index.html` | Public landing page at vonoacademy.com (features, Request a demo) |
+| `login.html` | Everyone: sign in at vonoacademy.com/login, create an account, reset a password |
 | `kiosk.html` | Time clock station, opened by an instructor or the director on a tablet or computer |
 | `student.html` | Students: hours, absence warnings, recent days |
 | `director.html` | Director and instructors: dashboard, students, time corrections, flags, settings, staff |
