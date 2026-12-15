@@ -4,7 +4,7 @@
 -- turns on employee hours (30 minutes lunch on days over 6 hours), and
 -- puts your owner email on them so a demo "Email" comes to you.
 -- Safe to run again: it clears the demo employees first.
--- Run update-employee-hours.sql before this.
+-- Run update-employee-hours.sql and update-work-schedule.sql before this.
 -- =====================================================================
 do $$
 declare
@@ -33,7 +33,7 @@ begin
       if extract(dow from d) between 1 and 5 and not (d = any(coalesce(closed, '{}'))) then
         t_in := null;
         if e.employee_code = '9001' then          -- instructor, full days
-          t_in := d + time '07:45' + make_interval(mins => r % 16);
+          t_in := d + time '07:38' + make_interval(mins => r % 12);
           t_out := d + time '16:00' + make_interval(mins => (r / 16) % 25);
         elsif e.employee_code = '9002' then       -- part-time, Mon / Wed / Fri afternoons
           if extract(dow from d) in (1, 3, 5) then
@@ -41,7 +41,7 @@ begin
             t_out := d + time '17:00' + make_interval(mins => (r / 10) % 15);
           end if;
         else                                      -- front desk
-          t_in := d + time '08:25' + make_interval(mins => r % 12);
+          t_in := d + time '08:22' + make_interval(mins => r % 12);
           t_out := d + time '16:30' + make_interval(mins => (r / 12) % 12);
         end if;
         if t_in is not null then
@@ -70,5 +70,24 @@ begin
     select sid, id, (today + case when employee_code = '9001' then time '07:52' else time '08:31' end) at time zone tz, 'kiosk'
       from va_employees where school_id = sid and employee_code in ('9001', '9003');
   end if;
+  -- One late morning for Maria and one early afternoon for Lisa last week (shown against their schedule)
+  update va_emp_punches set in_at = ((in_at at time zone tz)::date + time '08:12') at time zone tz
+   where id = (select p.id from va_emp_punches p join va_employees x on x.id = p.employee_id where x.school_id = sid and x.employee_code = '9001'
+                and (p.in_at at time zone tz)::date between today - 7 and today - 2 and p.out_at is not null order by p.in_at limit 1);
+  update va_emp_punches set out_at = ((in_at at time zone tz)::date + time '15:40') at time zone tz
+   where id = (select p.id from va_emp_punches p join va_employees x on x.id = p.employee_id where x.school_id = sid and x.employee_code = '9003'
+                and (p.in_at at time zone tz)::date between today - 7 and today - 2 and p.out_at is not null order by p.in_at desc limit 1);
+  -- Regular weeks, set hours for Kevin (25-hour limit), and a couple of one-day changes
+  update va_employees set set_hours = true, week_limit = 25 where school_id = sid and employee_code = '9002';
+  insert into va_emp_patterns (school_id, employee_id, effective_from, days, by_name)
+  select sid, id, date '2026-11-01', case employee_code
+      when '9001' then '{"1":["07:45","16:00"],"2":["07:45","16:00"],"3":["07:45","16:00"],"4":["07:45","16:00"],"5":["07:45","16:00"]}'::jsonb
+      when '9002' then '{"1":["12:00","17:00"],"3":["12:00","17:00"],"5":["12:00","17:00"]}'::jsonb
+      else '{"1":["08:30","16:30"],"2":["08:30","16:30"],"3":["08:30","16:30"],"4":["08:30","16:30"],"5":["08:30","16:30"]}'::jsonb end, 'Demo Director'
+    from va_employees where school_id = sid;
+  insert into va_emp_day_changes (school_id, employee_id, day, working, start_time, end_time, note, by_name)
+  select sid, id, (today - extract(dow from today)::int + 10), false, null, null, 'Doctor''s appointment', 'Demo Director' from va_employees where school_id = sid and employee_code = '9003';
+  insert into va_emp_day_changes (school_id, employee_id, day, working, start_time, end_time, note, by_name)
+  select sid, id, (today - extract(dow from today)::int + 9), true, time '09:00', time '13:00', 'Half day', 'Demo Director' from va_employees where school_id = sid and employee_code = '9001';
   raise notice 'Added 3 demo employees (IDs 9001, 9002, 9003) to Vono Demo Academy.';
 end $$;

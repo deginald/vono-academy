@@ -27,6 +27,18 @@
 /* Printing: US Letter, portrait, half-inch margins */
 .printonly { display: none; }
 .wkrow td { background: var(--bg); }
+.wkrow.wkover td { background: #FEE2E2; }
+table.sg { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.sg th { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 10px 6px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.sg th.today { color: var(--teal); }
+table.sg td { padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.sg td.who { white-space: nowrap; font-weight: 700; }
+table.sg td.tot { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shc { display: inline-flex; flex-direction: column; border-radius: 8px; padding: 6px 9px; font-weight: 700; font-size: 13px; white-space: nowrap; background: #E0F2EF; color: #115E59; border: 0; font-family: inherit; text-align: left; }
+.shc.chg { background: #FEF3C7; color: #92400E; } .shc.off { background: #FEE2E2; color: #991B1B; } .shc.none { background: none; color: #B4BAC6; } .shc.closed { background: var(--bg); color: var(--muted); }
+button.shc { cursor: pointer; } button.shc:hover { outline: 2px solid var(--teal); }
+.shc i { font-style: normal; font-size: 10.5px; font-weight: 600; opacity: .85; }
+.dlist .card { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .qpick { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13.5px Inter, sans-serif; color: var(--teal); cursor: pointer; min-height: 34px; }
 .qpick.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .pagebreak { height: 24px; }
@@ -154,6 +166,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     <a class="nav" href="#settings" data-v="settings" data-p="settings" hidden>School settings</a>
     <a class="nav" href="#services" data-v="services" data-p="services_setup" hidden>Required services</a>
     <a class="nav" href="#staff" data-v="staff" data-p="staff" hidden>Staff</a>
+    <a class="nav" href="#schedule" data-v="schedule" id="navws" hidden>Work schedule</a>
     <a class="nav" href="#myhours" data-v="myhours" id="navmy" hidden>My hours</a>
     <div class="foot">
       <a class="btn clockbtn" href="kiosk.html" data-p="clock" hidden>Open time clock</a>
@@ -2079,6 +2092,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       (on ? (list.length ? list.map(function (e) {
         var bits = ['Employee ID: <b>' + esc(e.employee_code) + '</b>', e.email ? esc(e.email) : '<span style="color:var(--amber-ink)">No email yet</span>'];
         if (e.login_name) bits.push('Login: ' + esc(e.login_name) + (e.self_view ? ' · sees own hours' : ''));
+        if (e.set_hours) bits.push('Counts scheduled hours only');
+        if (e.week_limit) bits.push('Limit ' + e.week_limit + ' hrs/week');
         if (!e.active) bits.push('<span style="color:var(--red)">Turned off</span>');
         return '<div class="flag"><div><div class="t">' + esc(e.name) + (e.clocked_in ? ' <span class="chip" style="background:#DBEAFE;color:#1D4ED8">In since ' + esc(C.fmtTime(e.clocked_in, tz())) + '</span>' : '') + '</div><div class="d">' + bits.join(' · ') + '</div></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary small" href="#reports" data-emphrs="' + e.id + '">Hours</a><button class="btn secondary small" type="button" data-empedit="' + e.id + '">Edit</button></div></div>';
@@ -2107,6 +2122,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="field"><label for="emc">Employee ID</label><input id="emc" inputmode="numeric" value="' + esc(e ? e.employee_code : nextCode) + '" style="max-width:200px;font-weight:700;letter-spacing:.08em"><span class="hint">Numbers only. Typed on the time clock keypad. Can’t match any student ID.</span></div>' +
       '<div class="field"><label for="eml">Their login (optional)</label><select id="eml"><option value="">No login</option>' + logins.map(function (p) { return '<option value="' + p.user_id + '"' + (e && e.user_id === p.user_id ? ' selected' : '') + '>' + esc(p.name || p.username) + '</option>'; }).join('') + '</select><span class="hint">Link their staff login so they can see their own hours under My hours.</span></div>' +
       '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ems"' + (!e || e.self_view ? ' checked' : '') + ' style="width:20px;height:20px">They can see their own hours (view only)</label>' +
+      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="emh"' + (e && e.set_hours ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><span><b>Count scheduled hours only</b><span class="hint" style="display:block">Early arrival and staying late don’t count. Arriving late or leaving early comes off. Real clock times are still saved. Uses their Work schedule.</span></span></label>' +
+      '<div class="field"><label for="emw">Weekly hour limit (optional)</label><div style="display:flex;gap:8px;align-items:center"><input id="emw" type="number" min="1" max="168" step="0.5" value="' + esc(e && e.week_limit != null ? e.week_limit : '') + '" style="max-width:110px"> <span>hours a week</span></div><span class="hint">Warns you on the schedule and flags the hours report if they go over.</span></div>' +
       (e ? '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ema"' + (e.active ? ' checked' : '') + ' style="width:20px;height:20px">Active (can clock in)</label>' : '') +
       '<div class="error-box" id="emerr" hidden></div><div class="row"><button class="btn secondary" id="emx" type="button">Cancel</button><button class="btn" id="emo" type="button">Save</button></div>');
     m.el.querySelector('#emx').onclick = m.close;
@@ -2114,7 +2131,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var g = function (id) { return m.el.querySelector(id); }, er = g('#emerr'); er.hidden = true;
       this.disabled = true;
       try {
-        VA.must(await sb.rpc('va_emp_save', { p: { id: e ? e.id : null, name: g('#emn').value, email: g('#eme').value, employee_code: g('#emc').value, user_id: g('#eml').value || null, self_view: g('#ems').checked, active: g('#ema') ? g('#ema').checked : true } }));
+        VA.must(await sb.rpc('va_emp_save', { p: { id: e ? e.id : null, name: g('#emn').value, email: g('#eme').value, employee_code: g('#emc').value, user_id: g('#eml').value || null, self_view: g('#ems').checked, active: g('#ema') ? g('#ema').checked : true, set_hours: g('#emh').checked, week_limit: g('#emw').value } }));
       } catch (x) { er.textContent = VA.errText(x); er.hidden = false; this.disabled = false; return; }
       m.close(); VA.toast('Employee saved'); viewStaff();
     };
@@ -2133,30 +2150,47 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var first = y + '-' + String(mo).padStart(2, '0') + '-01';
     return [first, C.addDays(t.slice(0, 8) + '01', -1)];
   }
-  function empTable(e, punches, from, to, editable) {
-    var t = tz(), res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date());
-    var rows = '';
-    var hasNote = res.days.some(function (d) { return d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length); }); }) || res.weeks.some(function (w) { return w.net > 40 * 60; });
+  function empTable(e, punches, from, to, editable, sched) {
+    var t = tz(), sf = sched ? C.empShiftFor(sched, e.id) : null, hasSched = !!(sched && (sched.patterns || []).some(function (p) { return p.employee_id === e.id; }) || sched && (sched.changes || []).some(function (c) { return c.employee_id === e.id; }));
+    var res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date(), { shiftFor: hasSched ? sf : null, setHours: e.set_hours, grace: sched ? sched.grace : 0, limit: e.week_limit });
+    var setH = e.set_hours && hasSched, rows = '';
+    var hasNote = res.days.some(function (d) { return d.flags.length || d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length) || setH; }); }) || res.weeks.some(function (w) { return w.over; });
+    var cols = 7 + (hasNote ? 1 : 0) + (editable ? 1 : 0);
+    function flagHtml(f) { var c = f.k === 'noclock' ? 'var(--red)' : f.k === 'unsched' ? 'var(--muted)' : 'var(--amber-ink)'; return '<span style="color:' + c + ';font-weight:600">' + esc(f.t) + '</span>'; }
     res.weeks.forEach(function (w) {
       w.days.forEach(function (d) {
+        var sh = d.shift ? '<div class="muted" style="font-size:12px">Sched ' + esc(C.fmtTime(C.zoned(d.date, d.shift.start, t), t)) + ' – ' + esc(C.fmtTime(C.zoned(d.date, d.shift.end, t), t)) + '</div>' : '';
+        if (!d.entries.length) {
+          rows += '<tr><td>' + esc(C.fmtDate(d.date)) + sh + '</td><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num"><b>' + h2(0) + '</b></td>' + (hasNote ? '<td style="font-size:13px">' + d.flags.map(flagHtml).join(' · ') + '</td>' : '') + (editable ? '<td class="noprint" style="text-align:right"><button class="btn secondary small" type="button" data-eadd="' + d.date + '">Add</button></td>' : '') + '</tr>';
+          return;
+        }
         d.entries.forEach(function (en, i) {
-          var note = (en.edits || []).map(function (x) { return esc(x.note) + (x.by_name ? ' · ' + esc(x.by_name) : ''); }).join('<br>');
-          var flag = en.missing ? '<span style="color:var(--red);font-weight:600">No clock-out</span>' : en.working ? '<span style="color:#1D4ED8;font-weight:600">At work now</span>' : '';
-          rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) : '') + '</td><td>' + esc(C.fmtTime(en.in_at, t)) + '</td><td>' + (en.out_at ? esc(C.fmtTime(en.out_at, t)) : '—') + '</td>' +
-            '<td class="num">' + (en.out_at || en.working ? h2(en.mins) : '—') + '</td>' +
+          var notes = [];
+          if (i === 0) d.flags.forEach(function (f) { notes.push(flagHtml(f)); });
+          if (en.missing) notes.push('<span style="color:var(--red);font-weight:600">No clock-out</span>');
+          if (en.working) notes.push('<span style="color:#1D4ED8;font-weight:600">At work now</span>');
+          if (setH && en.out_at) notes.push('<span class="muted">Clocked ' + esc(C.fmtTime(en.in_at, t)) + ' – ' + esc(C.fmtTime(en.out_at, t)) + '</span>');
+          if (en.edits && en.edits.length) notes.push('<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' + en.edits.map(function (x) { return esc(x.note) + (x.by_name ? ' · ' + esc(x.by_name) : ''); }).join('<br>'));
+          var shownIn = setH ? (en.cin ? C.fmtTime(en.cin, t) : '—') : C.fmtTime(en.in_at, t);
+          var shownOut = setH ? (en.cout ? C.fmtTime(en.cout, t) : '—') : (en.out_at ? C.fmtTime(en.out_at, t) : '—');
+          rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) + sh : '') + '</td><td>' + esc(shownIn) + '</td><td>' + esc(shownOut) + '</td>' +
+            '<td class="num">' + (en.out_at || en.working ? h2(setH ? en.counted : en.mins) : '—') + '</td>' +
             (i === d.entries.length - 1 ? '<td class="num">' + (d.lunch ? '−' + h2(d.lunch) : '—') + '</td><td class="num"><b>' + h2(d.net) + '</b></td>' : '<td></td><td></td>') +
-            (hasNote ? '<td style="font-size:13px">' + [flag, (en.edits && en.edits.length ? '<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' : '') + note].filter(Boolean).join(' ') + '</td>' : '') +
+            (hasNote ? '<td style="font-size:13px">' + notes.join(' · ') + '</td>' : '') +
             (editable ? '<td class="noprint" style="text-align:right"><button class="btn secondary small" type="button" data-efix="' + en.id + '">Fix</button></td>' : '') + '</tr>';
         });
       });
-      rows += '<tr class="wkrow"><td colspan="5"><b>Week of ' + esc(C.fmtMD(w.start)) + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td>' + ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '">' + (w.net > 40 * 60 ? '<span style="color:var(--amber-ink);font-weight:600">Over 40 hours</span>' : '') + '</td>' : '') + '</tr>';
+      var wl = w.limit ? h2(w.net) + ' of ' + w.limit + ' hours' : '';
+      rows += '<tr class="wkrow' + (w.over && w.limit ? ' wkover' : '') + '"><td colspan="5"><b>Week of ' + esc(C.fmtMD(w.start)) + (w.limit ? ' · limit ' + w.limit : '') + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td>' +
+        ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '">' + (w.over ? '<span style="color:' + (w.limit ? 'var(--red)' : 'var(--amber-ink)') + ';font-weight:700">' + (w.limit ? 'Over the limit: ' + wl : 'Over 40 hours') + '</span>' : '') + '</td>' : '') + '</tr>';
     });
-    return { res: res, html: '<div class="empsheet"><div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Employee Hours</div><div style="font-size:9.5pt;color:#444;margin-top:2px">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + ' · ' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap" class="screenonly"><div><h2 style="margin:0">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + '</h2><div class="muted" style="font-size:14px">' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + ' · ' + esc(ruleText()) + '</div></div>' +
+    var sub = esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + ' · ' + esc(ruleText()) + (setH ? ' · Counts scheduled hours only' : '') + (e.week_limit ? ' · Limit ' + e.week_limit + ' hrs/week' : '');
+    return { res: res, html: '<div class="empsheet"><div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Employee Hours</div><div style="font-size:9.5pt;color:#444;margin-top:2px">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + ' · ' + sub + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap" class="screenonly"><div><h2 style="margin:0">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + '</h2><div class="muted" style="font-size:14px">' + sub + '</div></div>' +
       '<div style="text-align:right"><div class="muted" style="font-size:12px;font-weight:700">TOTAL HOURS</div><div class="display" style="font-size:30px;font-weight:700">' + h2(res.total) + '</div></div></div>' +
       (res.missing ? '<div class="error-box noprint" style="margin-top:8px">' + res.missing + ' day' + (res.missing === 1 ? ' has' : 's have') + ' a clock-in with no clock-out. Those count 0 hours until you fix them.</div>' : '') +
-      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th>' + (hasNote ? '<th>Note</th>' : '') + (editable ? '<th class="noprint" style="width:70px"></th>' : '') + '</tr></thead><tbody>' + rows +
-        '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td>' + ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '"></td>' : '') + '</tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
+      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>' + (setH ? 'Counted in' : 'In') + '</th><th>' + (setH ? 'Counted out' : 'Out') + '</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th>' + (hasNote ? '<th>Note</th>' : '') + (editable ? '<th class="noprint" style="width:70px"></th>' : '') + '</tr></thead><tbody>' + rows +
+        '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td>' + (cols > 7 ? '<td colspan="' + (cols - 7) + '"></td>' : '') + '</tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
       '<div class="printonly" style="font-size:8.5pt;color:#555;margin-top:8px">' + esc(ruleText()) + '. From Vono Academy records.</div></div>' };
   }
   async function viewEmpHours(body, myEmp) {
@@ -2182,7 +2216,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     try { data = VA.must(await sb.rpc('va_emp_hours', { p_emp: sel === 'all' ? null : sel, p_from: emp.from, p_to: emp.to })); }
     catch (x) { out.innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
     var people = sel === 'all' ? data.employees.filter(function (e) { return e.active || data.punches.some(function (p) { return p.employee_id === e.id; }); }) : data.employees;
-    var parts = people.map(function (e) { return { e: e, t: empTable(e, data.punches, emp.from, emp.to, editable && sel !== 'all') }; });
+    var parts = people.map(function (e) { return { e: e, t: empTable(e, data.punches, emp.from, emp.to, editable && sel !== 'all', data.schedule) }; });
     out.innerHTML = (sel === 'all' ? '<div class="noprint muted" style="font-size:14px;margin-bottom:8px">' + people.length + ' employees · ' + h2(parts.reduce(function (a, p) { return a + p.t.res.total; }, 0)) + ' hours in all. Print gives one page per person; Email sends each person their own page.</div>' : '') +
       parts.map(function (p) { return p.t.html; }).join('<div class="pagebreak"></div>') +
       (editable && sel !== 'all' ? '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><span class="muted" style="font-size:14px">Missed a clock-out? Use Fix on that line. The original time and your note are kept.</span><button class="btn secondary" id="eadd" type="button">Add missed time</button></div>' : '');
@@ -2202,9 +2236,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var byP = {}; data.punches.forEach(function (p) { byP[p.id] = p; });
     out.querySelectorAll('[data-efix]').forEach(function (b) { b.onclick = function () { empFix(byP[b.dataset.efix], sel, again); }; });
     var ad = document.getElementById('eadd'); if (ad) ad.onclick = function () { empFix(null, sel, again); };
+    out.querySelectorAll('[data-eadd]').forEach(function (b) { b.onclick = function () { empFix(null, sel, again, b.dataset.eadd); }; });
   }
-  function empFix(pu, empId, done) {
-    var t = tz(), d0 = pu ? C.localDate(new Date(pu.in_at), t) : today();
+  function empFix(pu, empId, done, day) {
+    var t = tz(), d0 = pu ? C.localDate(new Date(pu.in_at), t) : (day || today());
     var hm = function (iso) { if (!iso) return ''; var x = C.localMinutes(new Date(iso), t); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(Math.round(x % 60)).padStart(2, '0'); };
     var m = VA.modal('<h2>' + (pu ? 'Fix time entry' : 'Add missed time') + '</h2>' +
       '<div class="row"><div class="field"><label for="fxd">Date</label><input id="fxd" type="date" value="' + d0 + '"></div><div class="field"><label for="fxi">Clock in</label><input id="fxi" type="time" value="' + hm(pu && pu.in_at) + '"></div><div class="field"><label for="fxo">Clock out</label><input id="fxo" type="time" value="' + hm(pu && pu.out_at) + '"></div></div>' +
@@ -2229,6 +2264,125 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     main.innerHTML = '<div class="noprint">' + head('My hours', 'View only. Something wrong? Ask your director to fix it.') + '</div><section class="card" id="mybody"></section>';
     setPageOrient('portrait');
     await viewEmpHours(document.getElementById('mybody'), myEmp);
+  }
+
+  // ---------- Work schedule ----------
+  var wsState = { start: null };
+  function weekStart(d) { return C.addDays(d, -C.dow(d)); }
+  function hm12(d, hhmm) { return C.fmtTime(C.zoned(d, hhmm, tz()), tz()).replace(':00 ', ' ').replace(/ (AM|PM)$/, function (m, x) { return x === 'AM' ? 'a' : 'p'; }); }
+  function shiftText(d, sh) { return C.fmtTime(C.zoned(d, sh.start, tz()), tz()).replace(/ (AM|PM)/, '') + ' – ' + C.fmtTime(C.zoned(d, sh.end, tz()), tz()).replace(/ (AM|PM)/, ''); }
+  function shiftMins(sh) { if (!sh) return 0; var m = C.timeToMin(sh.end) - C.timeToMin(sh.start), r = empRule(); return m > r.lunch_after * 60 && r.lunch_min ? m - r.lunch_min : m; }
+  async function viewSchedule() {
+    if (!wsState.start) wsState.start = weekStart(today());
+    var start = wsState.start, end = C.addDays(start, 6), t = tz(), td = today();
+    main.innerHTML = '<div class="noprint">' + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4)) + '</div><section class="card" id="wsb"><div class="loading">Loading…</div></section>';
+    var data;
+    try { data = VA.must(await sb.rpc('va_emp_schedule', { p_from: start, p_to: C.addDays(start, 34) })); }
+    catch (x) { document.getElementById('wsb').innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
+    var edit = !!data.can_edit, emps = data.employees || [], days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return C.addDays(start, i); });
+    var sfs = {}; emps.forEach(function (e) { sfs[e.id] = C.empShiftFor(data, e.id); });
+    function weekMins(e, ws) { var m = 0; for (var i = 0; i < 7; i++) m += shiftMins(sfs[e.id](C.addDays(ws, i))); return m; }
+    // Over-limit warnings for this week and the next four
+    var warn = [];
+    emps.forEach(function (e) { if (!e.week_limit) return; for (var k = 0; k < 5; k++) { var ws = C.addDays(start, 7 * k), m = weekMins(e, ws); if (m > e.week_limit * 60) warn.push({ e: e, ws: ws, m: m }); } });
+    var top = '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center"><button class="btn secondary small" id="wsp" type="button" aria-label="Previous week">‹</button><b style="font-size:17px">' + esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + '</b><button class="btn secondary small" id="wsn" type="button" aria-label="Next week">›</button>' + (weekStart(td) !== start ? '<button class="btn secondary small" id="wst" type="button">This week</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="wspr" type="button">Print</button>' + (edit ? '<button class="btn secondary small" id="wsreg" type="button">Edit regular week</button><button class="btn small" id="wsday" type="button">Change a day</button>' : '') + '</div></div>' +
+      (edit && warn.length ? warn.map(function (w) { return '<div class="error-box noprint" style="margin-bottom:10px"><b>Over the weekly limit:</b> ' + esc(w.e.name) + ' is scheduled ' + h2(w.m) + ' of ' + w.e.week_limit + ' hours the week of ' + esc(C.fmtMD(w.ws)) + '. ' + (w.ws !== start ? '<button class="linkbtn" type="button" data-wsgo="' + w.ws + '">Open that week</button>' : '') + '</div>'; }).join('') : '') +
+      '<div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Work schedule</div><div style="font-size:9.5pt;color:#444">' + esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4) + '</div></div></div>';
+    if (!emps.length) { document.getElementById('wsb').innerHTML = top + '<div class="muted">No active employees yet.' + (edit ? ' Add them on the <a href="#staff">Staff page</a>.' : '') + '</div>'; bindTop(); return; }
+    function cell(e, d) {
+      var inf = sfs[e.id].info(d), attr = edit ? ' data-wsc="' + e.id + '|' + d + '"' : '', tag = edit ? 'button type="button"' : 'span';
+      if (inf.closed) return '<span class="shc closed">Closed</span>';
+      if (inf.off) return inf.changed ? '<' + tag + ' class="shc off"' + attr + '>Off<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i></' + tag.split(' ')[0] + '>' : '<' + tag + ' class="shc none"' + attr + '>—</' + tag.split(' ')[0] + '>';
+      return '<' + tag + ' class="shc' + (inf.changed ? ' chg' : '') + '"' + attr + '>' + esc(shiftText(d, inf)) + (inf.changed ? '<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i>' : '') + '</' + tag.split(' ')[0] + '>';
+    }
+    var narrow = window.innerWidth < 700, body;
+    var me = emps.find(function (e) { return e.me; });
+    var mine = me ? '<div class="card" style="border:2px solid var(--teal);padding:12px 14px;margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--teal)">YOU</div><div style="font-weight:700">' + esc(me.name) + '</div><div class="muted" style="font-size:13px">' + h2(weekMins(me, start)) + ' scheduled hours this week' + (me.week_limit ? ' · limit ' + me.week_limit : '') + '</div></div>' : '';
+    if (narrow) {
+      body = mine + '<div class="dlist" style="display:flex;flex-direction:column;gap:10px">' + days.map(function (d) {
+        var on = emps.filter(function (e) { var i = sfs[e.id].info(d); return !i.off && !i.closed || (i.off && i.changed); });
+        return '<div class="card"><b style="font-size:14px">' + esc(C.fmtDate(d)) + (d === td ? ' · Today' : '') + '</b>' + (on.length ? on.map(function (e) { return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span>' + esc(e.name) + '</span>' + cell(e, d) + '</div>'; }).join('') : '<div class="muted" style="font-size:13px">' + (sfs[emps[0].id].info(d).closed ? 'Closed' : 'No one scheduled') + '</div>') + '</div>';
+      }).join('') + '</div>';
+    } else {
+      body = mine + '<div class="table-wrap"><table class="sg"><thead><tr><th>Employee</th>' + days.map(function (d) { return '<th class="' + (d === td ? 'today' : '') + '">' + esc(C.fmtDate(d).replace(/,.*/, '') + ' ' + d.slice(8).replace(/^0/, '')) + (d === td ? ' · Today' : '') + '</th>'; }).join('') + '<th style="text-align:right">Hours</th></tr></thead><tbody>' +
+        emps.map(function (e) {
+          var m = weekMins(e, start), over = e.week_limit && m > e.week_limit * 60;
+          return '<tr><td class="who">' + esc(e.name) + (e.me ? ' <span class="chip grey">You</span>' : '') + '</td>' + days.map(function (d) { return '<td>' + cell(e, d) + '</td>'; }).join('') +
+            '<td class="tot"' + (over ? ' style="color:var(--red)"' : '') + '>' + h2(m) + (e.week_limit ? '<div style="font-size:11.5px;font-weight:600;color:' + (over ? 'var(--red)' : 'var(--muted)') + '">of ' + e.week_limit + ' max</div>' : '') + '</td></tr>';
+        }).join('') +
+        '<tr><td class="muted" style="font-size:13px">Working</td>' + days.map(function (d) { var n = emps.filter(function (e) { return !!sfs[e.id](d); }).length; return '<td><b>' + (n || '') + '</b></td>'; }).join('') + '<td></td></tr></tbody></table></div>' +
+        '<div class="noprint muted" style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:10px;align-items:center"><span><span class="shc" style="padding:2px 8px">8:00 – 4:30</span> Regular</span><span><span class="shc chg" style="padding:2px 8px">9:00 – 1:00</span> Changed for that day</span><span><span class="shc off" style="padding:2px 8px">Off</span> Day off</span>' + (edit ? '<span>Click any box to change that day.</span>' : '') + '<span>Hours = scheduled hours, with lunch taken off.</span></div>';
+    }
+    document.getElementById('wsb').innerHTML = top + body;
+    function bindTop() {
+      document.getElementById('wsp').onclick = function () { wsState.start = C.addDays(start, -7); viewSchedule(); };
+      document.getElementById('wsn').onclick = function () { wsState.start = C.addDays(start, 7); viewSchedule(); };
+      var tw = document.getElementById('wst'); if (tw) tw.onclick = function () { wsState.start = weekStart(td); viewSchedule(); };
+      document.getElementById('wspr').onclick = function () { window.print(); };
+      var rg = document.getElementById('wsreg'); if (rg) rg.onclick = function () { patternForm(emps, null, data); };
+      var dy = document.getElementById('wsday'); if (dy) dy.onclick = function () { dayForm(emps, null, td >= start && td <= end ? td : start, data); };
+      main.querySelectorAll('[data-wsgo]').forEach(function (b) { b.onclick = function () { wsState.start = b.dataset.wsgo; viewSchedule(); }; });
+    }
+    bindTop();
+    main.querySelectorAll('[data-wsc]').forEach(function (b) { b.onclick = function () { var p = b.dataset.wsc.split('|'); dayForm(emps, p[0], p[1], data); }; });
+  }
+  var DOWN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function patternForm(emps, empId, data) {
+    var from = C.addDays(weekStart(today()), 7);
+    var m = VA.modal('<h2>Edit regular week</h2><div class="row"><div class="field"><label for="pfe">Employee</label><select id="pfe">' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === empId ? ' selected' : '') + '>' + esc(e.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="pff">Starts</label><input id="pff" type="date" value="' + from + '"><span class="hint">Earlier weeks keep the old schedule.</span></div></div><div id="pfd" style="display:flex;flex-direction:column;gap:8px"></div>' +
+      '<div class="error-box" id="pfx" hidden></div><div class="row"><button class="btn secondary" id="pfc" type="button">Cancel</button><button class="btn" id="pfs" type="button">Save regular week</button></div>');
+    var q = function (x) { return m.el.querySelector(x); };
+    function draw() {
+      var sf = C.empShiftFor(data, q('#pfe').value), pat = sf.regular(q('#pff').value || from) || { days: {} };
+      q('#pfd').innerHTML = DOWN.map(function (n, i) {
+        var v = pat.days[String(i)];
+        return '<div style="display:grid;grid-template-columns:48px 110px 1fr 1fr;gap:8px;align-items:center"><b>' + n + '</b><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-pw="' + i + '"' + (v ? ' checked' : '') + ' style="width:20px;height:20px">Works</label>' +
+          '<input type="time" data-ps="' + i + '" value="' + (v ? v[0] : '08:00') + '"' + (v ? '' : ' disabled') + '><input type="time" data-pe="' + i + '" value="' + (v ? v[1] : '16:30') + '"' + (v ? '' : ' disabled') + '></div>';
+      }).join('');
+      q('#pfd').querySelectorAll('[data-pw]').forEach(function (c) { c.onchange = function () { q('[data-ps="' + c.dataset.pw + '"]').disabled = !c.checked; q('[data-pe="' + c.dataset.pw + '"]').disabled = !c.checked; }; });
+    }
+    q('#pfe').onchange = draw; draw();
+    q('#pfc').onclick = m.close;
+    q('#pfs').onclick = async function () {
+      var days = {}, er = q('#pfx'); er.hidden = true;
+      for (var i = 0; i < 7; i++) if (q('[data-pw="' + i + '"]').checked) days[String(i)] = [q('[data-ps="' + i + '"]').value, q('[data-pe="' + i + '"]').value];
+      this.disabled = true;
+      try { VA.must(await sb.rpc('va_emp_pattern_save', { p_emp: q('#pfe').value, p_from: q('#pff').value, p_days: days })); }
+      catch (x) { er.textContent = VA.errText(x); er.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast('Regular week saved'); viewSchedule();
+    };
+  }
+  function dayForm(emps, empId, day, data) {
+    var m = VA.modal('<h2>Change a day</h2><div class="row"><div class="field"><label for="dfe">Employee</label><select id="dfe">' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === empId ? ' selected' : '') + '>' + esc(e.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="dfd">Date</label><input id="dfd" type="date" value="' + day + '"></div></div>' +
+      '<div style="display:flex;gap:16px;font-size:15px"><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="dfw" id="dfw1" style="width:18px;height:18px">Working</label><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="dfw" id="dfw0" style="width:18px;height:18px">Off</label></div>' +
+      '<div class="row" id="dft"><div class="field"><label for="dfs">Start</label><input id="dfs" type="time"></div><div class="field"><label for="dfn">End</label><input id="dfn" type="time"></div></div>' +
+      '<div class="field"><label for="dfo">Note (optional)</label><input id="dfo" placeholder="For example: Doctor’s appointment"></div><div class="muted" style="font-size:13px" id="dfr"></div>' +
+      '<div class="error-box" id="dfx" hidden></div><div class="row"><button class="btn secondary" id="dfc" type="button">Cancel</button><button class="btn" id="dfv" type="button">Save</button></div>');
+    var q = function (x) { return m.el.querySelector(x); };
+    function fill() {
+      var sf = C.empShiftFor(data, q('#dfe').value), d = q('#dfd').value, inf = sf.info(d), pat = sf.regular(d), reg = pat && pat.days[String(C.dow(d))];
+      var work = !inf.off && !inf.closed;
+      q('#dfw1').checked = work; q('#dfw0').checked = !work; q('#dft').hidden = !work;
+      q('#dfs').value = work ? inf.start : (reg ? reg[0] : '08:00'); q('#dfn').value = work ? inf.end : (reg ? reg[1] : '16:30'); q('#dfo').value = inf.note || '';
+      q('#dfr').innerHTML = (inf.closed ? 'The school is closed that day. ' : '') + 'Regular that day: ' + (reg ? esc(shiftText(d, { start: reg[0], end: reg[1] })) : 'off') + '.' + (inf.changed ? ' <button class="linkbtn" type="button" id="dfb">Back to regular</button>' : '');
+      var bk = q('#dfb'); if (bk) bk.onclick = async function () {
+        try { VA.must(await sb.rpc('va_emp_day_set', { p_emp: q('#dfe').value, p_day: q('#dfd').value, p_working: false, p_start: null, p_end: null, p_note: null, p_reset: true })); }
+        catch (x) { q('#dfx').textContent = VA.errText(x); q('#dfx').hidden = false; return; }
+        m.close(); VA.toast('Back to the regular schedule'); viewSchedule();
+      };
+    }
+    q('#dfe').onchange = fill; q('#dfd').onchange = fill; fill();
+    q('#dfw1').onchange = q('#dfw0').onchange = function () { q('#dft').hidden = !q('#dfw1').checked; };
+    q('#dfc').onclick = m.close;
+    q('#dfv').onclick = async function () {
+      var er = q('#dfx'); er.hidden = true; this.disabled = true;
+      try { VA.must(await sb.rpc('va_emp_day_set', { p_emp: q('#dfe').value, p_day: q('#dfd').value, p_working: q('#dfw1').checked, p_start: q('#dfs').value || null, p_end: q('#dfn').value || null, p_note: q('#dfo').value, p_reset: false })); }
+      catch (x) { er.textContent = VA.errText(x); er.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast('Day changed'); viewSchedule();
+    };
   }
 
   async function viewReports() {
@@ -2777,6 +2931,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
+    if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
     if (need && !can(need)) {
       if (myEmp && !Array.prototype.some.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); })) { location.replace('#myhours'); return; }
       var first = Array.prototype.find.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); });
@@ -2805,12 +2960,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'log') viewLog(h.split('/')[1]);
     else if (top === 'staff') viewStaff();
     else if (top === 'myhours') viewMyHours();
+    else if (top === 'schedule') viewSchedule();
     else viewDashboard();
   }
   window.addEventListener('hashchange', function () { route(); });
   try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
   if (myEmp) document.getElementById('navmy').hidden = false;
   await reload();
+  document.getElementById('navws').hidden = !((can('staff') && empOn()) || myEmp);
 
   // ---------- Live updates ----------
   // Pages with forms (Log services, settings, staff, required services) aren't redrawn while

@@ -344,29 +344,75 @@ const C = (function () { const module = { exports: {} };
   // Employee hours between two dates: days, weeks (Sunday to Saturday) and the total.
   // rule = { lunch_min, lunch_after } takes lunch off days longer than lunch_after hours.
   // An entry with no clock-out counts 0 and is flagged, except today's (still at work).
-  function empHours(punches, tz, from, to, rule, now) {
-    now = now || new Date(); rule = rule || {};
+  // opts.shiftFor(date) gives that day's schedule {start, end} ('HH:MM') or null.
+  // opts.setHours counts only time inside the scheduled hours. opts.grace = minutes before "late".
+  function empHours(punches, tz, from, to, rule, now, opts) {
+    now = now || new Date(); rule = rule || {}; opts = opts || {};
     var today = localDate(now, tz), lunchMin = Number(rule.lunch_min) || 0, after = (Number(rule.lunch_after) || 0) * 60;
+    var grace = Number(opts.grace) || 0, sf = opts.shiftFor, setH = !!opts.setHours && !!sf;
     var byDay = {};
     (punches || []).forEach(function (p) {
       var d = localDate(new Date(p.in_at), tz);
       if (d < from || d > to) return;
-      var open = !p.out_at, mins = open ? (d === today ? Math.max(0, (now - new Date(p.in_at)) / 60000) : 0) : Math.max(0, (new Date(p.out_at) - new Date(p.in_at)) / 60000);
-      (byDay[d] = byDay[d] || []).push({ id: p.id, in_at: p.in_at, out_at: p.out_at, mins: mins, open: open, working: open && d === today, missing: open && d !== today, edits: p.edits || [] });
+      (byDay[d] = byDay[d] || []).push(p);
     });
-    var days = Object.keys(byDay).sort().map(function (d) {
-      var ents = byDay[d].sort(function (a, b) { return a.in_at < b.in_at ? -1 : 1; });
-      var mins = ents.reduce(function (a, e) { return a + e.mins; }, 0);
+    var dates = Object.keys(byDay);
+    if (sf) for (var x = from; x <= to && x <= today; x = addDays(x, 1)) if (!byDay[x] && sf(x)) dates.push(x);
+    var days = dates.sort().map(function (d) {
+      var shift = sf ? sf(d) : null, flags = [];
+      var ws = shift ? zoned(d, shift.start, tz) : null, we = shift ? zoned(d, shift.end, tz) : null;
+      var ents = (byDay[d] || []).slice().sort(function (a, b) { return a.in_at < b.in_at ? -1 : 1; }).map(function (p) {
+        var open = !p.out_at, working = open && d === today, inT = new Date(p.in_at), outT = p.out_at ? new Date(p.out_at) : (working ? now : null);
+        var mins = outT ? Math.max(0, (outT - inT) / 60000) : 0, cin = null, cout = null, counted = mins;
+        if (setH) {
+          if (shift && outT) { var a = Math.max(inT, ws), b = Math.min(outT, we); counted = b > a ? (b - a) / 60000 : 0; if (b > a) { cin = new Date(a).toISOString(); cout = new Date(b).toISOString(); } }
+          else counted = 0;
+        }
+        return { id: p.id, in_at: p.in_at, out_at: p.out_at, mins: mins, counted: counted, cin: cin, cout: cout, open: open, working: working, missing: open && !working, edits: p.edits || [] };
+      });
+      if (shift && ents.length) {
+        var late = Math.round((new Date(ents[0].in_at) - ws) / 60000);
+        if (late > grace) flags.push({ k: 'late', t: 'In ' + late + ' min late' });
+        var last = ents[ents.length - 1];
+        if (last.out_at) { var early = Math.round((we - new Date(last.out_at)) / 60000); if (early > grace) flags.push({ k: 'early', t: 'Left ' + early + ' min early' }); }
+      }
+      if (sf && !shift && ents.length) flags.push({ k: 'unsched', t: setH ? 'Not scheduled · 0 counted' : 'Not scheduled' });
+      var noClock = shift && !ents.length && (d < today || now > we);
+      if (shift && !ents.length) { if (noClock) flags.push({ k: 'noclock', t: 'Scheduled, no clock-in' }); else return null; }
+      var mins = ents.reduce(function (a, e) { return a + e.counted; }, 0);
       var lunch = lunchMin && mins > after && !ents.some(function (e) { return e.working; }) ? Math.min(lunchMin, mins) : 0;
-      return { date: d, entries: ents, mins: mins, lunch: lunch, net: mins - lunch, missing: ents.some(function (e) { return e.missing; }) };
-    });
-    var weeks = [], wk = null;
+      return { date: d, shift: shift, entries: ents, mins: mins, lunch: lunch, net: mins - lunch, flags: flags, missing: ents.some(function (e) { return e.missing; }) };
+    }).filter(Boolean);
+    var weeks = [], wk = null, limit = Number(opts.limit) || 0;
     days.forEach(function (d) {
       var start = addDays(d.date, -dow(d.date));
       if (!wk || wk.start !== start) { wk = { start: start, net: 0, days: [] }; weeks.push(wk); }
       wk.net += d.net; wk.days.push(d);
     });
+    weeks.forEach(function (w) { w.over = limit ? w.net > limit * 60 : w.net > 40 * 60; w.limit = limit || null; });
     return { days: days, weeks: weeks, total: days.reduce(function (a, d) { return a + d.net; }, 0), missing: days.filter(function (d) { return d.missing; }).length };
+  }
+
+  // A schedule lookup for one employee. sched = { patterns, changes, closed }
+  function empShiftFor(sched, empId) {
+    sched = sched || {};
+    var pats = (sched.patterns || []).filter(function (p) { return p.employee_id === empId; }).sort(function (a, b) { return a.effective_from < b.effective_from ? -1 : 1; });
+    var chg = {}; (sched.changes || []).forEach(function (c) { if (c.employee_id === empId) chg[c.day] = c; });
+    var closed = {}; (sched.closed || []).forEach(function (d) { closed[d] = true; });
+    var f = function (d) {
+      if (closed[d]) return null;
+      var c = chg[d]; if (c) return c.working ? { start: c.start, end: c.end, changed: true, note: c.note } : null;
+      var p = null; for (var i = 0; i < pats.length; i++) if (pats[i].effective_from <= d) p = pats[i];
+      var v = p && p.days ? p.days[String(dow(d))] : null;
+      return v ? { start: v[0], end: v[1] } : null;
+    };
+    f.info = function (d) {
+      if (closed[d]) return { closed: true };
+      var c = chg[d]; if (c) return c.working ? { start: c.start, end: c.end, changed: true, note: c.note } : { off: true, changed: true, note: c.note };
+      var r = f(d); return r || { off: true };
+    };
+    f.regular = function (d) { var p = null; for (var i = 0; i < pats.length; i++) if (pats[i].effective_from <= d) p = pats[i]; return p; };
+    return f;
   }
 
   var api = {
@@ -374,7 +420,7 @@ const C = (function () { const module = { exports: {} };
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
     groupByDay: groupByDay, studentSummary: studentSummary, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
-    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, fmtMD: fmtMD
+    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, empShiftFor: empShiftFor, fmtMD: fmtMD
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VACalc = api;
@@ -1110,7 +1156,9 @@ async function empHoursPdf(PDFLib, C, d, now) {
     if (o.maxW) while (w > o.maxW && s2.length > 3) { s2 = s2.slice(0, -2) + '…'; s2 = safe(f, s2); w = f.widthOfTextAtSize(s2, sz); }
     page.drawText(s2, { x: o.right ? x - w : o.center ? x - w / 2 : x, y: y - sz, size: sz, font: f, color: o.color || ink }); }
   function h2(m) { return (Math.round(m / 60 * 100) / 100).toFixed(2); }
-  var res = C.empHours(d.punches || [], tz, d.from, d.to, rule, now || new Date());
+  var sch = d.schedule || {}, hasS = (sch.patterns || []).some(function (p) { return p.employee_id === e.id; }) || (sch.changes || []).some(function (c) { return c.employee_id === e.id; });
+  var setH = !!e.set_hours && hasS;
+  var res = C.empHours(d.punches || [], tz, d.from, d.to, rule, now || new Date(), { shiftFor: hasS ? C.empShiftFor(sch, e.id) : null, setHours: e.set_hours, grace: sch.grace, limit: e.week_limit });
   // Letterhead
   tx(lh.name || d.school.name, W / 2, { bold: true, size: 14, center: true }); y -= 18;
   [lh.line2, lh.street, lh.city, [lh.phone, lh.website].filter(Boolean).join(' · ')].filter(Boolean).forEach(function (l) { tx(l, W / 2, { size: 9.5, center: true, color: grey }); y -= 13; });
@@ -1120,7 +1168,7 @@ async function empHoursPdf(PDFLib, C, d, now) {
   tx('Dates: ', M, { size: 10.5 }); tx(C.fmtMD(d.from) + ' - ' + C.fmtMD(d.to) + ', ' + d.to.slice(0, 4), M + 60, { bold: true, size: 10.5 }); tx('Total hours: ', W / 2, { size: 10.5 }); tx(h2(res.total), W / 2 + 70, { bold: true, size: 10.5 }); y -= 24;
   var cols = [M, M + 92, M + 160, M + 236, M + 290, M + 344, M + 360];   // date, in, out, time(r), lunch(r), hours(r), note
   function head() {
-    [['Date', cols[0]], ['In', cols[1]], ['Out', cols[2]]].forEach(function (c) { tx(c[0], c[1], { bold: true, size: 8.5, color: grey }); });
+    [['Date', cols[0]], [setH ? 'Counted in' : 'In', cols[1]], [setH ? 'Counted out' : 'Out', cols[2]]].forEach(function (c) { tx(c[0], c[1], { bold: true, size: 8.5, color: grey }); });
     tx('Time', cols[3], { bold: true, size: 8.5, color: grey, right: true }); tx('Lunch', cols[4], { bold: true, size: 8.5, color: grey, right: true }); tx('Hours', cols[5], { bold: true, size: 8.5, color: grey, right: true }); tx('Note', cols[6], { bold: true, size: 8.5, color: grey });
     y -= 12; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.8, color: grey }); y -= 4;
   }
@@ -1129,12 +1177,22 @@ async function empHoursPdf(PDFLib, C, d, now) {
   if (!res.days.length) { y -= 6; tx('No time between these dates.', M, { color: grey }); y -= 14; }
   res.weeks.forEach(function (w) {
     w.days.forEach(function (dd) {
+      if (!dd.entries.length) {
+        need(15); tx(C.fmtDate(dd.date), cols[0]); tx('-', cols[1]); tx('-', cols[2]); tx('-', cols[3], { right: true }); tx('-', cols[4], { right: true }); tx('0.00', cols[5], { right: true, bold: true });
+        tx(dd.flags.map(function (f) { return f.t; }).join('; '), cols[6], { size: 8.5, color: PDFLib.rgb(0.7, 0.1, 0.1), maxW: W - M - cols[6] });
+        y -= 12; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.4, color: line }); y -= 3;
+      }
       dd.entries.forEach(function (en, i) {
         need(15);
-        var note = en.missing ? 'No clock-out' : en.working ? 'At work' : (en.edits && en.edits.length ? 'Edited: ' + en.edits[en.edits.length - 1].note : '');
+        var bits = [];
+        if (i === 0) dd.flags.forEach(function (f) { bits.push(f.t); });
+        if (en.missing) bits.push('No clock-out'); else if (en.working) bits.push('At work');
+        if (setH && en.out_at) bits.push('Clocked ' + C.fmtTime(en.in_at, tz) + '-' + C.fmtTime(en.out_at, tz));
+        if (en.edits && en.edits.length) bits.push('Edited: ' + en.edits[en.edits.length - 1].note);
+        var note = bits.join('; ');
         if (i === 0) tx(C.fmtDate(dd.date), cols[0]);
-        tx(C.fmtTime(en.in_at, tz), cols[1]); tx(en.out_at ? C.fmtTime(en.out_at, tz) : '-', cols[2]);
-        tx(en.out_at || en.working ? h2(en.mins) : '-', cols[3], { right: true });
+        tx(setH ? (en.cin ? C.fmtTime(en.cin, tz) : '-') : C.fmtTime(en.in_at, tz), cols[1]); tx(setH ? (en.cout ? C.fmtTime(en.cout, tz) : '-') : (en.out_at ? C.fmtTime(en.out_at, tz) : '-'), cols[2]);
+        tx(en.out_at || en.working ? h2(setH ? en.counted : en.mins) : '-', cols[3], { right: true });
         if (i === dd.entries.length - 1) { tx(dd.lunch ? '-' + h2(dd.lunch) : '-', cols[4], { right: true }); tx(h2(dd.net), cols[5], { right: true, bold: true }); }
         if (note) tx(note, cols[6], { size: 8.5, color: en.missing ? PDFLib.rgb(0.7, 0.1, 0.1) : grey, maxW: W - M - cols[6] });
         y -= 12; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.4, color: line }); y -= 3;
@@ -1142,12 +1200,13 @@ async function empHoursPdf(PDFLib, C, d, now) {
     });
     need(16);
     page.drawRectangle({ x: M, y: y - 13, width: W - 2 * M, height: 15, color: band });
-    tx('Week of ' + C.fmtMD(w.start), cols[0] + 3, { bold: true }); tx(h2(w.net), cols[5], { bold: true, right: true });
-    if (w.net > 40 * 60) tx('Over 40 hours', cols[6], { size: 8.5, color: PDFLib.rgb(0.6, 0.35, 0.05) });
+    tx('Week of ' + C.fmtMD(w.start) + (w.limit ? ' (limit ' + w.limit + ')' : ''), cols[0] + 3, { bold: true }); tx(h2(w.net), cols[5], { bold: true, right: true });
+    if (w.over) tx(w.limit ? 'Over the ' + w.limit + '-hour limit' : 'Over 40 hours', cols[6], { size: 8.5, bold: !!w.limit, color: w.limit ? PDFLib.rgb(0.7, 0.1, 0.1) : PDFLib.rgb(0.6, 0.35, 0.05) });
     y -= 19;
   });
   need(20); y -= 2; tx('Total', cols[0], { bold: true, size: 10.5 }); tx(h2(res.total), cols[5], { bold: true, size: 10.5, right: true }); y -= 22;
   need(30);
+  if (setH) { tx('Counts scheduled hours only: time before the scheduled start or after the scheduled end is not counted. Real clock times are kept.', M, { size: 8, color: grey }); y -= 12; }
   tx((rule.lunch_min ? 'Lunch: ' + rule.lunch_min + ' minutes taken off days longer than ' + rule.lunch_after + ' hours. ' : '') + 'Printed ' + new Date(now || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' from Vono Academy records.', M, { size: 8, color: grey });
   if (res.missing) { y -= 12; tx('Days marked "No clock-out" count 0 hours until the director fixes them.', M, { size: 8, color: grey }); }
   return { bytes: await doc.save(), total: res.total };
