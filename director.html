@@ -1852,11 +1852,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="label-caps" style="margin-top:6px">Write-up categories</div><div id="ncats" style="display:flex;gap:8px;flex-wrap:wrap"></div>' +
       '<div class="row" style="align-items:flex-end"><div class="field"><label for="ncn">Add a category</label><input id="ncn" placeholder="For example: Professionalism"></div><button class="btn secondary" id="nca" type="button" style="flex:0 0 auto">Add</button></div>' +
       '<div class="label-caps" style="margin-top:6px">Program</div>' +
-      '<div class="field"><label for="npgs">Program this school teaches</label><select id="npgs"><option value="">Choose a program</option>' +
+      '<div class="field"><label for="npgs">Program</label><select id="npgs"><option value="">Choose a program</option>' +
         PROGRAMS.map(function (p) { return '<option' + (ns.program === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') +
         '<option value="__other"' + (ns.program && PROGRAMS.indexOf(ns.program) < 0 ? ' selected' : '') + '>Other (type your own)</option></select>' +
         '<input id="npg" value="' + esc(ns.program && PROGRAMS.indexOf(ns.program) < 0 ? ns.program : '') + '" placeholder="Type your program name" style="margin-top:8px"' + (ns.program && PROGRAMS.indexOf(ns.program) < 0 ? '' : ' hidden') + '>' +
-        '<span class="hint">Shown on transcripts and state forms, and picks the starter services list.</span></div>' +
+        '<span class="hint">The short name, for example Cosmetology. Shown on transcripts and state forms.</span></div>' +
       f('nlv', 'Levels (optional), in order, separated by commas', (S.school.levels || []).join(', '), 'Leave blank if your school doesn’t use levels. If you add them (for example: Level 1, Level 2), they show on the Attendance Reporting Notice and “Start a new semester” can move students up one level.') +
       '<div class="label-caps" style="margin-top:6px">Letterhead and replies</div>' +
       '<div class="row">' + f('nl1', 'School name on letters', lh.name) + f('nl2', 'Second line', lh.line2, '', 'For example: School of Cosmetology') + '</div>' +
@@ -1864,7 +1864,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row">' + f('nl5', 'Website', lh.website) + f('nl6', 'Office phone', lh.phone) + '</div>' +
       f('nl9', 'School license number', lh.license, 'Your state board school license number. Used on state forms.') +
       '<div class="row">' + f('nl7', 'Letters signed by', lh.signer_name) + f('nl8', 'Their title', lh.signer_title) + '</div>' +
-      f('nlp', 'Program name used in letters', lh.program_name, 'For example: Coastal Beauty Institute Cosmetology Program') +
+      f('nlp', 'Full name for letters (optional)', lh.program_name, 'Used in letters, for example: Coastal Beauty Institute Cosmetology Program. Leave blank to use the school name.') +
       f('nrt', 'Replies go to (office email)', ns.reply_to, 'When a student replies to a notice email, it goes here.', 'office@school.edu') +
       '<div class="field"><label>Logo</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div id="nlogo" style="min-height:56px;display:flex;align-items:center"></div><label class="btn secondary small" style="cursor:pointer">Upload logo<input id="nlf" type="file" accept="image/png,image/jpeg" hidden></label><button class="btn secondary small" id="nlr" type="button">Remove</button></div><span class="hint">PNG or JPG. Shown centered at the top of letters.</span></div>' +
       '<div class="label-caps" style="margin-top:6px">Dismissal letter</div>' +
