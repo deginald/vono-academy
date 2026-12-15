@@ -67,6 +67,21 @@ body { min-height: 100dvh; }
 .side .foot .who { font-size: 13px; color: var(--soft); padding: 0 4px; }
 .side .clockbtn { background: var(--teal); color: #fff; }
 .side .outbtn { background: rgba(255,255,255,0.08); color: #fff; }
+.side .mtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.side .menubtn { display: none; align-items: center; gap: 8px; border: 0; border-radius: 10px; background: rgba(255,255,255,0.1); color: #fff; font: 700 14px Inter, sans-serif; min-height: 42px; padding: 0 14px; cursor: pointer; }
+.side .mbody { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+/* Dashboard shortcuts */
+.qk { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.qk button { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--qc); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); cursor: pointer; font: inherit; color: var(--ink); min-height: 44px; }
+.qk button:hover { box-shadow: 0 4px 14px rgba(20,33,61,0.12); }
+.qk button:focus-visible { outline: 3px solid var(--qc); outline-offset: 2px; }
+.qk .ic { width: 40px; height: 40px; border-radius: 11px; background: var(--qbg); color: var(--qc); display: flex; align-items: center; justify-content: center; }
+.qk b { font-size: 15px; } .qk span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.qk .q-blue { --qc: #2563EB; --qbg: #DBEAFE; } .qk .q-teal { --qc: #0F766E; --qbg: #CCFBF1; } .qk .q-indigo { --qc: #4F46E5; --qbg: #E0E7FF; }
+.qk .q-purple { --qc: #9333EA; --qbg: #F3E8FF; } .qk .q-slate { --qc: #475569; --qbg: #E2E8F0; }
+.pick { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.pick button { display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px 14px; font: 500 15px Inter, sans-serif; color: var(--ink); cursor: pointer; min-height: 44px; }
+.pick button:hover, .pick button:focus-visible { border-color: var(--teal); background: #F0FAF8; }
 main { flex: 999 1 560px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .head h1 { font-size: 28px; }
@@ -102,13 +117,26 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 @media (max-width: 900px) { .daygrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .datechip { display: inline-flex; align-items: center; gap: 6px; background: #EEF0F4; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; margin: 0 6px 6px 0; }
 .datechip button { border: 0; background: none; cursor: pointer; font-size: 15px; color: var(--muted); }
-@media (max-width: 720px) { .side { max-width: none; flex-basis: 100%; } main { padding: 18px 14px; } .side .foot { flex-direction: row; flex-wrap: wrap; } }
+@media (max-width: 900px) {
+  .shell { flex-direction: column; flex-wrap: nowrap; }
+  .side { max-width: none; flex: 0 0 auto; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); position: sticky; top: 0; z-index: 30; }
+  .side .menubtn { display: flex; }
+  .side .mbody { display: none; padding: 8px 0 6px; max-height: calc(100dvh - 70px); overflow: auto; }
+  .side.open .mbody { display: flex; }
+  .side .school { margin: 6px 0 8px 2px; }
+  .side .foot { display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px; }
+  .side .foot .clockbtn { grid-column: 1 / -1; }
+  .side .foot .who { grid-column: 1 / -1; }
+  main { padding: 18px 14px; }
+}
+@media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
 </style>
 </head>
 <body>
 <div class="shell">
-  <nav class="side">
-    <div id="brand"></div>
+  <nav class="side" id="side">
+    <div class="mtop"><div id="brand"></div><button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="mbody"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path id="menuicon" d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menulbl">Menu</span></button></div>
+    <div class="mbody" id="mbody">
     <div class="school" id="schoolname"></div>
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
@@ -125,6 +153,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       <button class="btn outbtn" id="acct" type="button">My account</button>
       <button class="btn outbtn" id="out" type="button">Sign out</button>
       <div class="who" id="whoami"></div>
+    </div>
     </div>
   </nav>
   <main id="main"><div class="loading">Loading…</div></main>
@@ -154,6 +183,16 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   };
   var css = Object.keys(HIDE).filter(function (p) { return !can(p); }).map(function (p) { return HIDE[p].split(', ').map(function (x) { return '#main ' + x; }).join(', ') + ' { display: none !important; }'; }).join('\n');
   if (css) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+  // Phones and small tablets: the menu folds into a Menu button
+  var side = document.getElementById('side'), menubtn = document.getElementById('menubtn');
+  function setMenu(open) {
+    side.classList.toggle('open', open); menubtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.getElementById('menulbl').textContent = open ? 'Close' : 'Menu';
+    document.getElementById('menuicon').setAttribute('d', open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16');
+  }
+  menubtn.onclick = function () { setMenu(!side.classList.contains('open')); };
+  window.addEventListener('hashchange', function () { setMenu(false); });
+  document.getElementById('mbody').addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
   document.getElementById('out').onclick = VA.signOut;
   document.getElementById('acct').onclick = function () { VA.accountModal(who); };
 
@@ -298,6 +337,55 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     });
   }
 
+  // ---------- Dashboard shortcuts ----------
+  var QK = [
+    { id: 'add', p: 'students_edit', c: 'blue', t: 'Add a student', d: 'New enrollment', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>' },
+    { id: 'log', p: 'services_log', c: 'teal', t: 'Log services', d: 'For one or more students', icon: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>' },
+    { id: 'time', p: 'time_fix', c: 'indigo', t: 'Fix a time entry', d: 'Or excuse an absence', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { id: 'wu', p: 'notices_send', c: 'purple', t: 'Write-up', d: 'For a student', icon: '<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/>' },
+    { id: 'hours', p: 'reports', c: 'slate', t: 'Monthly hours', d: 'Last month’s report', desk: true, icon: '<path d="M3 20h18M6 16V10M11 16V5M16 16v-8"/>' }
+  ];
+  function shortcutsHTML() {
+    var list = QK.filter(function (q) { return can(q.p); });
+    if (!list.length) return '';
+    return '<div class="qk" id="qk">' + list.map(function (q) {
+      return '<button type="button" class="q-' + q.c + (q.desk ? ' q-desk' : '') + '" data-qk="' + q.id + '"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + q.icon + '</svg></div><div><b>' + q.t + '</b><br><span>' + q.d + '</span></div></button>';
+    }).join('') + '</div>';
+  }
+  function pickStudent(title, done) {
+    var list = activeStudents().slice().sort(function (a, b) { return fullName(a).localeCompare(fullName(b)); });
+    var m = VA.modal('<h2>' + esc(title) + '</h2><div class="field"><label for="pkq">Which student?</label><input id="pkq" placeholder="Type a name or student ID" autocomplete="off"></div><div class="pick" id="pkl"></div><div class="row"><button class="btn secondary" id="pkx" type="button">Cancel</button></div>');
+    var q = m.el.querySelector('#pkq'), box = m.el.querySelector('#pkl');
+    function draw() {
+      var t = q.value.trim().toLowerCase();
+      var hits = list.filter(function (s) { return !t || fullName(s).toLowerCase().indexOf(t) >= 0 || String(s.student_code).toLowerCase().indexOf(t) === 0; }).slice(0, 40);
+      box.innerHTML = hits.length ? hits.map(function (s) { var cls = S.classById[s.class_id]; return '<button type="button" data-pk="' + s.id + '"><b>' + esc(fullName(s)) + '</b><span class="muted">ID ' + esc(s.student_code) + (cls ? ' · ' + esc(cls.name) : '') + '</span></button>'; }).join('') : '<div class="muted">No student matches.</div>';
+      box.querySelectorAll('[data-pk]').forEach(function (b) { b.onclick = function () { m.close(); done(S.studentById[b.dataset.pk]); }; });
+    }
+    q.oninput = draw; draw();
+    q.onkeydown = function (e) { if (e.key === 'Enter') { var f = box.querySelector('[data-pk]'); if (f) f.click(); } };
+    m.el.querySelector('#pkx').onclick = m.close;
+    setTimeout(function () { q.focus(); }, 30);
+  }
+  function wireShortcuts() {
+    var box = document.getElementById('qk'); if (!box) return;
+    box.querySelectorAll('[data-qk]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.qk;
+        if (k === 'add') studentForm(null);
+        else if (k === 'log') location.hash = '#log';
+        else if (k === 'time') pickStudent('Fix a time entry', function (s) { pendingScroll = 'trec'; location.hash = '#student/' + s.id; });
+        else if (k === 'wu') pickStudent('Write-up', function (s) { writeupForm(s); });
+        else if (k === 'hours') {
+          var d = new Date(), tzv = tz(), ymNow = C.localDate(d, tzv).slice(0, 7).split('-');
+          var y = +ymNow[0], mo = +ymNow[1] - 1; if (mo === 0) { y--; mo = 12; }
+          rep.tab = 'hours'; rep.ym = y + '-' + String(mo).padStart(2, '0'); location.hash = '#reports';
+        }
+      };
+    });
+  }
+  var pendingScroll = null;
+
   function viewDashboard() {
     var t = tz(), today = C.localDate(new Date(), t);
     var hour = +new Date().toLocaleString('en-US', { timeZone: t, hour: 'numeric', hourCycle: 'h23' });
@@ -338,7 +426,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         (S.locked.staff ? S.locked.staff + ' staff' + (can('staff') ? ': unlock on the <a href="#staff">Staff page</a>.' : '.') + ' ' : '') +
         (S.locked.students ? S.locked.students + ' student' + (S.locked.students === 1 ? '' : 's') + (can('students_edit') ? ': open the <a href="#students">student</a> to unlock.' : '.') : '') + '</div></section>';
     }
-    main.innerHTML = head(support ? S.school.name : greet + ', ' + ((S.me.name || '').split(' ')[0] || 'there'), esc(sub)) + setup +
+    main.innerHTML = head(support ? S.school.name : greet + ', ' + ((S.me.name || '').split(' ')[0] || 'there'), esc(sub)) + (support ? '' : shortcutsHTML()) + setup +
       '<div class="stats">' +
       '<div class="stat"><div class="k">Students enrolled</div><div class="v">' + act.length + '</div><div class="s">' + S.classes.length + ' class' + (S.classes.length === 1 ? '' : 'es') + '</div></div>' +
       '<div class="stat"><div class="k">Clocked in now</div><div class="v">' + inNow.length + '</div><div class="s">' + lateToday + ' late today</div></div>' +
@@ -349,6 +437,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         : '<div class="muted">No students have absence warnings right now.</div>') + '</section>';
     bindRows();
     bindOverLimit();
+    wireShortcuts();
   }
 
   // ---------- Students list ----------
@@ -454,7 +543,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         (s.locked_at ? '<span style="color:var(--red);font-size:14px;font-weight:600">Locked ' + fmtDT(s.locked_at) + ' after too many wrong passwords</span><button class="btn small" id="sunl" type="button">Unlock</button>' : '') +
         '<button class="btn secondary small" id="sreset" type="button">Reset password</button></div>' : '') + '</section>' +
       servicesSection(s) +
-      '<section class="card"><div class="head" style="margin-bottom:12px"><h2 style="margin:0">Time records</h2><button class="btn secondary small" id="addt" type="button">Add missed time</button></div>' +
+      '<section class="card" id="trec"><div class="head" style="margin-bottom:12px"><h2 style="margin:0">Time records</h2><button class="btn secondary small" id="addt" type="button">Add missed time</button></div>' +
       (ps.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" class="num">Hours</th><th scope="col">Note</th><th scope="col"><br></th></tr></thead><tbody>' +
         ps.map(function (p) {
           var dur = ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000;
@@ -495,6 +584,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     }
     bindExcuse();
     var wub = document.getElementById('wu'); if (wub) wub.onclick = function () { writeupForm(s); };
+    if (pendingScroll) { var jump = document.getElementById(pendingScroll); pendingScroll = null; if (jump) setTimeout(function () { jump.scrollIntoView({ block: 'start' }); }, 250); }
     var prb = document.getElementById('prs'); if (prb) prb.onclick = function () { progressForm(s); };
     var trb = document.getElementById('trb'); if (trb) trb.onclick = function () { openTranscript(s); };
     var sfb = document.getElementById('sfb');
