@@ -328,12 +328,43 @@
       { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
   }
 
+  // "Nov 29" (no weekday)
+  function fmtMD(dateStr) { var a = String(dateStr).split('-').map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); }
+
+  // Employee hours between two dates: days, weeks (Sunday to Saturday) and the total.
+  // rule = { lunch_min, lunch_after } takes lunch off days longer than lunch_after hours.
+  // An entry with no clock-out counts 0 and is flagged, except today's (still at work).
+  function empHours(punches, tz, from, to, rule, now) {
+    now = now || new Date(); rule = rule || {};
+    var today = localDate(now, tz), lunchMin = Number(rule.lunch_min) || 0, after = (Number(rule.lunch_after) || 0) * 60;
+    var byDay = {};
+    (punches || []).forEach(function (p) {
+      var d = localDate(new Date(p.in_at), tz);
+      if (d < from || d > to) return;
+      var open = !p.out_at, mins = open ? (d === today ? Math.max(0, (now - new Date(p.in_at)) / 60000) : 0) : Math.max(0, (new Date(p.out_at) - new Date(p.in_at)) / 60000);
+      (byDay[d] = byDay[d] || []).push({ id: p.id, in_at: p.in_at, out_at: p.out_at, mins: mins, open: open, working: open && d === today, missing: open && d !== today, edits: p.edits || [] });
+    });
+    var days = Object.keys(byDay).sort().map(function (d) {
+      var ents = byDay[d].sort(function (a, b) { return a.in_at < b.in_at ? -1 : 1; });
+      var mins = ents.reduce(function (a, e) { return a + e.mins; }, 0);
+      var lunch = lunchMin && mins > after && !ents.some(function (e) { return e.working; }) ? Math.min(lunchMin, mins) : 0;
+      return { date: d, entries: ents, mins: mins, lunch: lunch, net: mins - lunch, missing: ents.some(function (e) { return e.missing; }) };
+    });
+    var weeks = [], wk = null;
+    days.forEach(function (d) {
+      var start = addDays(d.date, -dow(d.date));
+      if (!wk || wk.start !== start) { wk = { start: start, net: 0, days: [] }; weeks.push(wk); }
+      wk.net += d.net; wk.days.push(d);
+    });
+    return { days: days, weeks: weeks, total: days.reduce(function (a, d) { return a + d.net; }, 0), missing: days.filter(function (d) { return d.missing; }).length };
+  }
+
   var api = {
     partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
     groupByDay: groupByDay, studentSummary: studentSummary, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
-    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate
+    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, fmtMD: fmtMD
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VACalc = api;

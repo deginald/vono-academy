@@ -712,6 +712,63 @@ async function fillForm(PDFLib, srcB64, mapping, vals) {
   return await doc.save();
 }
 
+
+// ---------- Employee hours PDF ----------
+async function empHoursPdf(PDFLib, C, d, now) {
+  var doc = await PDFLib.PDFDocument.create();
+  var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+  var W = 612, H = 792, M = 54, page = doc.addPage([W, H]), y = H - M;
+  var ink = PDFLib.rgb(0.08, 0.13, 0.24), blue = PDFLib.rgb(0.12, 0.31, 0.4), grey = PDFLib.rgb(0.42, 0.45, 0.52), line = PDFLib.rgb(0.85, 0.87, 0.9), band = PDFLib.rgb(0.96, 0.965, 0.975);
+  var set = noticeSettings(d.school), lh = set.letterhead, tz = d.school.timezone, e = d.employee;
+  var em = (d.school.notice_settings || {}).emp || {}, rule = { lunch_min: Number(em.lunch_min) || 0, lunch_after: em.lunch_after == null ? 6 : Number(em.lunch_after) };
+  function safe(f, t) { t = String(t == null ? '' : t); var o = ''; for (var i = 0; i < t.length; i++) { try { f.encodeText(t[i]); o += t[i]; } catch (x) { o += t[i] === '−' ? '-' : t[i] === '–' ? '-' : '?'; } } return o; }
+  function tx(t, x, o) { o = o || {}; var f = o.bold ? bold : font, sz = o.size || 9.5, s2 = safe(f, t); var w = f.widthOfTextAtSize(s2, sz);
+    if (o.maxW) while (w > o.maxW && s2.length > 3) { s2 = s2.slice(0, -2) + '…'; s2 = safe(f, s2); w = f.widthOfTextAtSize(s2, sz); }
+    page.drawText(s2, { x: o.right ? x - w : o.center ? x - w / 2 : x, y: y - sz, size: sz, font: f, color: o.color || ink }); }
+  function h2(m) { return (Math.round(m / 60 * 100) / 100).toFixed(2); }
+  var res = C.empHours(d.punches || [], tz, d.from, d.to, rule, now || new Date());
+  // Letterhead
+  tx(lh.name || d.school.name, W / 2, { bold: true, size: 14, center: true }); y -= 18;
+  [lh.line2, lh.street, lh.city, [lh.phone, lh.website].filter(Boolean).join(' · ')].filter(Boolean).forEach(function (l) { tx(l, W / 2, { size: 9.5, center: true, color: grey }); y -= 13; });
+  y -= 4; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 1.5, color: ink }); y -= 18;
+  tx('Employee Hours', M, { bold: true, size: 16, color: blue }); y -= 26;
+  tx('Employee: ', M, { size: 10.5 }); tx(e.name, M + 60, { bold: true, size: 10.5 }); tx('Employee ID: ', W / 2, { size: 10.5 }); tx(e.employee_code, W / 2 + 70, { bold: true, size: 10.5 }); y -= 16;
+  tx('Dates: ', M, { size: 10.5 }); tx(C.fmtMD(d.from) + ' - ' + C.fmtMD(d.to) + ', ' + d.to.slice(0, 4), M + 60, { bold: true, size: 10.5 }); tx('Total hours: ', W / 2, { size: 10.5 }); tx(h2(res.total), W / 2 + 70, { bold: true, size: 10.5 }); y -= 24;
+  var cols = [M, M + 92, M + 160, M + 236, M + 290, M + 344, M + 360];   // date, in, out, time(r), lunch(r), hours(r), note
+  function head() {
+    [['Date', cols[0]], ['In', cols[1]], ['Out', cols[2]]].forEach(function (c) { tx(c[0], c[1], { bold: true, size: 8.5, color: grey }); });
+    tx('Time', cols[3], { bold: true, size: 8.5, color: grey, right: true }); tx('Lunch', cols[4], { bold: true, size: 8.5, color: grey, right: true }); tx('Hours', cols[5], { bold: true, size: 8.5, color: grey, right: true }); tx('Note', cols[6], { bold: true, size: 8.5, color: grey });
+    y -= 12; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.8, color: grey }); y -= 4;
+  }
+  function need(h) { if (y - h < M + 20) { page = doc.addPage([W, H]); y = H - M; head(); } }
+  head();
+  if (!res.days.length) { y -= 6; tx('No time between these dates.', M, { color: grey }); y -= 14; }
+  res.weeks.forEach(function (w) {
+    w.days.forEach(function (dd) {
+      dd.entries.forEach(function (en, i) {
+        need(15);
+        var note = en.missing ? 'No clock-out' : en.working ? 'At work' : (en.edits && en.edits.length ? 'Edited: ' + en.edits[en.edits.length - 1].note : '');
+        if (i === 0) tx(C.fmtDate(dd.date), cols[0]);
+        tx(C.fmtTime(en.in_at, tz), cols[1]); tx(en.out_at ? C.fmtTime(en.out_at, tz) : '-', cols[2]);
+        tx(en.out_at || en.working ? h2(en.mins) : '-', cols[3], { right: true });
+        if (i === dd.entries.length - 1) { tx(dd.lunch ? '-' + h2(dd.lunch) : '-', cols[4], { right: true }); tx(h2(dd.net), cols[5], { right: true, bold: true }); }
+        if (note) tx(note, cols[6], { size: 8.5, color: en.missing ? PDFLib.rgb(0.7, 0.1, 0.1) : grey, maxW: W - M - cols[6] });
+        y -= 12; page.drawLine({ start: { x: M, y: y }, end: { x: W - M, y: y }, thickness: 0.4, color: line }); y -= 3;
+      });
+    });
+    need(16);
+    page.drawRectangle({ x: M, y: y - 13, width: W - 2 * M, height: 15, color: band });
+    tx('Week of ' + C.fmtMD(w.start), cols[0] + 3, { bold: true }); tx(h2(w.net), cols[5], { bold: true, right: true });
+    if (w.net > 40 * 60) tx('Over 40 hours', cols[6], { size: 8.5, color: PDFLib.rgb(0.6, 0.35, 0.05) });
+    y -= 19;
+  });
+  need(20); y -= 2; tx('Total', cols[0], { bold: true, size: 10.5 }); tx(h2(res.total), cols[5], { bold: true, size: 10.5, right: true }); y -= 22;
+  need(30);
+  tx((rule.lunch_min ? 'Lunch: ' + rule.lunch_min + ' minutes taken off days longer than ' + rule.lunch_after + ' hours. ' : '') + 'Printed ' + new Date(now || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' from Vono Academy records.', M, { size: 8, color: grey });
+  if (res.missing) { y -= 12; tx('Days marked "No clock-out" count 0 hours until the director fixes them.', M, { size: 8, color: grey }); }
+  return { bytes: await doc.save(), total: res.total };
+}
+
 async function handle(body, headers, deps) {
   var action = body && body.action;
   if (action === 'cron') {
@@ -799,6 +856,26 @@ async function handle(body, headers, deps) {
     it.notice = { kind: ['midterm', 'reportcard'].indexOf(body.kind) >= 0 ? body.kind : 'progress', title: 'Preview', data: body.data || {}, created_at: new Date().toISOString(), created_by_name: (body.data || {}).instructor || '' };
     var pb = await buildPdf(deps.PDFLib, it);
     return { status: 200, body: { pdf: b64(pb), filename: 'Preview.pdf' } };
+  }
+
+  if (action === 'emphours') {
+    var ed = await deps.admin.rpc('va_notify_emp_hours', { p_caller: caller, p_emp: body.employee_id, p_from: body.from, p_to: body.to });
+    if (ed.error) return { status: 400, body: { error: ed.error.message } };
+    if (!ed.data) return { status: 403, body: { error: 'Your login doesn’t allow emailing employee hours' } };
+    var emp = ed.data.employee;
+    if (!emp || !emp.email) return { status: 400, body: { error: 'This employee has no email' } };
+    var out = await empHoursPdf(deps.PDFLib, deps.C, ed.data, deps.now());
+    var setE = noticeSettings(ed.data.school), schoolName = setE.letterhead.name || ed.data.school.name;
+    var addrE = (deps.env.EMAIL_FROM || 'Vono Academy <notices@vonoacademy.com>').match(/<([^>]+)>/);
+    var range = deps.C.fmtMD(body.from) + ' – ' + deps.C.fmtMD(body.to) + ', ' + String(body.to).slice(0, 4);
+    var payE = { from: schoolName + ' via Vono Academy <' + (addrE ? addrE[1] : deps.env.EMAIL_FROM) + '>', to: [emp.email],
+      subject: 'Your hours: ' + range,
+      html: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#14213D"><p>Hi ' + escHtml(String(emp.name).split(' ')[0]) + ',</p><p>Your hours for <b>' + escHtml(range) + '</b> are attached: <b>' + (Math.round(out.total / 60 * 100) / 100).toFixed(2) + ' hours</b>.</p><p>If something looks wrong, please let the office know.</p><p>' + escHtml(schoolName) + '</p></div>',
+      attachments: [{ filename: 'Hours ' + String(emp.name).replace(/[^A-Za-z0-9 .-]/g, '') + ' ' + body.from + ' to ' + body.to + '.pdf', content: b64(out.bytes) }] };
+    if (setE.reply_to) payE.reply_to = setE.reply_to;
+    var re;
+    try { re = await deps.sendEmail(payE); } catch (x) { re = { ok: false, error: String(x && x.message || x) }; }
+    return re.ok ? { status: 200, body: { ok: true } } : { status: 502, body: { error: 'The email didn’t send: ' + re.error } };
   }
 
   return { status: 400, body: { error: 'Unknown request' } };

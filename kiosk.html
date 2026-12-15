@@ -41,6 +41,11 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .result .st { font-size: 15px; font-weight: 600; color: var(--teal); }
 .result .st.out { color: var(--muted); }
 .result .st.late { color: var(--amber-ink); }
+.avatar.staff { background: #DBEAFE; color: #1D4ED8; }
+.result .st.staff { color: #1D4ED8; }
+.hrsbox { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.hbig { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); }
+.hbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .hbar div { height: 100%; background: var(--teal); }
 .entry { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .entry label { font-size: 15px; color: var(--soft); }
 #code { height: 62px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); color: #fff; font: 600 28px 'Space Grotesk', sans-serif; text-align: center; letter-spacing: 0.15em; width: 100%; }
@@ -105,9 +110,9 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 <div class="wrap">
   <section class="clockside">
     <div><div class="time" id="time">--:--</div><div class="date" id="date"></div></div>
-    <div class="result idle" id="result" aria-live="polite">Enter your student ID</div>
+    <div class="result idle" id="result" aria-live="polite">Enter your ID</div>
     <form class="entry" id="form" autocomplete="off">
-      <label for="code">Enter your student ID</label>
+      <label for="code">Enter your ID</label>
       <input id="code" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20">
       <div class="pad" id="pad"></div>
     </form>
@@ -194,7 +199,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   var QKEY = 'va_queue_' + schoolKey, RKEY = 'va_roster_' + schoolKey;
   var queue = []; try { queue = JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) {}
   function saveQueue() { localStorage.setItem(QKEY, JSON.stringify(queue)); updateNet(); }
-  function initials(s) { return ((s.first_name || '?')[0] + (s.last_name || '')[0]).toUpperCase(); }
+  function initials(s) { var w = ((s.first_name || '') + ' ' + (s.last_name || '')).trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
   function isNetErr(e) { var m = VA.errText(e); return !navigator.onLine || /fetch|network|load failed|timeout/i.test(m); }
 
   async function loadBasics() {
@@ -274,16 +279,37 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   // ---------- Result card ----------
   // Only the student at the clock sees their name, briefly, then it clears for the next person
   var resultTimer;
-  function showResult(html, cls) {
+  function showResult(html, cls, ms) {
     var r = document.getElementById('result');
     r.className = 'result ' + (cls || '');
     r.innerHTML = html;
     clearTimeout(resultTimer);
-    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = 'Enter your student ID'; }, cls === 'err' ? 4000 : 3000);
+    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = 'Enter your ID'; }, ms || (cls === 'err' ? 4000 : 3000));
   }
-  function showPerson(s, line, lineCls) {
-    showResult('<div class="avatar">' + VA.esc(initials(s)) + '</div><div style="display:flex;flex-direction:column;gap:2px"><span class="nm">' +
-      VA.esc(s.first_name + ' ' + s.last_name) + '</span><span class="st ' + (lineCls || '') + '">' + VA.esc(line) + '</span></div>');
+  function showPerson(s, line, lineCls, extra) {
+    var staff = !!s.staff;
+    showResult('<div style="display:flex;flex-direction:column;gap:12px;width:100%"><div style="display:flex;align-items:center;gap:16px"><div class="avatar' + (staff ? ' staff' : '') + '">' + VA.esc(initials(s)) + '</div><div style="display:flex;flex-direction:column;gap:2px"><span class="nm">' +
+      VA.esc((s.first_name + ' ' + (s.last_name || '')).trim()) + '</span><span class="st ' + (staff ? 'staff ' : '') + (lineCls || '') + '">' + VA.esc((staff ? 'Staff · ' : '') + line) + '</span></div></div>' + (extra || '') + '</div>', '', extra ? 5500 : 3000);
+  }
+  // The student's total hours, worked out the same way as the student app
+  function hoursCard(r) {
+    try {
+      var h = r.hours; if (!h || !h.student) return '';
+      var st = Object.assign({}, h.student, { pauses: h.pauses || [], moves: h.moves || [], excuses: h.excuses || [], classesById: {} });
+      (h.classes || []).forEach(function (c) { st.classesById[c.id] = c; });
+      var cls = st.classesById[st.class_id] || null, sc = h.school;
+      var sum = C.studentSummary(st, cls, sc, h.punches || [], Number(h.worked) || 0, new Date(), h.removals || []);
+      var req = sum.requiredHours, tot = sum.totalHours, left = Math.max(0, req - tot), pct = req ? Math.min(100, tot / req * 100) : 0;
+      var todayLine = '';
+      if (r.action === 'out') {
+        var t = sc.timezone, day = C.localDate(new Date(), t), mins = 0;
+        (h.punches || []).forEach(function (p) { if (p.out_at && C.localDate(new Date(p.in_at), t) === day) mins += (new Date(p.out_at) - new Date(p.in_at)) / 60000; });
+        if (cls && cls.lunch_mode === 'auto' && mins > (C.timeToMin(cls.end_time) - C.timeToMin(cls.start_time)) / 2) mins = Math.max(0, mins - (Number(cls.lunch_minutes) || 0));
+        todayLine = '<div style="font-size:15px;font-weight:600;color:var(--ink)">' + C.hrs(mins) + ' hrs today</div>';
+      }
+      return '<div class="hrsbox">' + todayLine + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span><span class="hbig">' + C.hrs(tot * 60, 0) + '</span> <span class="muted">of ' + C.hrs(req * 60, 0) + ' hours</span></span>' +
+        '<span class="muted">' + (left ? C.hrs(left * 60, 0) + ' hours to go' : 'All hours done') + '</span></div><div class="hbar"><div style="width:' + pct.toFixed(1) + '%"></div></div></div>';
+    } catch (e) { return ''; }
   }
 
   document.getElementById('form').onsubmit = async function (e) {
@@ -294,15 +320,16 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     var at = new Date();
     try {
       var r = await api.punch(c);
-      var s = { first_name: r.first_name, last_name: r.last_name };
-      if (r.duplicate) showPerson(s, 'Already clocked ' + r.action.toUpperCase() + ' · ' + C.fmtTime(r.at, school.timezone), r.action === 'out' ? 'out' : '');
-      else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone));
-      else showPerson(s, 'Clocked OUT · ' + C.fmtTime(r.at, school.timezone), 'out');
+      var s = r.kind === 'staff' ? { first_name: r.name, last_name: '', staff: true } : { first_name: r.first_name, last_name: r.last_name };
+      var extra = r.kind === 'staff' ? '' : hoursCard(r);
+      if (r.duplicate) showPerson(s, 'Already clocked ' + r.action.toUpperCase() + ' · ' + C.fmtTime(r.at, school.timezone), r.action === 'out' ? 'out' : '', extra);
+      else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone), '', extra);
+      else showPerson(s, 'Clocked OUT · ' + C.fmtTime(r.at, school.timezone), 'out', extra);
     } catch (err) {
       if (mode === 'station' && signedOut(err)) { localStorage.removeItem(TOKEN_KEY); exitFull(); showLogin('The time clock was signed out. Sign in again.'); return; }
       if (isNetErr(err)) {
         var st = roster[c];
-        if (!st) { showResult('<div><b>Student ID not recognized.</b><br>Check the number and try again.</div>', 'err'); return; }
+        if (!st) { showResult('<div><b>ID not recognized.</b><br>Check the number and try again.</div>', 'err'); return; }
         queue.push({ code: c, at: at.toISOString() });
         saveQueue();
         showPerson(st, 'Saved at ' + C.fmtTime(at, school.timezone) + ' · will sync when back online');

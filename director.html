@@ -26,6 +26,9 @@
 @media print { .side, .supportbar, .noprint, #toast { display: none !important; } .shell { display: block !important; } main { padding: 0 !important; } .card { box-shadow: none !important; } body { background: #fff !important; } }
 /* Printing: US Letter, portrait, half-inch margins */
 .printonly { display: none; }
+.wkrow td { background: var(--bg); }
+.pagebreak { height: 24px; }
+@media print { .pagebreak { height: 0; break-after: page; page-break-after: always; } }
 @page { size: letter portrait; margin: 0.5in 0.5in 0.6in; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8pt Inter, Arial, sans-serif; color: #555; } }
 @media print {
   html, body { font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -149,6 +152,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     <a class="nav" href="#settings" data-v="settings" data-p="settings" hidden>School settings</a>
     <a class="nav" href="#services" data-v="services" data-p="services_setup" hidden>Required services</a>
     <a class="nav" href="#staff" data-v="staff" data-p="staff" hidden>Staff</a>
+    <a class="nav" href="#myhours" data-v="myhours" id="navmy" hidden>My hours</a>
     <div class="foot">
       <a class="btn clockbtn" href="kiosk.html" data-p="clock" hidden>Open time clock</a>
       <button class="btn outbtn" id="acct" type="button">My account</button>
@@ -430,7 +434,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     main.innerHTML = head(support ? S.school.name : greet + ', ' + ((S.me.name || '').split(' ')[0] || 'there'), esc(sub)) + (support ? '' : shortcutsHTML()) + setup +
       '<div class="stats">' +
       '<div class="stat"><div class="k">Students enrolled</div><div class="v">' + act.length + '</div><div class="s">' + S.classes.length + ' class' + (S.classes.length === 1 ? '' : 'es') + '</div></div>' +
-      '<div class="stat"><div class="k">Clocked in now</div><div class="v">' + inNow.length + '</div><div class="s">' + lateToday + ' late today</div></div>' +
+      '<div class="stat"><div class="k">Clocked in now</div><div class="v">' + inNow.length + '</div><div class="s">' + lateToday + ' late today<span id="staffin"></span></div></div>' +
       '<div class="stat red"><div class="k">At risk</div><div class="v">' + risk.length + '</div><div class="s">Absence warnings</div></div>' +
       '<div class="stat amber"><div class="k">Flags to review</div><div class="v">' + flags + '</div><div class="s">Auto clock-outs and edits</div></div></div>' +
       '<section class="card"><h2>Students at risk</h2>' + (risk.length
@@ -439,6 +443,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     bindRows();
     bindOverLimit();
     wireShortcuts();
+    if (empOn() && can('staff') && !support) loadEmployees().then(function (l) { var el = document.getElementById('staffin'); if (!el || !l) return; var n = l.filter(function (e) { return e.active && e.clocked_in; }).length; el.innerHTML = ' · <b style="color:#1D4ED8">' + n + ' staff in</b>'; });
   }
 
   // ---------- Students list ----------
@@ -2051,6 +2056,178 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     el.textContent = o === 'landscape' ? '@page { size: letter landscape; margin: 0.5in 0.5in 0.6in; }' : '';
   }
   var rep = { ym: null, cls: '', tab: 'hours', orient: (function () { try { return localStorage.getItem('va_svc_orient') || 'portrait'; } catch (e) { return 'portrait'; } })() };
+  // ---------- Employee hours ----------
+  function empOn() { var e = (S.school.notice_settings || {}).emp; return !!(e && e.on); }
+  function empRule() { var e = (S.school.notice_settings || {}).emp || {}; return { lunch_min: Number(e.lunch_min) || 0, lunch_after: e.lunch_after == null ? 6 : Number(e.lunch_after) }; }
+  function ruleText() { var r = empRule(); return r.lunch_min ? 'Lunch: ' + r.lunch_min + ' minutes taken off days longer than ' + r.lunch_after + ' hours' : 'No lunch taken off'; }
+  function h2(mins) { return (Math.round(mins / 60 * 100) / 100).toFixed(2); }
+  function usd(d) { var a = String(d).split('-'); return a[1] + '/' + a[2] + '/' + a[0]; }
+  var empCache = null;
+  async function loadEmployees() { try { empCache = VA.must(await sb.rpc('va_emp_list')) || []; } catch (e) { empCache = null; } return empCache; }
+
+  async function drawEmployees(staff) {
+    var box = document.getElementById('empbox'); if (!box) return;
+    var list = await loadEmployees();
+    if (list === null) { box.innerHTML = '<section class="card"><h2>Employees</h2><div class="error-box">Run update-employee-hours.sql in Supabase to turn on employee hours.</div></section>'; return; }
+    var r = empRule(), on = empOn();
+    box.innerHTML = '<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="head" style="margin:0"><div><h2 style="margin:0">Employees</h2><div class="muted" style="font-size:14px;margin-top:4px">Staff who clock in and out on the time clock with an Employee ID. Their hours are kept apart from student hours.</div></div>' +
+      (on ? '<button class="btn" id="empadd" type="button">Add employee</button>' : '') + '</div>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="empon"' + (on ? ' checked' : '') + ' style="width:20px;height:20px"><b>Track employee hours</b></label>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px"' + (on ? '' : ' hidden') + ' id="emprule">Take off <input id="emplm" type="number" min="0" max="120" value="' + r.lunch_min + '" style="width:70px;height:38px;border:1px solid var(--field);border-radius:8px;text-align:center"> minutes for lunch on days longer than <input id="empla" type="number" min="0" max="16" step="0.5" value="' + r.lunch_after + '" style="width:70px;height:38px;border:1px solid var(--field);border-radius:8px;text-align:center"> hours <button class="btn secondary small" id="emprs" type="button">Save</button></div>' +
+      (on ? (list.length ? list.map(function (e) {
+        var bits = ['Employee ID: <b>' + esc(e.employee_code) + '</b>', e.email ? esc(e.email) : '<span style="color:var(--amber-ink)">No email yet</span>'];
+        if (e.login_name) bits.push('Login: ' + esc(e.login_name) + (e.self_view ? ' · sees own hours' : ''));
+        if (!e.active) bits.push('<span style="color:var(--red)">Turned off</span>');
+        return '<div class="flag"><div><div class="t">' + esc(e.name) + (e.clocked_in ? ' <span class="chip" style="background:#DBEAFE;color:#1D4ED8">In since ' + esc(C.fmtTime(e.clocked_in, tz())) + '</span>' : '') + '</div><div class="d">' + bits.join(' · ') + '</div></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary small" href="#reports" data-emphrs="' + e.id + '">Hours</a><button class="btn secondary small" type="button" data-empedit="' + e.id + '">Edit</button></div></div>';
+      }).join('') : '<div class="muted">No employees yet. Use Add employee.</div>') : '') + '</section>';
+    var byId = {}; list.forEach(function (e) { byId[e.id] = e; });
+    async function saveSettings(onv) {
+      try { VA.must(await sb.rpc('va_emp_settings', { p: { on: onv, lunch_min: Number(document.getElementById('emplm').value) || 0, lunch_after: Number(document.getElementById('empla').value) || 0 } })); }
+      catch (x) { VA.toast(VA.errText(x), true); return false; }
+      S.school.notice_settings = Object.assign({}, S.school.notice_settings || {}, { emp: { on: onv, lunch_min: Number(document.getElementById('emplm').value) || 0, lunch_after: Number(document.getElementById('empla').value) || 0 } });
+      return true;
+    }
+    document.getElementById('empon').onchange = async function () { if (await saveSettings(this.checked)) { VA.toast(this.checked ? 'Employee hours turned on' : 'Employee hours turned off'); drawEmployees(staff); } };
+    document.getElementById('emprs').onclick = async function () { if (await saveSettings(true)) VA.toast('Lunch rule saved'); };
+    var add = document.getElementById('empadd'); if (add) add.onclick = function () { empForm(null, staff, list); };
+    box.querySelectorAll('[data-empedit]').forEach(function (b) { b.onclick = function () { empForm(byId[b.dataset.empedit], staff, list); }; });
+    box.querySelectorAll('[data-emphrs]').forEach(function (b) { b.onclick = function () { rep.tab = 'employees'; rep.emp = b.dataset.emphrs; }; });
+  }
+
+  function empForm(e, staff, list) {
+    var used = {}; (list || []).forEach(function (x) { if (x.user_id && (!e || x.id !== e.id)) used[x.user_id] = true; });
+    var logins = (staff || []).filter(function (p) { return !used[p.user_id]; });
+    var nextCode = String(Math.max.apply(null, [9000].concat((list || []).map(function (x) { return Number(x.employee_code) || 0; }))) + 1);
+    var m = VA.modal('<h2>' + (e ? 'Edit ' + esc(e.name) : 'Add employee') + '</h2>' +
+      '<div class="field"><label for="emn">Name</label><input id="emn" value="' + esc(e ? e.name : '') + '" autocomplete="off"></div>' +
+      '<div class="field"><label for="eme">Email</label><input id="eme" type="email" value="' + esc(e ? e.email || '' : '') + '" placeholder="name@school.edu"><span class="hint">Their hours reports are emailed here.</span></div>' +
+      '<div class="field"><label for="emc">Employee ID</label><input id="emc" inputmode="numeric" value="' + esc(e ? e.employee_code : nextCode) + '" style="max-width:200px;font-weight:700;letter-spacing:.08em"><span class="hint">Numbers only. Typed on the time clock keypad. Can’t match any student ID.</span></div>' +
+      '<div class="field"><label for="eml">Their login (optional)</label><select id="eml"><option value="">No login</option>' + logins.map(function (p) { return '<option value="' + p.user_id + '"' + (e && e.user_id === p.user_id ? ' selected' : '') + '>' + esc(p.name || p.username) + '</option>'; }).join('') + '</select><span class="hint">Link their staff login so they can see their own hours under My hours.</span></div>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ems"' + (!e || e.self_view ? ' checked' : '') + ' style="width:20px;height:20px">They can see their own hours (view only)</label>' +
+      (e ? '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ema"' + (e.active ? ' checked' : '') + ' style="width:20px;height:20px">Active (can clock in)</label>' : '') +
+      '<div class="error-box" id="emerr" hidden></div><div class="row"><button class="btn secondary" id="emx" type="button">Cancel</button><button class="btn" id="emo" type="button">Save</button></div>');
+    m.el.querySelector('#emx').onclick = m.close;
+    m.el.querySelector('#emo').onclick = async function () {
+      var g = function (id) { return m.el.querySelector(id); }, er = g('#emerr'); er.hidden = true;
+      this.disabled = true;
+      try {
+        VA.must(await sb.rpc('va_emp_save', { p: { id: e ? e.id : null, name: g('#emn').value, email: g('#eme').value, employee_code: g('#emc').value, user_id: g('#eml').value || null, self_view: g('#ems').checked, active: g('#ema') ? g('#ema').checked : true } }));
+      } catch (x) { er.textContent = VA.errText(x); er.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast('Employee saved'); viewStaff();
+    };
+    setTimeout(function () { m.el.querySelector('#emn').focus(); }, 30);
+  }
+
+  // The report: one employee or everyone, between two dates
+  var emp = { from: null, to: null };
+  function quickRange(k) {
+    var t = today(), d = C.dow(t);
+    if (k === 'tw') return [C.addDays(t, -d), t];
+    if (k === 'lw') return [C.addDays(t, -d - 7), C.addDays(t, -d - 1)];
+    if (k === 'l2') return [C.addDays(t, -d - 14), C.addDays(t, -d - 1)];
+    if (k === 'tm') return [t.slice(0, 8) + '01', t];
+    var y = +t.slice(0, 4), mo = +t.slice(5, 7) - 1; if (mo === 0) { y--; mo = 12; }
+    var first = y + '-' + String(mo).padStart(2, '0') + '-01';
+    return [first, C.addDays(t.slice(0, 8) + '01', -1)];
+  }
+  function empTable(e, punches, from, to, editable) {
+    var t = tz(), res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date());
+    var rows = '';
+    res.weeks.forEach(function (w) {
+      w.days.forEach(function (d) {
+        d.entries.forEach(function (en, i) {
+          var note = (en.edits || []).map(function (x) { return esc(x.note) + (x.by_name ? ' · ' + esc(x.by_name) : ''); }).join('<br>');
+          var flag = en.missing ? '<span style="color:var(--red);font-weight:600">No clock-out</span>' : en.working ? '<span style="color:#1D4ED8;font-weight:600">At work now</span>' : '';
+          rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) : '') + '</td><td>' + esc(C.fmtTime(en.in_at, t)) + '</td><td>' + (en.out_at ? esc(C.fmtTime(en.out_at, t)) : '—') + '</td>' +
+            '<td class="num">' + (en.out_at || en.working ? h2(en.mins) : '—') + '</td>' +
+            (i === d.entries.length - 1 ? '<td class="num">' + (d.lunch ? '−' + h2(d.lunch) : '—') + '</td><td class="num"><b>' + h2(d.net) + '</b></td>' : '<td></td><td></td>') +
+            '<td style="font-size:13px">' + [flag, (en.edits && en.edits.length ? '<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' : '') + note].filter(Boolean).join(' ') + '</td>' +
+            (editable ? '<td class="noprint" style="text-align:right"><button class="btn secondary small" type="button" data-efix="' + en.id + '">Fix</button></td>' : '') + '</tr>';
+        });
+      });
+      rows += '<tr class="wkrow"><td colspan="5"><b>Week of ' + esc(C.fmtDate(w.start)) + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td><td colspan="' + (editable ? 2 : 1) + '">' + (w.net > 40 * 60 ? '<span style="color:var(--amber-ink);font-weight:600">Over 40 hours</span>' : '') + '</td></tr>';
+    });
+    return { res: res, html: '<div class="empsheet"><div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Employee Hours</div><div style="font-size:9.5pt;color:#444;margin-top:2px">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + ' · ' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap" class="screenonly"><div><h2 style="margin:0">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + '</h2><div class="muted" style="font-size:14px">' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + ' · ' + esc(ruleText()) + '</div></div>' +
+      '<div style="text-align:right"><div class="muted" style="font-size:12px;font-weight:700">TOTAL HOURS</div><div class="display" style="font-size:30px;font-weight:700">' + h2(res.total) + '</div></div></div>' +
+      (res.missing ? '<div class="error-box noprint" style="margin-top:8px">' + res.missing + ' day' + (res.missing === 1 ? ' has' : 's have') + ' a clock-in with no clock-out. Those count 0 hours until you fix them.</div>' : '') +
+      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th><th>Note</th>' + (editable ? '<th class="noprint"></th>' : '') + '</tr></thead><tbody>' + rows +
+        '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td><td colspan="' + (editable ? 2 : 1) + '"></td></tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
+      '<div class="printonly" style="font-size:8.5pt;color:#555;margin-top:8px">' + esc(ruleText()) + '. From Vono Academy records.</div></div>' };
+  }
+  async function viewEmpHours(body, myEmp) {
+    var editable = !myEmp && can('staff');
+    if (!emp.from) { var q = quickRange('l2'); emp.from = q[0]; emp.to = q[1]; }
+    var list = myEmp ? [myEmp] : (empCache || await loadEmployees()) || [];
+    if (!myEmp && !list.length) { body.innerHTML = '<div class="muted">No employees yet. Add them on the <a href="#staff">Staff page</a>.</div>'; return; }
+    var sel = myEmp ? myEmp.id : (rep.emp === undefined || rep.emp === null ? list[0].id : rep.emp);
+    body.innerHTML = '<div class="toolbar noprint" style="align-items:flex-end">' +
+      (myEmp ? '' : '<div class="field" style="max-width:240px"><label for="ee">Employee</label><select id="ee"><option value="all"' + (sel === 'all' ? ' selected' : '') + '>All employees</option>' + list.map(function (e) { return '<option value="' + e.id + '"' + (sel === e.id ? ' selected' : '') + '>' + esc(e.name) + (e.active ? '' : ' (off)') + '</option>'; }).join('') + '</select></div>') +
+      '<div class="field" style="max-width:170px"><label for="ef">From</label><input id="ef" type="date" value="' + emp.from + '"></div><div class="field" style="max-width:170px"><label for="et">To</label><input id="et" type="date" value="' + emp.to + '"></div>' +
+      '<div style="display:flex;gap:10px;margin-left:auto;flex-wrap:wrap"><button class="btn secondary" id="ep" type="button">Print</button>' + (myEmp ? '' : '<button class="btn" id="em" type="button">Email</button>') + '</div></div>' +
+      '<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin:-4px 0 12px"><span class="muted">Quick picks:</span>' + [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']].map(function (k) { return '<button class="linkbtn" type="button" data-eq="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="eout"><div class="loading">Loading…</div></div>';
+    function again() { viewEmpHours(body, myEmp); }
+    var ee = document.getElementById('ee'); if (ee) ee.onchange = function () { rep.emp = this.value; again(); };
+    document.getElementById('ef').onchange = function () { if (this.value) { emp.from = this.value; again(); } };
+    document.getElementById('et').onchange = function () { if (this.value) { emp.to = this.value; again(); } };
+    body.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function () { var q = quickRange(b.dataset.eq); emp.from = q[0]; emp.to = q[1]; again(); }; });
+    var out = document.getElementById('eout');
+    if (emp.to < emp.from) { out.innerHTML = '<div class="error-box">The To date is before the From date.</div>'; return; }
+    var data;
+    try { data = VA.must(await sb.rpc('va_emp_hours', { p_emp: sel === 'all' ? null : sel, p_from: emp.from, p_to: emp.to })); }
+    catch (x) { out.innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
+    var people = sel === 'all' ? data.employees.filter(function (e) { return e.active || data.punches.some(function (p) { return p.employee_id === e.id; }); }) : data.employees;
+    var parts = people.map(function (e) { return { e: e, t: empTable(e, data.punches, emp.from, emp.to, editable && sel !== 'all') }; });
+    out.innerHTML = (sel === 'all' ? '<div class="noprint muted" style="font-size:14px;margin-bottom:8px">' + people.length + ' employees · ' + h2(parts.reduce(function (a, p) { return a + p.t.res.total; }, 0)) + ' hours in all. Print gives one page per person; Email sends each person their own page.</div>' : '') +
+      parts.map(function (p) { return p.t.html; }).join('<div class="pagebreak"></div>') +
+      (editable && sel !== 'all' ? '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><span class="muted" style="font-size:14px">Missed a clock-out? Use Fix on that line. The original time and your note are kept.</span><button class="btn secondary" id="eadd" type="button">Add missed time</button></div>' : '');
+    document.getElementById('ep').onclick = function () { window.print(); };
+    var em = document.getElementById('em');
+    if (em) em.onclick = async function () {
+      var targets = people.filter(function (e) { return e.email; }), skipped = people.length - targets.length;
+      if (!targets.length) { VA.toast(people.length === 1 ? 'Add an email for ' + people[0].name + ' on the Staff page first.' : 'None of these employees have an email yet.', true); return; }
+      if (!confirm('Email ' + (targets.length === 1 ? targets[0].name + ' their hours' : targets.length + ' employees their own hours') + ' for ' + C.fmtDate(emp.from) + ' – ' + C.fmtDate(emp.to) + '?' + (skipped ? '\n' + skipped + ' without an email will be skipped.' : ''))) return;
+      em.disabled = true; var ok = 0, bad = [];
+      for (var i = 0; i < targets.length; i++) {
+        try { await VA.notify('emphours', { employee_id: targets[i].id, from: emp.from, to: emp.to }); ok++; } catch (x) { bad.push(targets[i].name + ': ' + VA.errText(x)); }
+      }
+      em.disabled = false;
+      if (bad.length) VA.toast('Sent ' + ok + '. Not sent: ' + bad.join('; '), true); else VA.toast('Emailed ' + ok + (ok === 1 ? ' employee' : ' employees') + (skipped ? ' · ' + skipped + ' skipped (no email)' : ''));
+    };
+    var byP = {}; data.punches.forEach(function (p) { byP[p.id] = p; });
+    out.querySelectorAll('[data-efix]').forEach(function (b) { b.onclick = function () { empFix(byP[b.dataset.efix], sel, again); }; });
+    var ad = document.getElementById('eadd'); if (ad) ad.onclick = function () { empFix(null, sel, again); };
+  }
+  function empFix(pu, empId, done) {
+    var t = tz(), d0 = pu ? C.localDate(new Date(pu.in_at), t) : today();
+    var hm = function (iso) { if (!iso) return ''; var x = C.localMinutes(new Date(iso), t); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(Math.round(x % 60)).padStart(2, '0'); };
+    var m = VA.modal('<h2>' + (pu ? 'Fix time entry' : 'Add missed time') + '</h2>' +
+      '<div class="row"><div class="field"><label for="fxd">Date</label><input id="fxd" type="date" value="' + d0 + '"></div><div class="field"><label for="fxi">Clock in</label><input id="fxi" type="time" value="' + hm(pu && pu.in_at) + '"></div><div class="field"><label for="fxo">Clock out</label><input id="fxo" type="time" value="' + hm(pu && pu.out_at) + '"></div></div>' +
+      '<div class="field"><label for="fxn">Why? (required)</label><input id="fxn" placeholder="For example: Forgot to clock out"></div><div class="muted" style="font-size:13px">' + (pu ? 'The original time and your note are kept with the entry.' : 'Saved with your name and the note.') + ' Leave Clock out empty if they’re still at work.</div>' +
+      '<div class="error-box" id="fxe" hidden></div><div class="row"><button class="btn secondary" id="fxx" type="button">Cancel</button><button class="btn" id="fxs" type="button">Save</button></div>');
+    m.el.querySelector('#fxx').onclick = m.close;
+    m.el.querySelector('#fxs').onclick = async function () {
+      var g = function (id) { return m.el.querySelector(id).value; }, er = m.el.querySelector('#fxe'); er.hidden = true;
+      if (!g('#fxd') || !g('#fxi')) { er.textContent = 'Enter the date and clock-in time.'; er.hidden = false; return; }
+      var inAt = C.zoned(g('#fxd'), g('#fxi'), t), outAt = g('#fxo') ? C.zoned(g('#fxd'), g('#fxo'), t) : null;
+      if (outAt && outAt <= inAt) outAt = C.zoned(C.addDays(g('#fxd'), 1), g('#fxo'), t);   // past midnight
+      this.disabled = true;
+      try { VA.must(await sb.rpc('va_emp_fix', { p_punch: pu ? pu.id : null, p_emp: empId, p_in: inAt.toISOString(), p_out: outAt ? outAt.toISOString() : null, p_note: g('#fxn') })); }
+      catch (x) { er.textContent = VA.errText(x); er.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast('Saved'); loadEmployees(); done();
+    };
+  }
+  // My hours (an employee's own login, view only)
+  var myEmp = null;
+  async function viewMyHours() {
+    if (!myEmp) { main.innerHTML = head('My hours', '') + '<section class="card"><div class="muted">Your login isn’t linked to an employee record. Ask your director.</div></section>'; return; }
+    main.innerHTML = '<div class="noprint">' + head('My hours', 'View only. Something wrong? Ask your director to fix it.') + '</div><section class="card" id="mybody"></section>';
+    setPageOrient('portrait');
+    await viewEmpHours(document.getElementById('mybody'), myEmp);
+  }
+
   async function viewReports() {
     var t = tz();
     if (!rep.ym) rep.ym = today().slice(0, 7);
@@ -2059,11 +2236,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button></div></div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
     if (rep.tab === 'forms') { setPageOrient('portrait'); await viewStateForms(body); return; }
+    if (rep.tab === 'employees') { setPageOrient('portrait'); await viewEmpHours(body, null); return; }
     function tools(extra) {
       var paper = rep.tab !== 'services' ? '' : '<div class="field" style="flex:0 0 auto"><label>Paper</label><div class="seg" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait" class="' + (rep.orient === 'portrait' ? 'on' : '') + '">Portrait</button><button type="button" data-or="landscape" class="' + (rep.orient === 'landscape' ? 'on' : '') + '">Landscape</button></div></div>';
       return '<div class="toolbar noprint" style="align-items:flex-end">' + extra + clsSel + paper + '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="rp" type="button">Print</button><button class="btn" id="rx" type="button">Download Excel</button></div></div>';
@@ -2544,8 +2722,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           '</div></div>';
       }).join('') +
       '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:10px">Everyone signs in at <b>' + esc(site + 'login') + '</b> with their username and password. To change your own password, use <b>My account</b> in the menu.</div></section>' +
-      stationSection(station, stationErr, site) + '<div id="supportbox"></div>';
+      '<div id="empbox"></div>' + stationSection(station, stationErr, site) + '<div id="supportbox"></div>';
     bindStation(station);
+    drawEmployees(staff);
     drawSupport();
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
       b.onclick = async function () {
@@ -2576,7 +2755,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff' }[top] || 'dashboard';
-    if (!can(need)) {
+    if (top === 'myhours' && myEmp) need = null;
+    if (need && !can(need)) {
+      if (myEmp && !Array.prototype.some.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); })) { location.replace('#myhours'); return; }
       var first = Array.prototype.find.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); });
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
@@ -2602,9 +2783,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'services') viewServicesSetup();
     else if (top === 'log') viewLog(h.split('/')[1]);
     else if (top === 'staff') viewStaff();
+    else if (top === 'myhours') viewMyHours();
     else viewDashboard();
   }
   window.addEventListener('hashchange', function () { route(); });
+  try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
+  if (myEmp) document.getElementById('navmy').hidden = false;
   await reload();
 
   // ---------- Live updates ----------
