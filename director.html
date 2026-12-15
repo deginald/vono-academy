@@ -2623,9 +2623,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       (isNew ? '<div class="field"><label for="lp">Password</label><input id="lp" type="text" autocomplete="off" spellcheck="false" placeholder="At least 8 characters"><span class="hint">Give this to them in person. No email is sent.</span></div>' +
         '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="lm" checked style="width:20px;height:20px">They choose their own password the first time they sign in</label>' : '') +
       (owner ? '<div class="muted" style="font-size:14px">This is the school owner’s login. It always has full access.</div>' : permBoxes(p ? p.perms || [] : VA.PRESETS.Instructor, false)) +
+      (isNew && empOn() ? '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px"><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ltk" style="width:20px;height:20px"><b>Also track this person’s hours</b></label>' +
+        '<div id="ltkf" hidden style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="field"><label for="lte">Email</label><input id="lte" type="email" placeholder="name@school.edu"><span class="hint">Their hours reports are emailed here.</span></div>' +
+        '<div class="field" style="max-width:200px"><label for="ltc">Employee ID</label><input id="ltc" inputmode="numeric" style="font-weight:700;letter-spacing:.08em"><span class="hint">Numbers only. Can’t match a student ID.</span></div></div>' +
+        '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="lts" checked style="width:20px;height:20px">They can see their own hours (view only)</label></div></div>' : '') +
       '<div class="error-box" id="le" hidden></div>' +
       '<div class="row"><button class="btn secondary" id="lx" type="button">Cancel</button><button class="btn" id="ls" type="button">' + (isNew ? 'Add login' : 'Save') + '</button></div>');
     bindPresets(m.el);
+    var ltk = m.el.querySelector('#ltk');
+    if (ltk) ltk.onchange = async function () {
+      m.el.querySelector('#ltkf').hidden = !this.checked;
+      var c = m.el.querySelector('#ltc');
+      if (this.checked && !c.value) { var l = empCache || await loadEmployees() || []; c.value = String(Math.max.apply(null, [9000].concat(l.map(function (x) { return Number(x.employee_code) || 0; }))) + 1); }
+    };
     m.el.querySelector('#lx').onclick = m.close;
     m.el.querySelector('#ls').onclick = async function () {
       var e = m.el.querySelector('#le'); e.hidden = true;
@@ -2637,13 +2647,21 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         if (isNew) {
           var pw = m.el.querySelector('#lp').value;
           if (pw.length < 8) throw new Error('The password must be at least 8 characters.');
-          await VA.callAuth('create_login', { name: name, username: user, password: pw, perms: perms, must_change: m.el.querySelector('#lm').checked });
+          var track = ltk && ltk.checked, tEmail = track ? m.el.querySelector('#lte').value.trim() : '', tCode = track ? m.el.querySelector('#ltc').value.trim() : '';
+          if (track && !name) throw new Error('Enter their name so the employee record has it.');
+          if (track && !/^[0-9]{1,20}$/.test(tCode)) throw new Error('Employee ID must be numbers only.');
+          if (track && tEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(tEmail)) throw new Error('The email doesn’t look right.');
+          var made = await VA.callAuth('create_login', { name: name, username: user, password: pw, perms: perms, must_change: m.el.querySelector('#lm').checked });
+          if (track) {
+            try { VA.must(await sb.rpc('va_emp_save', { p: { name: name, email: tEmail, employee_code: tCode, user_id: made.user_id, self_view: m.el.querySelector('#lts').checked } })); }
+            catch (x2) { m.close(); VA.toast('Login added for ' + user + ', but the employee record wasn’t saved: ' + VA.errText(x2) + ' Use Add employee to finish.', true); viewStaff(); return; }
+          }
         } else {
           VA.must(await sb.rpc('va_staff_update', { p_user: p.user_id, p_name: name, p_username: user, p_perms: perms }));
         }
       } catch (x) { e.textContent = VA.errText(x); e.hidden = false; this.disabled = false; return; }
       m.close();
-      VA.toast(isNew ? 'Login added for ' + user : 'Saved');
+      VA.toast(isNew ? 'Login added for ' + user + (ltk && ltk.checked ? ' and their hours are tracked' : '') : 'Saved');
       if (p && p.user_id === who.user.id) { who.username = user; reload('staff'); } else viewStaff();
     };
   }
