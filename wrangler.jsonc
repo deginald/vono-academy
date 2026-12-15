@@ -1,0 +1,10 @@
+// Cloudflare settings for vonoacademy.com: a plain website, served as files.
+{
+  "name": "vono-academy",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
