@@ -122,16 +122,18 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     var students = schools.reduce(function (n, s) { return n + Number(s.students || 0); }, 0);
     var staff = schools.reduce(function (n, s) { return n + Number(s.staff || 0); }, 0);
     var sup = schools.filter(function (s) { return s.support; });
+    var billable = schools.reduce(function (n, s) { return n + Number(s.billable || 0); }, 0);
     main.innerHTML = head('Schools', 'Every school using Vono Academy. Counts only: student names and records stay with each school.', '<a class="btn" href="#new">Set up a school</a>') +
       '<div class="stats">' +
       '<div class="stat"><div class="k">Schools</div><div class="v">' + schools.length + '</div><div class="s">' + on.length + ' on' + (schools.length - on.length ? ', ' + (schools.length - on.length) + ' turned off' : '') + '</div></div>' +
       '<div class="stat"><div class="k">Active students</div><div class="v">' + students + '</div><div class="s">across all schools</div></div>' +
+      '<div class="stat"><div class="k">Billable now</div><div class="v">' + billable + '</div><div class="s">Enrolled + on leave</div></div>' +
       '<div class="stat"><div class="k">Staff logins</div><div class="v">' + staff + '</div><div class="s"><br></div></div>' +
       '<div class="stat"><div class="k">Support view on</div><div class="v">' + sup.length + '</div><div class="s">' + esc(sup.map(function (s) { return s.name; }).join(', ') || '—') + '</div></div></div>' +
-      '<section class="card">' + (schools.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">School</th><th scope="col">Location</th><th scope="col" class="num">Students</th><th scope="col" class="num">Staff</th><th scope="col">Last activity</th><th scope="col">Support view</th><th scope="col">Status</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>' +
+      '<section class="card">' + (schools.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">School</th><th scope="col">Location</th><th scope="col" class="num">Students</th><th scope="col" class="num">Billable<br><span style="font-weight:500;text-transform:none;letter-spacing:0">now · month high</span></th><th scope="col" class="num">Staff</th><th scope="col">Last activity</th><th scope="col">Support view</th><th scope="col">Status</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>' +
         schools.map(function (s) {
           var locked = (s.admins || []).some(function (a) { return a.locked; });
-          return '<tr><th scope="row" style="font-weight:600">' + esc(s.name) + (locked ? ' <span class="chip off">Admin locked</span>' : '') + '</th><td class="muted">' + esc(place(s)) + '</td><td class="num">' + s.students + '</td><td class="num">' + s.staff + '</td>' +
+          return '<tr><th scope="row" style="font-weight:600">' + (Number(s.programs) > 1 ? '<span class="muted" style="font-weight:500">' + esc(s.account_name) + ' · </span>' : '') + esc(s.name) + (locked ? ' <span class="chip off">Admin locked</span>' : '') + '</th><td class="muted">' + esc(place(s)) + '</td><td class="num">' + s.students + '</td><td class="num">' + s.billable + ' · ' + s.billable_high + '</td><td class="num">' + s.staff + '</td>' +
             '<td class="muted">' + (s.last_activity ? esc(when(s.last_activity)) : 'Not signed in yet') + '</td><td>' + supportChip(s) + '</td><td>' + statusChip(s) + '</td>' +
             '<td style="text-align:right"><a class="btn secondary small" href="#school/' + s.id + '">Manage</a></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="muted">No schools yet. <a href="#new">Set up the first one</a>.</div>') + '</section>' +
@@ -139,13 +141,17 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   }
 
   // ---------- Set up a school ----------
-  function viewNew() {
-    main.innerHTML = '<div><a href="#schools">← Schools</a></div>' + head('Set up a school', 'You set the name, address and admin login. Their director sets up classes, hours, services and staff.') +
-      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">School</h2>' +
-      '<div class="row">' + field('n1', 'School name', '', { flex: 2 }) + field('n2', 'Short name', '', { hint: 'Used in their logins. Letters and numbers only.', attrs: 'autocapitalize="off" spellcheck="false" placeholder="For example: coastal"' }) + '</div>' +
-      '<div class="row">' + field('n3', 'Street address', '') + '</div>' +
-      '<div class="row">' + field('n4', 'City', '', { flex: 2 }) + field('n5', 'State', 'NC') + field('n6', 'ZIP', '') + zoneSelect('n7') + '</div></section>' +
-      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Their admin login</h2>' +
+  function viewNew(acc) {
+    var sib = acc ? schools.find(function (x) { return x.account_id === acc; }) : null;
+    if (acc && !sib) { main.innerHTML = '<div><a href="#schools">← Schools</a></div><div class="error-box">Account not found.</div>'; return; }
+    main.innerHTML = '<div><a href="' + (sib ? '#school/' + sib.id : '#schools') + '">← ' + (sib ? esc(sib.name) : 'Schools') + '</a></div>' +
+      (sib ? head('Add a program to ' + sib.account_name, 'The program gets its own students, classes, hours rules, services, breaks and time clock login. Its director sets those up. ' + esc(sib.account_name) + '’s directors get access to it too.')
+           : head('Set up a school', 'You set the name, address and admin login. Their director sets up classes, hours, services and staff.')) +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">' + (sib ? 'Program' : 'School') + '</h2>' +
+      '<div class="row">' + field('n1', sib ? 'Program name' : 'School name', '', { flex: 2, attrs: sib ? 'placeholder="For example: Massage Therapy"' : '' }) + field('n2', 'Short name', '', { hint: 'Used in their logins. Letters and numbers only.', attrs: 'autocapitalize="off" spellcheck="false" placeholder="For example: coastal"' }) + '</div>' +
+      '<div class="row">' + field('n3', 'Street address', sib ? sib.street : '') + '</div>' +
+      '<div class="row">' + field('n4', 'City', sib ? sib.city : '', { flex: 2 }) + field('n5', 'State', sib ? sib.state : 'NC') + field('n6', 'ZIP', sib ? sib.zip : '') + zoneSelect('n7', sib ? sib.timezone : null) + '</div></section>' +
+      '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">' + (sib ? 'Program director’s login' : 'Their admin login') + '</h2>' +
       '<div class="muted" style="font-size:14px">Filled in from the short name. You can change either one.</div>' +
       '<div class="row">' + field('a1', 'Admin name', 'Director') + field('a2', 'Username', '', { attrs: 'autocapitalize="off" spellcheck="false"' }) + field('a3', 'Starter password', '', { attrs: 'autocapitalize="off" spellcheck="false"', hint: 'At least 8 characters' }) + '</div>' +
       '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="a4" checked style="width:20px;height:20px">They must choose their own password the first time they sign in</label>' +
@@ -153,7 +159,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Your notes <span class="muted" style="font-size:14px;font-weight:500;font-family:Inter,sans-serif">(only you see these)</span></h2>' +
       '<div class="row">' + field('o1', 'Contact person', '') + field('o2', 'Phone', '') + field('o3', 'Plan', '') + field('o4', 'Start date', '') + '</div></section>' +
       '<div class="error-box" id="ne" hidden></div>' +
-      '<div class="row" style="justify-content:flex-end"><a class="btn secondary" href="#schools" style="flex:0 0 auto">Cancel</a><button class="btn" id="ns" type="button" style="flex:0 0 auto">Create school</button></div>' +
+      '<div class="row" style="justify-content:flex-end"><a class="btn secondary" href="' + (sib ? '#school/' + sib.id : '#schools') + '" style="flex:0 0 auto">Cancel</a><button class="btn" id="ns" type="button" style="flex:0 0 auto">' + (sib ? 'Create program' : 'Create school') + '</button></div>' +
       '<div id="give"></div>';
     var touchedU = false, touchedP = false;
     document.getElementById('a2').oninput = function () { touchedU = true; };
@@ -168,12 +174,16 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       var e = document.getElementById('ne'); e.hidden = true;
       var body = { name: val('n1'), short_name: val('n2'), street: val('n3'), city: val('n4'), state: val('n5'), zip: val('n6'), timezone: document.getElementById('n7').value,
         admin_name: val('a1'), username: val('a2').toLowerCase(), password: document.getElementById('a3').value, must_change: document.getElementById('a4').checked };
-      var msg = !body.name ? 'Enter the school name.' : !body.username ? 'Enter the admin username.' : body.password.length < 8 ? 'The starter password must be at least 8 characters.' : '';
+      var msg = !body.name ? (sib ? 'Enter the program name.' : 'Enter the school name.') : !body.username ? 'Enter the admin username.' : body.password.length < 8 ? 'The starter password must be at least 8 characters.' : '';
       if (msg) { e.textContent = msg; e.hidden = false; return; }
       this.disabled = true;
       var res;
       try { res = await VA.callAuth('owner_create_school', body); }
       catch (x) { e.textContent = VA.errText(x); e.hidden = false; this.disabled = false; return; }
+      if (sib) {
+        try { VA.must(await sb.rpc('va_owner_join_account', { p_school: res.school_id, p_account: acc })); }
+        catch (x) { VA.toast('The program was created on its own, but it didn’t join ' + sib.account_name + ': ' + VA.errText(x), true); }
+      }
       if (val('o1') || val('o2') || val('o3') || val('o4')) {
         try { VA.must(await sb.rpc('va_owner_save_notes', { p_school: res.school_id, p_contact: val('o1'), p_phone: val('o2'), p_plan: val('o3'), p_start: val('o4'), p_notes: '' })); } catch (x) { VA.toast('School created, but the notes didn’t save: ' + VA.errText(x), true); }
       }
@@ -189,6 +199,32 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     };
   }
 
+  // ---------- Account and its programs ----------
+  function accountCard(s) {
+    var progs = schools.filter(function (x) { return x.account_id === s.account_id; });
+    var tot = progs.reduce(function (n, x) { return n + Number(x.billable || 0); }, 0), hi = progs.reduce(function (n, x) { return n + Number(x.billable_high || 0); }, 0);
+    return '<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="head" style="margin:0;align-items:center"><div><h2 style="margin:0">Account: ' + esc(s.account_name) + '</h2>' +
+      '<div class="muted" style="font-size:14px;margin-top:2px">' + (progs.length > 1 ? progs.length + ' programs. Billing counts every program together.' : 'One program. Add another if this school starts a second program.') + '</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="acr" type="button">Rename account</button><a class="btn small" href="#new/' + s.account_id + '">Add a program</a></div></div>' +
+      (progs.length > 1 ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">Program</th><th scope="col" class="num">Billable now</th><th scope="col" class="num">Month high</th><th scope="col">Status</th></tr></thead><tbody>' +
+        progs.map(function (x) { return '<tr><th scope="row" style="font-weight:600">' + (x.id === s.id ? esc(x.name) + ' <span class="chip grey">This one</span>' : '<a href="#school/' + x.id + '">' + esc(x.name) + '</a>') + '</th><td class="num">' + x.billable + '</td><td class="num">' + x.billable_high + '</td><td>' + statusChip(x) + '</td></tr>'; }).join('') +
+        '<tr><th scope="row">Account total</th><td class="num"><b>' + tot + '</b></td><td class="num"><b>' + hi + '</b></td><td></td></tr></tbody></table></div>' : '') +
+      '<div class="muted" style="font-size:13px">Billable = Enrolled + On leave. Graduated, dropped, transferred, withdrew and prospective students don’t count. Month high is the most at any point this month.</div></section>';
+  }
+  function bindAccountCard(s) {
+    var b = document.getElementById('acr'); if (!b) return;
+    b.onclick = function () {
+      var m = VA.modal('<h2>Rename account</h2><div class="field"><label for="acn">Account name</label><input id="acn" value="' + esc(s.account_name) + '"><span class="hint">For example the college’s name. Only you see this.</span></div>' +
+        '<div class="error-box" id="ace" hidden></div><div class="row"><button class="btn secondary" id="acx" type="button">Cancel</button><button class="btn" id="acs" type="button">Save</button></div>');
+      m.el.querySelector('#acx').onclick = m.close;
+      m.el.querySelector('#acs').onclick = async function () {
+        var r = await sb.rpc('va_owner_rename_account', { p_account: s.account_id, p_name: m.el.querySelector('#acn').value });
+        if (r.error) { var e = m.el.querySelector('#ace'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+        m.close(); VA.toast('Account renamed'); await refresh();
+      };
+    };
+  }
+
   // ---------- One school ----------
   function viewSchool(id) {
     var s = schools.find(function (x) { return x.id === id; });
@@ -201,8 +237,10 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '<div class="stats">' +
       '<div class="stat"><div class="k">Active students</div><div class="v">' + s.students + '</div><div class="s">' + (s.inactive_students ? s.inactive_students + ' inactive' : '<br>') + '</div></div>' +
       '<div class="stat"><div class="k">Staff logins</div><div class="v">' + s.staff + '</div><div class="s">' + (s.staff_off ? s.staff_off + ' turned off' : '<br>') + '</div></div>' +
+      '<div class="stat"><div class="k">Billable now</div><div class="v">' + s.billable + '</div><div class="s">Highest this month: ' + s.billable_high + '</div></div>' +
       '<div class="stat"><div class="k">Classes</div><div class="v">' + s.classes + '</div><div class="s"><br></div></div>' +
       '<div class="stat"><div class="k">Last activity</div><div class="v" style="font-size:22px">' + (s.last_activity ? esc(when(s.last_activity)) : 'None yet') + '</div><div class="s"><br></div></div></div>' +
+      accountCard(s) +
       '<div class="grid2">' +
       '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Admin login</h2>' +
         ((s.admins || []).map(function (a) {
@@ -232,6 +270,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
         (s.active ? '<div class="muted" style="font-size:14px">Turn the school off first to delete it.</div>' : '<div><button class="btn secondary" id="sdel" type="button" style="color:var(--red);border-color:var(--red)">Delete this school…</button></div>') + '</div></section>' +
       '</div>';
 
+    bindAccountCard(s);
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
       b.onclick = async function () {
         var r = await sb.rpc('va_unlock_login', { p_user: b.dataset.unlock });
@@ -431,7 +470,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     var h = location.hash.slice(1) || 'schools', top = h.split('/')[0];
     window.scrollTo(0, 0);
     document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : top === 'demos' ? 'demos' : 'schools')); });
-    if (top === 'new') viewNew();
+    if (top === 'new') viewNew(h.split('/')[1]);
     else if (top === 'forms') viewForms();
     else if (top === 'demos') viewDemos();
     else if (top === 'form') viewForm(h.split('/')[1]);
