@@ -378,7 +378,9 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 
   // ---------- Exit needs the password, so students can't leave the clock ----------
   document.getElementById('exit').onclick = function () {
-    var label = mode === 'station' ? 'the time clock password' : 'the password for ' + VA.esc(who.user.email);
+    // Username logins have a hidden internal email, so show the username instead
+    var shown = who && (who.username || (/@users\.vonoapp\.com$/i.test(who.user.email || '') ? who.name : who.user.email));
+    var label = mode === 'station' ? 'the time clock password' : 'your password' + (shown ? ' for <b>' + VA.esc(shown) + '</b>' : '');
     var m = VA.modal('<h2>Exit time clock</h2><p class="muted" style="margin:0">Enter ' + label + '.</p>' +
       '<div class="field"><label for="xp">Password</label><input id="xp" type="password" autocomplete="current-password"></div>' +
       '<div class="error-box" id="xerr" hidden></div><div class="row"><button class="btn secondary" id="xc" type="button">Cancel</button><button class="btn" id="xo" type="button">Exit</button></div>');
