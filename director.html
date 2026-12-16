@@ -608,6 +608,17 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     };
   }
 
+  // Projected graduation date (same estimate the student sees)
+  function gradKV(s, cls, m) {
+    if (statusOf(s) !== 'enrolled') return '';
+    var gp = C.gradProjection(s, cls, S.school, S.punchesBy[s.id] || [], m, new Date());
+    if (!gp || !(gp.date || gp.perfect)) return '';
+    var f = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—'; };
+    var c = gp.status === 'done' ? '<span class="chip ok">Hours complete</span>' : gp.status === 'behind' ? '<span class="chip alert">' + gp.weeks + ' wk' + (gp.weeks === 1 ? '' : 's') + ' behind</span>'
+      : gp.status === 'ahead' ? '<span class="chip ok">' + gp.weeks + ' wk' + (gp.weeks === 1 ? '' : 's') + ' ahead</span>' : '<span class="chip ok">On pace</span>';
+    return '<div><div class="k">Projected graduation</div><div class="v">' + (gp.date ? f(gp.date) + ' ' + c : 'Can’t estimate yet') + '</div><div class="muted" style="font-size:12px;margin-top:2px">Perfect attendance: ' + f(gp.perfect) + ' · Original: ' + f(gp.original) + (gp.attendance == null ? '' : ' · Attendance ' + Math.round(gp.attendance * 100) + '%') + '</div></div>';
+  }
+
   // ---------- One student ----------
   async function viewStudent(id) {
     var s = S.studentById[id];
@@ -629,6 +640,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div><div class="k">Absence hours used</div><div class="v">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</div></div>' +
       '<div><div class="k">Schedule</div><div class="v">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind' : m.behindMinutes < -30 ? C.hrs(-m.behindMinutes) + ' hrs ahead' : 'On schedule') + '</div></div>' +
       '<div><div class="k">Warning</div><div class="v">' + chip(m.level) + '</div></div>' +
+      gradKV(s, cls, m) +
       '<div><div class="k">Tracking since</div><div class="v">' + C.fmtDate(s.start_date) + '</div></div>' +
       '<div><div class="k">Carried over</div><div class="v">' + C.hrs((Number(s.starting_hours) || 0) * 60) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
       '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +

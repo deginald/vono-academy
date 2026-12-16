@@ -275,6 +275,62 @@
     return finish(result, school);
   }
 
+  // ---------- Projected graduation date ----------
+  // Walks forward through the student's class days (skipping breaks and closed days), adding the hours
+  // they usually earn per class day, until they reach the hours to graduate.
+  // rate: share of scheduled in-person minutes actually worked over the last 4 weeks (1 = perfect).
+  function gradProjection(student, cls, school, punches, summary, now) {
+    now = now || new Date();
+    var req = (Number(school.required_hours) || 0) * 60;
+    if (!cls || !req || !summary) return null;
+    var tz = school.timezone, today = localDate(now, tz);
+    var left = Math.max(0, req - summary.totalHours * 60);
+    var perDay = requiredMinutes(cls);
+    var hasOnline = cls.online_days && Object.keys(cls.online_days).some(function (k) { return Number(cls.online_days[k]) > 0; });
+    if (!perDay && !hasOnline) return null;
+    var pauses = student.pauses || [];
+    var capLeft = summary.onlineCapMinutes == null ? Infinity : Math.max(0, summary.onlineCapMinutes - summary.onlineMinutes);
+
+    // Attendance over the last 4 weeks of finished class days
+    var endedToday = localMinutes(now, tz) >= timeToMin(cls.end_time);
+    var last = endedToday ? today : addDays(today, -1);
+    var first = addDays(last, -27);
+    if (student.start_date > first) first = student.start_date;
+    var byDay = groupByDay(punches || [], tz), exp = 0, got = 0;
+    for (var d = first; d <= last; d = addDays(d, 1)) {
+      if (!isClassDay(d, cls, school) || isPaused(d, pauses)) continue;
+      exp += perDay;
+      got += Math.min(perDay, dayWorked(byDay[d] || [], cls, now));
+    }
+    var rate = exp >= perDay * 3 ? Math.max(0.2, Math.min(1, got / exp)) : 1;
+
+    function walk(from, need, r, cap) {
+      if (need <= 0) return from;
+      for (var i = 0, day = from; i < 3650; i++, day = addDays(day, 1)) {
+        if (isPaused(day, pauses) && day <= today) continue;
+        if (isClassDay(day, cls, school)) need -= perDay * r;
+        var oh = onlineHours(day, cls, school) * 60;
+        if (oh && cap > 0) { var take = Math.min(oh, cap); need -= take; cap -= take; }
+        if (need <= 0.5) return day;
+      }
+      return null;
+    }
+    var startFrom = endedToday ? addDays(today, 1) : today;
+    var projected = walk(startFrom, left, rate, capLeft);
+    var perfect = walk(startFrom, left, 1, capLeft);
+    var origCap = summary.onlineCapMinutes == null ? Infinity : summary.onlineCapMinutes;
+    var original = walk(student.start_date, req - (Number(student.starting_hours) || 0) * 60, 1, origCap);
+    var status = 'onpace', weeks = 0;
+    if (!left) status = 'done';
+    else if (projected && original) {
+      var diff = Math.round((Date.parse(projected) - Date.parse(original)) / 86400000);
+      if (diff > 7) { status = 'behind'; weeks = Math.max(1, Math.round(diff / 7)); }
+      else if (diff < -7) { status = 'ahead'; weeks = Math.max(1, Math.round(-diff / 7)); }
+    }
+    return { date: projected, perfect: perfect, original: original, rate: rate, attendance: exp ? Math.min(1, got / exp) : null, leftMinutes: left, status: status, weeks: weeks,
+      pct: Math.min(100, summary.totalHours * 60 / req * 100), perDay: perDay };
+  }
+
   function finish(r, school) {
     r.level = warningLevel(r.absenceMinutes, r.absenceLimitMinutes, school);
     return r;
@@ -409,7 +465,7 @@
     partsIn: partsIn, localDate: localDate, localMinutes: localMinutes, zoned: zoned,
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
-    groupByDay: groupByDay, studentSummary: studentSummary, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
+    groupByDay: groupByDay, studentSummary: studentSummary, gradProjection: gradProjection, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
     hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, empShiftFor: empShiftFor, fmtMD: fmtMD
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

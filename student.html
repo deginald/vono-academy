@@ -35,6 +35,14 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px;
 .big { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; }
 .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .bar > div { height: 100%; background: var(--teal); }
+.gcard { display: flex; flex-direction: column; gap: 12px; }
+.gring { position: relative; width: 96px; height: 96px; flex: 0 0 auto; }
+.gring svg { transform: rotate(-90deg); display: block; }
+.gpct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; color: var(--teal); }
+.gdate { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.15; margin: 2px 0 8px; }
+.gchip { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.gchip.ok { background: #DCFCE7; color: #14532D; } .gchip.bad { background: #FEE2E2; color: #991B1B; }
+.glink { border: 0; background: none; padding: 0; text-align: left; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile { background: #fff; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
 .tile .k { font-size: 12px; color: var(--muted); }
@@ -279,7 +287,53 @@ nav button.on { font-weight: 700; color: var(--teal); }
       }).join('');
   }
 
+  // ---------- Projected graduation (laid out like Pace in the Vono app) ----------
+  function longDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
+  function shortDate(d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—'; }
+  function gradChip(gp) {
+    if (gp.status === 'done') return '<span class="gchip ok">Hours complete</span>';
+    if (gp.status === 'behind') return '<span class="gchip bad">' + gp.weeks + ' week' + (gp.weeks === 1 ? '' : 's') + ' behind</span>';
+    if (gp.status === 'ahead') return '<span class="gchip ok">' + gp.weeks + ' week' + (gp.weeks === 1 ? '' : 's') + ' ahead</span>';
+    return '<span class="gchip ok">On pace</span>';
+  }
+  function gradRing(pct) {
+    var off = (314.159 * (1 - pct / 100)).toFixed(1), ticks = '';
+    for (var a = 0; a < 360; a += 45) ticks += '<line x1="60" y1="0" x2="60" y2="20" transform="rotate(' + a + ' 60 60)"></line>';
+    return '<div class="gring"><svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"></circle>' +
+      '<circle cx="60" cy="60" r="50" fill="none" stroke="var(--teal)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.159" stroke-dashoffset="' + off + '"></circle><g stroke="#fff" stroke-width="6">' + ticks + '</g></svg>' +
+      '<div class="gpct">' + Math.floor(pct) + '%</div></div>';
+  }
+  var lastGrad;
+  function gradCard(gp, s) {
+    lastGrad = { gp: gp, s: s };
+    var left = Math.ceil(gp.leftMinutes / 60);
+    return '<div class="card gcard"><div style="display:flex;align-items:center;gap:16px">' + gradRing(gp.pct) +
+      '<div style="flex:1;min-width:0"><div class="label-caps">Projected graduation</div>' + (gp.date ? '<div class="gdate">' + longDate(gp.date) + '</div>' + gradChip(gp)
+        : '<div class="gdate" style="font-size:20px">Not enough attendance to estimate</div>') + '</div></div>' +
+      '<div><div class="bar"><div style="width:' + gp.pct.toFixed(1) + '%"></div></div><div class="line" style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:6px"><span>' + C.hrs(s.totalHours * 60, 0) + ' / ' + C.hrs(s.requiredHours * 60, 0) + ' hrs</span><span>' + left.toLocaleString() + ' to go</span></div></div>' +
+      ((gp.status === 'behind' || !gp.date) && gp.perfect ? '<div style="font-size:13px;color:var(--muted)">With perfect attendance from today: <b style="color:var(--ink)">' + shortDate(gp.perfect) + '</b></div>' : '') +
+      '<button type="button" class="glink" id="ghow">How this is figured ›</button></div>';
+  }
+  function gradDetails() {
+    if (!lastGrad) return;
+    var gp = lastGrad.gp, cls = lastCls, sc = lastSchool;
+    var days = (cls.days || []).slice().sort().map(function (d) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]; }).join(', ');
+    var today = C.localDate(new Date(), sc.timezone);
+    var ahead = (sc.breaks || []).filter(function (b) { return (b.end || b.start) >= today && b.start <= gp.date; }).map(function (b) { return VA.esc(b.name); });
+    var row = function (k, v) { return '<div class="line" style="padding:11px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + k + '</span><b style="text-align:right">' + v + '</b></div>'; };
+    var m = VA.modal('<h2 style="margin:0">Your graduation date</h2>' +
+      '<div>' + row('Hours to go', Math.ceil(gp.leftMinutes / 60).toLocaleString()) + row('Your class', VA.esc(cls.name) + (days ? ' · ' + days : '') + ', ' + C.hrs(gp.perDay) + ' hrs') +
+      row('Breaks ahead', ahead.length ? ahead.join(', ') : 'None entered') + row('Your attendance, last 4 weeks', gp.attendance == null ? 'Not enough days yet' : Math.round(gp.attendance * 100) + '%') + '</div>' +
+      '<div class="label-caps" style="margin-top:6px">Dates</div>' +
+      '<div>' + row('If you keep coming like this', gp.date ? shortDate(gp.date) : 'More than 10 years') + row('With perfect attendance', shortDate(gp.perfect)) + row('Your original date', shortDate(gp.original)) + '</div>' +
+      '<div class="muted" style="font-size:13px;line-height:1.5">This is an estimate from your class days and school breaks. Your director confirms your actual graduation date.</div>' +
+      '<div class="row"><button class="btn" id="gx" type="button">Done</button></div>');
+    m.el.querySelector('#gx').onclick = m.close;
+  }
+  var lastCls, lastSchool;
+
   function render(school, me, cls, punches, s) {
+    lastCls = cls; lastSchool = school;
     var tz = school.timezone;
     document.getElementById('where').textContent = school.name + (cls ? ' · ' + cls.name : '');
     document.getElementById('hello').textContent = 'Hi, ' + me.first_name;
@@ -316,17 +370,21 @@ nav button.on { font-weight: 700; color: var(--teal); }
         (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : VA.esc(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + (a.excused ? ' · Excused' + (a.counts ? '' : ', not counted') : '') + '</span></div>';
     }).join('') || '<div class="muted" style="font-size:14px">No absences this semester.</div>';
 
-    document.getElementById('home').innerHTML = banner +
+    var gp = (me.status === 'enrolled' || !me.status) ? C.gradProjection(me, cls, school, punches, s, new Date()) : null;
+    var hoursCard = gp && (gp.date || gp.perfect) ? gradCard(gp, s) :
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Total hours</div>' +
       '<div style="display:flex;align-items:baseline;gap:6px"><span class="big">' + C.hrs(s.totalHours * 60, 0) + '</span><span class="muted" style="font-size:16px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
       '<div class="bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hrs(toGo * 60, 0) + ' hours to go</span>' + pace + '</div></div>' +
+      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hrs(toGo * 60, 0) + ' hours to go</span>' + pace + '</div></div>';
+    document.getElementById('home').innerHTML = banner + hoursCard +
       '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
       '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences' + (school.semester_name ? ' · ' + VA.esc(school.semester_name) : '') + '</div>' + absList +
       '<div class="muted" id="lastsem" style="font-size:13px"></div></div>' +
       '<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="label-caps">Notices</div><div id="nlist"><div class="muted" style="font-size:14px">Loading…</div></div></div>' +
       '<div class="muted" id="updated" style="font-size:12px;text-align:center;padding:4px 0 8px">' + VA.updatedText(Date.now()) + '</div>';
+
+    var gh = document.getElementById('ghow'); if (gh) gh.onclick = gradDetails;
 
     // Hours tab: last 30 days
     var byDay = C.groupByDay(punches, tz), online = {};
