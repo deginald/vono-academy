@@ -102,7 +102,17 @@ body { min-height: 100dvh; }
 .pick { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
 .pick button { display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px 14px; font: 500 15px Inter, sans-serif; color: var(--ink); cursor: pointer; min-height: 44px; }
 .pick button:hover, .pick button:focus-visible { border-color: var(--teal); background: #F0FAF8; }
-main { flex: 999 1 560px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+.mainwrap { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; }
+main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+#clockbar { padding: 16px 28px 0; display: flex; flex-direction: column; gap: 10px; }
+#clockbar .clk { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+#clockbar .clk .dot { width: 10px; height: 10px; border-radius: 50%; background: #64748B; flex: 0 0 auto; }
+#clockbar .clk.on .dot { background: #16A34A; }
+.clkban { border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 15px; line-height: 1.4; border: 1px solid; }
+.clkban.in { background: #FEF3C7; border-color: #F2C46D; color: #5C3D00; }
+.clkban.out { background: #FEE2E2; border-color: #FCA5A5; color: #7F1D1D; }
+.bigclock { min-height: 60px; font-size: 18px; font-weight: 700; width: 100%; }
+.btn.stop { background: var(--red); color: #fff; } .btn.stop:hover { background: #991B1B; color: #fff; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .head h1 { font-size: 28px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
@@ -148,6 +158,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   .side .foot .clockbtn { grid-column: 1 / -1; }
   .side .foot .who { grid-column: 1 / -1; }
   main { padding: 18px 14px; }
+  #clockbar { padding: 14px 14px 0; }
 }
 @media (max-width: 900px) { .logwrap { flex-direction: column; align-items: stretch; } .logwrap .logmain, .logwrap .logside { flex: 0 0 auto; width: 100%; } .logwrap .logside { order: -1; } }
 @media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
@@ -179,7 +190,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     </div>
     </div>
   </nav>
-  <main id="main"><div class="loading">Loading…</div></main>
+  <div class="mainwrap"><div id="clockbar" class="noprint" hidden></div><main id="main"><div class="loading">Loading…</div></main></div>
 </div>
 <script>
 (async function () {
@@ -2225,7 +2236,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   function empTable(e, punches, from, to, editable, sched) {
     var t = tz(), sf = sched ? C.empShiftFor(sched, e.id) : null, hasSched = !!(sched && (sched.patterns || []).some(function (p) { return p.employee_id === e.id; }) || sched && (sched.changes || []).some(function (c) { return c.employee_id === e.id; }));
     var res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date(), { shiftFor: hasSched ? sf : null, setHours: e.set_hours, grace: sched ? sched.grace : 0, limit: e.week_limit });
-    var setH = e.set_hours && hasSched, rows = '';
+    var setH = e.set_hours && hasSched, rows = '', srcBy = {};
+    punches.forEach(function (p) { srcBy[p.id] = p.source; });
     var hasNote = res.days.some(function (d) { return d.flags.length || d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length) || setH; }); }) || res.weeks.some(function (w) { return w.over; });
     var cols = 7 + (hasNote ? 1 : 0) + (editable ? 1 : 0);
     function flagHtml(f) { var c = f.k === 'noclock' ? 'var(--red)' : f.k === 'unsched' ? 'var(--muted)' : 'var(--amber-ink)'; return '<span style="color:' + c + ';font-weight:600">' + esc(f.t) + '</span>'; }
@@ -2245,7 +2257,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           if (en.edits && en.edits.length) notes.push('<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' + en.edits.map(function (x) { return esc(x.note) + (x.by_name ? ' · ' + esc(x.by_name) : ''); }).join('<br>'));
           var shownIn = setH ? (en.cin ? C.fmtTime(en.cin, t) : '—') : C.fmtTime(en.in_at, t);
           var shownOut = setH ? (en.cout ? C.fmtTime(en.cout, t) : '—') : (en.out_at ? C.fmtTime(en.out_at, t) : '—');
-          rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) + sh : '') + '</td><td>' + esc(shownIn) + '</td><td>' + esc(shownOut) + '</td>' +
+          var ph = srcBy[en.id] === 'phone' ? ' <span class="chip headsup">Phone</span>' : '';
+          rows += '<tr><td>' + (i === 0 ? esc(C.fmtDate(d.date)) + sh : '') + '</td><td>' + esc(shownIn) + ph + '</td><td>' + esc(shownOut) + (en.out_at ? ph : '') + '</td>' +
             '<td class="num">' + (en.out_at || en.working ? h2(setH ? en.counted : en.mins) : '—') + '</td>' +
             (i === d.entries.length - 1 ? '<td class="num">' + (d.lunch ? '−' + h2(d.lunch) : '—') + '</td><td class="num"><b>' + h2(d.net) + '</b></td>' : '<td></td><td></td>') +
             (hasNote ? '<td style="font-size:13px">' + notes.join(' · ') + '</td>' : '') +
@@ -2329,11 +2342,68 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       m.close(); VA.toast('Saved'); loadEmployees(); done();
     };
   }
+  // ---------- Clock in and out from my own phone ----------
+  var myClock = null;
+  function shiftTime(t) { var p = String(t || '').split(':'), h = Number(p[0]), m = p[1] || '00'; return ((h % 12) || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  async function loadMyClock() {
+    try { myClock = VA.must(await sb.rpc('va_my_clock')); } catch (e) { myClock = null; }
+    drawClockbar();
+  }
+  // Today's shift, whether I'm in, and which reminder to show
+  function clockState() {
+    if (!myClock) return null;
+    var t = myClock.timezone, now = new Date(), d = C.localDate(now, t), mins = C.localMinutes(now, t);
+    var sh = C.empShiftFor(myClock.schedule, myClock.employee.id)(d);
+    var st = { inAt: myClock.in_at, shift: sh, remind: null, tz: t };
+    if (sh) {
+      var a = C.timeToMin(sh.start), b = C.timeToMin(sh.end);
+      if (!st.inAt && mins >= a - 5 && mins < b) st.remind = 'in';
+      else if (st.inAt && mins >= b) st.remind = 'out';
+    }
+    return st;
+  }
+  function drawClockbar() {
+    var bar = document.getElementById('clockbar'), st = clockState();
+    if (!st) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    bar.innerHTML = '<div class="clk' + (st.inAt ? ' on' : '') + '"><span class="dot"></span><span>' + (st.inAt ? 'Clocked in at ' + esc(C.fmtTime(st.inAt, st.tz)) : 'Not clocked in') + '</span></div>' +
+      (st.remind === 'in' ? '<div class="clkban in" role="status"><div><b>Your shift starts at ' + shiftTime(st.shift.start) + '.</b> Don’t forget to clock in.</div><button class="btn small" type="button" data-myclock>Clock in</button></div>'
+        : st.remind === 'out' ? '<div class="clkban out" role="status"><div><b>Your shift ended at ' + shiftTime(st.shift.end) + '.</b> Don’t forget to clock out.</div><button class="btn small stop" type="button" data-myclock>Clock out</button></div>' : '');
+    bindMyClock(bar);
+  }
+  function bindMyClock(root) {
+    root.querySelectorAll('[data-myclock]').forEach(function (b) {
+      b.onclick = async function () {
+        var going = myClock && myClock.in_at ? 'out' : 'in';
+        if (going === 'out' && !confirm('Clock out now?')) return;
+        root.querySelectorAll('[data-myclock]').forEach(function (x) { x.disabled = true; });
+        var r = await sb.rpc('va_my_punch');
+        if (r.error) { VA.toast(VA.errText(r.error), true); root.querySelectorAll('[data-myclock]').forEach(function (x) { x.disabled = false; }); return; }
+        var res = r.data || {};
+        VA.toast(res.duplicate ? (res.action === 'in' ? 'You just clocked in.' : 'You just clocked out.') : (res.action === 'in' ? 'Clocked in at ' : 'Clocked out at ') + C.fmtTime(res.at, myClock.timezone));
+        await loadMyClock();
+        if ((location.hash.slice(1) || '').split('/')[0] === 'myhours') viewMyHours();
+      };
+    });
+  }
+  setInterval(drawClockbar, 60000);
+  setInterval(function () { if (myClock) loadMyClock(); }, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && myClock) loadMyClock(); });
+
   // My hours (an employee's own login, view only)
   var myEmp = null;
   async function viewMyHours() {
     if (!myEmp) { main.innerHTML = head('My hours', '') + '<section class="card"><div class="muted">Your login isn’t linked to an employee record. Ask your director.</div></section>'; return; }
-    main.innerHTML = '<div class="noprint">' + head('My hours', 'View only. Something wrong? Ask your director to fix it.') + '</div><section class="card" id="mybody"></section>';
+    var st = clockState(), card = '';
+    if (st) {
+      card = '<section class="card noprint" style="display:flex;flex-direction:column;gap:10px;' + (st.inAt ? 'border:2px solid var(--teal)' : '') + '">' +
+        '<div class="label-caps">Today · ' + esc(C.fmtDate(C.localDate(new Date(), st.tz))) + '</div>' +
+        '<div style="font-size:15px">' + (st.shift ? 'Scheduled <b>' + shiftTime(st.shift.start) + ' – ' + shiftTime(st.shift.end) + '</b>' : 'Not on the schedule today') + '</div>' +
+        '<div class="muted" style="font-size:14px">' + (st.inAt ? 'Clocked in at ' + esc(C.fmtTime(st.inAt, st.tz)) : 'Not clocked in') + '</div>' +
+        '<button class="btn bigclock' + (st.inAt ? ' stop' : '') + '" type="button" data-myclock>' + (st.inAt ? 'Clock out' : 'Clock in') + '</button></section>';
+    }
+    main.innerHTML = '<div class="noprint">' + head('My hours', 'Something wrong? Ask your director to fix it.') + '</div>' + card + '<section class="card" id="mybody"></section>';
+    bindMyClock(main);
     setPageOrient('portrait');
     await viewEmpHours(document.getElementById('mybody'), myEmp);
   }
@@ -3101,6 +3171,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
   window.addEventListener('hashchange', function () { route(); });
   try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
+  if (myEmp && !support) await loadMyClock();
   if (myEmp) document.getElementById('navmy').hidden = false;
   await reload();
   document.getElementById('navws').hidden = !((can('staff') && empOn()) || myEmp);
