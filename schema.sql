@@ -5042,3 +5042,75 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ===== update-haircut-note.sql =====
+-- Vono Academy: haircut note on each client, replaced each visit by the student who did the cut.
+-- Run after update-clinic.sql. Safe to run more than once.
+
+alter table public.va_clients add column if not exists hair_note text;
+alter table public.va_clients add column if not exists hair_note_by uuid references public.va_students(id) on delete set null;
+alter table public.va_clients add column if not exists hair_note_by_name text;
+alter table public.va_clients add column if not exists hair_note_at timestamptz;
+
+-- Search results now carry the last haircut note (the walk-in pop-up shows it)
+create or replace function public.va_clients_search(p_q text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); q text := lower(trim(coalesce(p_q, ''))); digits text := regexp_replace(coalesce(p_q, ''), '\D', '', 'g');
+begin
+  return coalesce((select json_agg(x) from (
+    select c.id, c.first_name, c.last_name, c.phone, c.email, c.notes, c.hair_note, c.hair_note_by_name, c.hair_note_at,
+      (select count(*) from va_tickets t where t.client_id = c.id and t.status = 'done') as visits,
+      (select max(t.created_at) from va_tickets t where t.client_id = c.id and t.status = 'done') as last_visit
+      from va_clients c
+     where c.school_id = sid and (q = '' or lower(c.first_name || ' ' || c.last_name) like '%' || q || '%' or lower(c.last_name) like q || '%'
+            or (length(digits) >= 3 and regexp_replace(coalesce(c.phone, ''), '\D', '', 'g') like '%' || digits || '%'))
+     order by (q <> '' and lower(c.first_name || ' ' || c.last_name) like q || '%') desc, c.last_name, c.first_name
+     limit case when q = '' then 200 else 25 end) x), '[]'::json);
+end $$;
+
+-- The student's card shows the last haircut note
+create or replace function public.va_my_ticket() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('id', t.id, 'client_name', t.client_name, 'assigned_at', t.assigned_at,
+    'requested', t.requested_student_id = t.student_id,
+    'services', (select coalesce(json_agg(i.name order by i.name), '[]'::json) from va_ticket_items i where i.ticket_id = t.id),
+    'notes', c.notes, 'has_client', c.id is not null,
+    'hair_note', c.hair_note, 'hair_note_by', c.hair_note_by_name, 'hair_note_at', c.hair_note_at,
+    'visits', (select count(*) from va_tickets x where x.client_id = t.client_id and x.status = 'done'))
+    from va_tickets t left join va_clients c on c.id = t.client_id
+   where t.status = 'with' and t.student_id in (select id from va_students where user_id = auth.uid())
+   order by t.assigned_at desc nulls last limit 1;
+$$;
+
+-- Done with client, with an optional new haircut note. A blank or unchanged note keeps the old one.
+drop function if exists public.va_my_ticket_done(uuid);
+create or replace function public.va_my_ticket_done(p_ticket uuid, p_note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare t va_tickets; nm text; short text; n text := nullif(trim(coalesce(p_note, '')), '');
+begin
+  select * into t from va_tickets where id = p_ticket and student_id in (select id from va_students where user_id = auth.uid()) for update;
+  if not found then raise exception 'This client isn''t assigned to you'; end if;
+  if length(n) > 500 then raise exception 'Keep the haircut note under 500 characters'; end if;
+  select first_name || ' ' || last_name, first_name || ' ' || left(last_name, 1) || '.' into nm, short from va_students where id = t.student_id;
+  if n is not null and t.client_id is not null then
+    update va_clients set hair_note = n, hair_note_by = t.student_id, hair_note_by_name = short, hair_note_at = now()
+     where id = t.client_id and hair_note is distinct from n;
+  end if;
+  perform public.va__ticket_finish(t, 'student', nm || ' (Done with client)');
+end $$;
+
+-- A director (or anyone with clinic setup) can clear a wrong note
+create or replace function public.va_client_hair_note_clear(p_client uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  if not public.va_can('clinic_setup') then raise exception 'Only a director can clear the haircut note'; end if;
+  update va_clients set hair_note = null, hair_note_by = null, hair_note_by_name = null, hair_note_at = null
+   where id = p_client and school_id = sid;
+  if not found then raise exception 'Client not found'; end if;
+end $$;
+
+revoke execute on function public.va_my_ticket_done(uuid, text) from public, anon;
+grant execute on function public.va_my_ticket_done(uuid, text) to authenticated;
+revoke execute on function public.va_client_hair_note_clear(uuid) from public, anon;
+grant execute on function public.va_client_hair_note_clear(uuid) to authenticated;

@@ -114,6 +114,7 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.hairnote { background: #FFF8E6; border: 1px solid #F2C46D; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .dsearch { position: relative; width: 300px; max-width: 100%; }
 .dsearch input { width: 100%; }
 .dsearch input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; font: 500 15px Inter, sans-serif; background: #fff; color: var(--ink); }
@@ -3075,6 +3076,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     return line.find(function (p) { return !p.off_floor && !busy[p.student_id] && !p.requests; }) || line.find(function (p) { return !p.off_floor && !busy[p.student_id]; }) || null;
   }
 
+  function hairHtml(c, clearable) {
+    if (!c || !c.hair_note) return '';
+    return '<div class="hairnote"><div class="line"><span class="label-caps" style="color:#8A5A00">Last haircut</span>' + (clearable ? '<button class="btn secondary small" id="hnclr" type="button">Clear</button>' : '') + '</div>' +
+      '<div style="font-size:14px;white-space:pre-wrap">' + esc(c.hair_note) + '</div><div class="d">' + esc(c.hair_note_by_name || c.hair_note_by || '') +
+      (c.hair_note_at ? ' · ' + esc(C.fmtDate(C.localDate(new Date(c.hair_note_at), tz()))) : '') + '</div></div>';
+  }
+
   async function viewDesk() {
     main.innerHTML = '<div class="loading">Loading…</div>';
     var b;
@@ -3260,7 +3268,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var box = el.querySelector('#wcl');
       if (chosen) {
         box.innerHTML = '<div class="flag" style="border:1px solid var(--line);border-radius:12px;padding:10px 14px"><div><div class="t">' + esc(chosen.first_name + ' ' + chosen.last_name) + '</div><div class="d">' + esc(chosen.phone || 'No phone') + (chosen.notes ? ' · ' + esc(chosen.notes) : '') + '</div></div>' +
-          (client ? '' : '<button class="btn secondary small" id="wch" type="button">Change</button>') + '</div>';
+          (client ? '' : '<button class="btn secondary small" id="wch" type="button">Change</button>') + '</div>' + hairHtml(chosen);
         var ch = el.querySelector('#wch'); if (ch) ch.onclick = function () { chosen = null; drawClient(); };
         return;
       }
@@ -3404,11 +3412,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var c = r.data.client, v = r.data.visits;
       box.innerHTML = '<div class="line"><b style="font-size:19px">' + esc(c.first_name + ' ' + c.last_name) + '</b><button class="btn secondary small" id="ced" type="button">Edit</button></div>' +
         '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
-        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') +
+        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
         (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
         (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '');
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
+      var hc = document.getElementById('hnclr');
+      if (hc) hc.onclick = async function () {
+        if (!confirm('Clear the haircut note for ' + c.first_name + '?')) return;
+        var x = await sb.rpc('va_client_hair_note_clear', { p_client: c.id });
+        if (x.error) { VA.toast(VA.errText(x.error), true); return; }
+        VA.toast('Haircut note cleared'); detail(c.id);
+      };
       var ci = document.getElementById('cci'); if (ci) ci.onclick = function () { location.hash = '#desk'; setTimeout(function () { walkinForm(c); }, 600); };
       if (window.innerWidth < 900) box.scrollIntoView({ behavior: 'smooth' });
     }
