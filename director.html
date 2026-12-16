@@ -77,6 +77,9 @@ body { min-height: 100dvh; }
 .side .brand img { width: 18px; height: 30px; }
 .side .brand .name { font-size: 20px; }
 .side .school { font-size: 13px; color: var(--soft); margin: 6px 0 18px 2px; }
+.side .progl { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin-bottom: 4px; }
+.side .progsw { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: 600 14px Inter, sans-serif; padding: 0 10px; }
+.side .progsw option { color: #14213D; }
 .side a.nav { color: var(--soft); padding: 12px 14px; text-decoration: none; font-size: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
 .side a.nav.on { color: #fff; background: rgba(255,255,255,0.1); font-weight: 600; }
 .side a.nav .cnt { background: #F59E0B; color: #1F1300; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; }
@@ -229,6 +232,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     if (support) S.me = { name: 'Vono support' };
     else {
       S.me = VA.must(await sb.from('va_staff').select('*').eq('user_id', who.user.id).single());
+      try { S.programs = VA.must(await sb.rpc('va_my_programs')) || []; } catch (e) { S.programs = []; }
       try { await sb.rpc('va_close_stale_punches'); } catch (e) {}
     }
     try { S.locked = VA.must(await sb.rpc('va_locked_count')) || { staff: 0, students: 0 }; } catch (e) { S.locked = { staff: 0, students: 0 }; }
@@ -279,8 +283,22 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     S.svc = {}; S.students.forEach(function (st) { S.svc[st.id] = C.servicesSummary(S.stypes, S.svcDone[st.id]); });
     var n = S.autoFlags.length + S.editFlags.length;
     var fc = document.getElementById('flagcnt'); fc.textContent = n; fc.hidden = !n;
-    document.getElementById('schoolname').textContent = S.school.name;
+    drawProgramSwitch();
     document.getElementById('whoami').textContent = support ? 'Vono support (read only)' : (S.me.name || S.me.username || S.me.email) + (S.me.username ? ' · ' + S.me.username : '');
+  }
+
+  // A login in more than one program picks which one it's looking at
+  function drawProgramSwitch() {
+    var el = document.getElementById('schoolname'), list = support ? [] : (S.programs || []);
+    if (list.length < 2) { el.textContent = S.school.name; return; }
+    el.innerHTML = '<label for="progsw" class="progl">Program</label><select id="progsw" class="progsw">' +
+      list.map(function (p) { return '<option value="' + p.id + '"' + (p.id === S.school.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>';
+    document.getElementById('progsw').onchange = async function () {
+      var id = this.value; this.disabled = true;
+      var r = await sb.rpc('va_switch_program', { p_school: id });
+      if (r.error) { this.disabled = false; this.value = S.school.id; VA.toast(VA.errText(r.error), true); return; }
+      location.hash = '#dashboard'; location.reload();
+    };
   }
 
   // Reloads data, then shows whatever page is current by then
@@ -2829,7 +2847,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Staff logins (username and password, no email) ----------
   function permSummary(p) {
-    if (p.role === 'director') return 'Full access · school owner';
+    if (p.role === 'director') return 'Full access · ' + ((S.programs || []).length > 1 ? 'director' : 'school owner');
     var have = p.perms || [];
     var preset = Object.keys(VA.PRESETS).find(function (k) { var list = VA.PRESETS[k]; return list.length === have.length && list.every(function (x) { return have.indexOf(x) !== -1; }); });
     if (preset) return preset;
@@ -2868,6 +2886,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
   function readPerms(root) { return Array.prototype.filter.call(root.querySelectorAll('[data-perm]'), function (c) { return c.checked; }).map(function (c) { return c.dataset.perm; }); }
 
+  // Programs this login can use (only shown when you manage more than one program)
+  function managedPrograms() { return (S.programs || []).filter(function (x) { return x.manage; }); }
+  function programBoxes(p) {
+    var list = managedPrograms();
+    if (list.length < 2) return '';
+    var have = p ? (p.programs || []).map(function (x) { return x.id; }) : [S.school.id];
+    return '<fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0"><legend class="label-caps" style="padding:0 6px">Programs</legend>' +
+      list.map(function (x) { return '<label style="display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px"><input type="checkbox" data-prog="' + x.id + '"' + (have.indexOf(x.id) !== -1 ? ' checked' : '') + ' style="width:20px;height:20px">' + esc(x.name) + '</label>'; }).join('') +
+      '<span class="hint">The access below applies in each program checked.</span></fieldset>';
+  }
+  function readPrograms(root) { var b = root.querySelectorAll('[data-prog]'); return b.length ? Array.prototype.filter.call(b, function (c) { return c.checked; }).map(function (c) { return c.dataset.prog; }) : null; }
+
   function loginForm(p) {
     var isNew = !p, owner = p && p.role === 'director';
     var m = VA.modal('<h2>' + (isNew ? 'Add a login' : 'Edit ' + esc(p.name || p.username)) + '</h2>' +
@@ -2875,7 +2905,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="field"><label for="lu">Username</label><input id="lu" autocapitalize="off" spellcheck="false" value="' + esc(p ? p.username || '' : '') + '" placeholder="For example: jamal"></div></div>' +
       (isNew ? '<div class="field"><label for="lp">Password</label><input id="lp" type="text" autocomplete="off" spellcheck="false" placeholder="At least 8 characters"><span class="hint">Give this to them in person. No email is sent.</span></div>' +
         '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="lm" checked style="width:20px;height:20px">They choose their own password the first time they sign in</label>' : '') +
-      (owner ? '<div class="muted" style="font-size:14px">This is the school owner’s login. It always has full access.</div>' : permBoxes(p ? p.perms || [] : VA.PRESETS.Instructor, false)) +
+      (owner ? '<div class="muted" style="font-size:14px">This is ' + ((S.programs || []).length > 1 ? 'a director’s' : 'the school owner’s') + ' login. It always has full access.</div>' : programBoxes(p) + permBoxes(p ? p.perms || [] : VA.PRESETS.Instructor, false)) +
       (isNew && empOn() ? '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px"><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="ltk" style="width:20px;height:20px"><b>Also track this person’s hours</b></label>' +
         '<div id="ltkf" hidden style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="field"><label for="lte">Email</label><input id="lte" type="email" placeholder="name@school.edu"><span class="hint">Their hours reports are emailed here.</span></div>' +
         '<div class="field" style="max-width:200px"><label for="ltc">Employee ID</label><input id="ltc" inputmode="numeric" style="font-weight:700;letter-spacing:.08em"><span class="hint">Numbers only. Can’t match a student ID.</span></div></div>' +
@@ -2893,8 +2923,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     m.el.querySelector('#ls').onclick = async function () {
       var e = m.el.querySelector('#le'); e.hidden = true;
       var name = m.el.querySelector('#ln').value.trim(), user = m.el.querySelector('#lu').value.trim().toLowerCase();
-      var perms = owner ? [] : readPerms(m.el);
+      var perms = owner ? [] : readPerms(m.el), progs = owner ? null : readPrograms(m.el);
       if (!user) { e.textContent = 'Enter a username.'; e.hidden = false; return; }
+      if (progs && !progs.length) { e.textContent = 'Check at least one program.'; e.hidden = false; return; }
       this.disabled = true;
       try {
         if (isNew) {
@@ -2905,12 +2936,17 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           if (track && !/^[0-9]{1,20}$/.test(tCode)) throw new Error('Employee ID must be numbers only.');
           if (track && tEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(tEmail)) throw new Error('The email doesn’t look right.');
           var made = await VA.callAuth('create_login', { name: name, username: user, password: pw, perms: perms, must_change: m.el.querySelector('#lm').checked });
+          if (progs && !(progs.length === 1 && progs[0] === S.school.id)) {
+            try { VA.must(await sb.rpc('va_staff_set_programs', { p_user: made.user_id, p_schools: progs, p_perms: perms })); }
+            catch (x3) { m.close(); VA.toast('Login added for ' + user + ', but the programs weren’t saved: ' + VA.errText(x3) + ' Use Edit access to finish.', true); viewStaff(); return; }
+          }
           if (track) {
             try { VA.must(await sb.rpc('va_emp_save', { p: { name: name, email: tEmail, employee_code: tCode, user_id: made.user_id, self_view: m.el.querySelector('#lts').checked } })); }
             catch (x2) { m.close(); VA.toast('Login added for ' + user + ', but the employee record wasn’t saved: ' + VA.errText(x2) + ' Use Add employee to finish.', true); viewStaff(); return; }
           }
         } else {
           VA.must(await sb.rpc('va_staff_update', { p_user: p.user_id, p_name: name, p_username: user, p_perms: perms }));
+          if (progs) VA.must(await sb.rpc('va_staff_set_programs', { p_user: p.user_id, p_schools: progs, p_perms: perms }));
         }
       } catch (x) { e.textContent = VA.errText(x); e.hidden = false; this.disabled = false; return; }
       m.close();
@@ -2985,13 +3021,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<section class="card"><h2>Logins</h2>' + staff.map(function (p) {
         var me = p.user_id === who.user.id;
         var detail = [p.username ? 'Username: <b>' + esc(p.username) + '</b>' : '<span style="color:var(--red)">No username yet</span>', esc(permSummary(p))];
+        if ((S.programs || []).length > 1 && (p.programs || []).length) detail.push('Programs: ' + p.programs.map(function (x) { return esc(x.name); }).join(', '));
         if (p.locked) detail.push('<span style="color:var(--red);font-weight:600">Locked ' + fmtDT(p.locked_at) + ' after too many wrong passwords</span>');
         if (!p.active) detail.push('<span style="color:var(--red)">Turned off</span>');
         else if (p.must_change) detail.push('Will choose a new password at next sign-in');
         else if (p.last_sign_in) detail.push('Last signed in ' + fmtDT(p.last_sign_in));
         return '<div class="flag"' + (p.locked ? ' style="background:#FFF7F7"' : '') + '><div><div class="t">' + esc(p.name || p.username || 'Staff') + (me ? ' <span class="chip grey">You</span>' : '') + (p.locked ? ' <span class="chip serious">Locked</span>' : '') + '</div><div class="d">' + detail.join(' · ') + '</div></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto">' + (p.locked && !me ? '<button class="btn small" data-unlock="' + p.user_id + '" type="button">Unlock</button>' : '') + '<button class="btn secondary small" data-editl="' + p.user_id + '" type="button">' + (p.role === 'director' ? 'Edit' : 'Edit access') + '</button>' +
-          (me ? '' : '<button class="btn secondary small" data-reset="' + p.user_id + '" type="button">Reset password</button>') +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto">' + (p.locked && !me ? '<button class="btn small" data-unlock="' + p.user_id + '" type="button">Unlock</button>' : '') + (p.role === 'director' && p.manage_all === false ? '' : '<button class="btn secondary small" data-editl="' + p.user_id + '" type="button">' + (p.role === 'director' ? 'Edit' : 'Edit access') + '</button>') +
+          (me || p.manage_all === false ? '' : '<button class="btn secondary small" data-reset="' + p.user_id + '" type="button">Reset password</button>') +
           (me || p.role === 'director' ? '' : '<button class="btn ' + (p.active ? 'danger' : 'secondary') + ' small" data-onoff="' + p.user_id + '" type="button">' + (p.active ? 'Turn off' : 'Turn on') + '</button>') +
           '</div></div>';
       }).join('') +
