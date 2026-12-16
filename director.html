@@ -111,6 +111,46 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 .clkban { border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 15px; line-height: 1.4; border: 1px solid; }
 .clkban.in { background: #FEF3C7; border-color: #F2C46D; color: #5C3D00; }
 .clkban.out { background: #FEE2E2; border-color: #FCA5A5; color: #7F1D1D; }
+/* Front desk */
+.line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.dsearch { position: relative; width: 300px; max-width: 100%; }
+.dsearch input { width: 100%; }
+.dsearch input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; font: 500 15px Inter, sans-serif; background: #fff; color: var(--ink); }
+.dsearch input:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.dqr { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(20,33,61,.15); display: flex; flex-direction: column; overflow: hidden; }
+.dqr button { border: 0; background: #fff; text-align: left; padding: 11px 14px; font: 500 15px Inter, sans-serif; color: var(--ink); cursor: pointer; border-bottom: 1px solid var(--line); min-height: 44px; }
+.dqr button:hover, .dqr button:focus { background: #F0FAF8; }
+.dqr button[data-new] { color: var(--teal); font-weight: 600; }
+.dboard { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding-bottom: 6px; }
+.dcol { flex: 1 1 0; min-width: 220px; background: #EEF0F4; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.dcol.rot { background: var(--ink); color: #fff; }
+.dcol.done { flex: .85 1 0; }
+.dch { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+.dch .cnt { background: #fff; color: var(--ink); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+.dtk { background: #fff; color: var(--ink); border-radius: 12px; padding: 12px; box-shadow: 0 1px 2px rgba(20,33,61,.08); display: flex; flex-direction: column; gap: 6px; font-size: 14px; cursor: pointer; }
+.dtk b { font-size: 15px; } .dtk .d { font-size: 13px; color: var(--muted); } .dtk .d b { font-size: 13px; color: var(--ink); }
+.dtk .paid { color: #15803D; font-size: 13px; }
+.dtk.up { border: 2px solid #E3B341; } .dtk.dim { opacity: .62; } .dtk.late { border: 2px solid #F59E0B; } .dtk.sel { border: 2px solid var(--teal); }
+.dcol.rot .dtk { cursor: default; }
+.dtop { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.arrows { display: flex; gap: 4px; }
+.ar { width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; font-size: 12px; }
+.lnk { border: 0; background: none; padding: 0; text-align: left; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; align-self: flex-start; min-height: 24px; }
+.floorsel { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #C9D0E4; font-weight: 600; }
+.floorsel select { min-height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: #22325A; color: #fff; font: 600 14px Inter, sans-serif; padding: 0 10px; }
+.floorsel option { color: var(--ink); }
+.svcchips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.svcchip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 14px Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.svcchip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.payrow { display: flex; gap: 10px; margin-top: 4px; }
+.paybtn { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: 700 15px Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.paybtn.on { border: 2px solid var(--teal); background: #F0FAF8; color: var(--teal); }
+.cwrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.cl-list { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.cl-detail { flex: 0 1 420px; min-width: 280px; display: flex; flex-direction: column; gap: 10px; }
+.menued td { padding: 6px 4px; vertical-align: middle; } .menued input, .menued select { min-height: 40px; width: 100%; }
+@media (max-width: 900px) { .dboard { flex-direction: column; align-items: stretch; } .dcol { min-width: 0; } .dsearch { width: 100%; } }
 .bigclock { min-height: 60px; font-size: 18px; font-weight: 700; width: 100%; }
 .btn.stop { background: var(--red); color: #fff; } .btn.stop:hover { background: #991B1B; color: #fff; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
@@ -171,6 +211,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     <div class="mbody" id="mbody">
     <div class="school" id="schoolname"></div>
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
+    <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
+    <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
     <a class="nav" href="#log" data-v="log" data-p="services_log" hidden>Log services</a>
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
@@ -2742,6 +2784,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<button class="btn secondary" id="ba" type="button" style="flex:0 0 auto">Add break</button></div>' +
       '<span class="hint" style="font-size:12px;color:var(--muted)">For a single day off, leave Last day blank. No absences are counted on any of these days.</span><div id="bl"></div>' +
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
+      '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
 
     function classDaysIn(b) {
@@ -2838,6 +2881,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         '<div class="row"><div class="field"><label>Lunch (minutes)</label><input type="number" min="0" data-f="lunch_minutes" value="' + (c ? c.lunch_minutes : 30) + '"></div>' +
         '<div class="field"><label>Schedule</label><select data-f="schedule"><option value="">Not set</option><option' + (c && c.schedule === 'Full-Time' ? ' selected' : '') + '>Full-Time</option><option' + (c && c.schedule === 'Part-Time' ? ' selected' : '') + '>Part-Time</option></select></div>' +
         '<div class="field"><label>Lunch handling</label><select data-f="lunch_mode"><option value="auto"' + (!c || c.lunch_mode === 'auto' ? ' selected' : '') + '>Taken out automatically</option><option value="clock"' + (c && c.lunch_mode === 'clock' ? ' selected' : '') + '>Students clock out and back in</option></select></div></div>' +
+        '<div class="row"><div class="field"><label>On the clinic floor from (optional)</label><input type="time" data-f="floor_start" value="' + hhmm(c ? c.floor_start : '') + '"></div>' +
+        '<div class="field"><label>On the clinic floor until</label><input type="time" data-f="floor_end" value="' + hhmm(c ? c.floor_end : '') + '"></div></div>' +
+        '<span class="hint" style="margin-top:-8px">For the front desk rotation. Leave blank if this class is on the floor whenever it’s clocked in.</span>' +
         '<div class="error-box" data-err hidden></div>' +
         '<div class="row" style="justify-content:flex-start"><button class="btn small" data-save type="button" style="flex:0 0 auto">' + (c ? 'Save class' : 'Add class') + '</button>' +
         (c ? '<button class="btn danger small" data-del type="button" style="flex:0 0 auto">Delete class</button>' : '<button class="btn secondary small" data-cancel type="button" style="flex:0 0 auto">Cancel</button>') + '</div></div>';
@@ -2859,6 +2905,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           card.querySelectorAll('[data-f]').forEach(function (i) { rec[i.dataset.f] = i.value; });
           rec.lunch_minutes = Number(rec.lunch_minutes || 0);
           rec.schedule = rec.schedule || null;
+          rec.floor_start = rec.floor_start || null; rec.floor_end = rec.floor_end || null;
+          if ((rec.floor_start && !rec.floor_end) || (!rec.floor_start && rec.floor_end) || (rec.floor_start && rec.floor_end <= rec.floor_start)) { err.textContent = 'Enter both clinic floor times, with the end after the start, or leave both blank.'; err.hidden = false; return; }
           rec.days = []; rec.online_days = {};
           var badOnline = false;
           card.querySelectorAll('.dayopt').forEach(function (o) {
@@ -2890,6 +2938,499 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       });
     }
     bindClasses();
+    clinicSettings();
+  }
+
+  // ---------- School settings → Clinic: how clients pay, the PIN, and the service menu with prices ----------
+  async function clinicSettings() {
+    var box = document.getElementById('clinicset'); if (!box) return;
+    var r = await sb.rpc('va_clinic_settings');
+    if (r.error) { box.innerHTML = '<h2 style="margin:0">Clinic</h2><div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+    var st = r.data.settings, menu = r.data.menu.slice();
+    var types = S.stypes || [];
+    var typeOpts = function (cur) { return '<option value="">Nothing</option>' + types.map(function (t) { return '<option value="' + t.id + '"' + (cur === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join(''); };
+    var chk = function (id, on, label) { return '<label style="display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px">' + label + '</label>'; };
+    box.innerHTML = '<h2 style="margin:0">Clinic</h2><div class="muted" style="font-size:14px">For the Front desk and Clients pages. Give the students who run the desk one shared login with the “Front desk” access (Staff → Add a login).</div>' +
+      '<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend class="label-caps" style="padding:0;margin-bottom:6px">Clients pay</legend>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="cpw" value="checkin"' + (st.pay_when !== 'checkout' ? ' checked' : '') + ' style="width:18px;height:18px">At check-in (they walk out when done)</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="cpw" value="checkout"' + (st.pay_when === 'checkout' ? ' checked' : '') + ' style="width:18px;height:18px">At check-out (the desk takes payment at the end)</label></fieldset>' +
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="label-caps" style="padding:0;margin-bottom:4px">Ways to pay</legend>' + chk('cpc', st.card, 'Card (run on your card machine)') + chk('cph', st.cash, 'Cash') + chk('cpo', st.other, 'Other') + '</fieldset>' +
+      chk('cms', st.multi_student, 'Allow a second student on part of a ticket (for example, one shampoos and another cuts)') +
+      '<div class="row"><div class="field"><label for="chm">Keep client visit history</label><select id="chm">' + [[3, '3 months'], [6, '6 months'], [15, '15 months'], [24, '2 years']].map(function (o) { return '<option value="' + o[0] + '"' + (Number(st.history_months) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span class="hint">Older visits are removed. Services logged for students stay.</span></div>' +
+      '<div class="field"><label for="ccm">Check on a student after (minutes)</label><input id="ccm" type="number" min="10" max="240" value="' + (st.check_minutes || 45) + '"></div>' +
+      '<div class="field"><label for="cpin">Instructor PIN' + (st.has_pin ? ' (set)' : '') + '</label><input id="cpin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="' + (st.has_pin ? 'Leave blank to keep it' : '4 to 8 numbers') + '"><span class="hint">Needed at the desk to change the rotation order or the class on the floor.</span></div></div>' +
+      '<div class="error-box" id="cse" hidden></div><div><button class="btn" id="css" type="button">Save clinic settings</button></div>' +
+      '<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h3 style="margin:0">Services and prices</h3><button class="btn secondary small" id="cma" type="button">+ Add service</button></div>' +
+      '<div class="muted" style="font-size:14px">“Counts toward” picks one of your Required services, so finishing a client logs it for the student.</div>' +
+      '<div class="table-wrap"><table class="t menued"><thead><tr><th scope="col">Service</th><th scope="col" style="width:120px">Price</th><th scope="col">Counts toward</th><th scope="col" style="width:80px">On menu</th><th scope="col" style="width:60px"><span class="sr-only">Remove</span></th></tr></thead><tbody id="cmb"></tbody></table></div>' +
+      '<div class="error-box" id="cme" hidden></div><div><button class="btn" id="cms2" type="button">Save services and prices</button></div></div>';
+    function drawMenu() {
+      document.getElementById('cmb').innerHTML = menu.map(function (m, i) {
+        return '<tr data-i="' + i + '"><td><input data-m="name" value="' + esc(m.name || '') + '" aria-label="Service name"></td><td><input data-m="price" type="number" min="0" step="0.01" value="' + (m.price != null ? Number(m.price).toFixed(2) : '') + '" aria-label="Price"></td>' +
+          '<td><select data-m="service_type_id" aria-label="Counts toward">' + typeOpts(m.service_type_id) + '</select></td><td style="text-align:center"><input type="checkbox" data-m="active"' + (m.active !== false ? ' checked' : '') + ' style="width:20px;height:20px" aria-label="On the menu"></td>' +
+          '<td><button class="btn danger small" type="button" data-rm="' + i + '" aria-label="Remove">✕</button></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="muted">No services yet. Click + Add service.</td></tr>';
+      document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { read(); menu.splice(+b.dataset.rm, 1); drawMenu(); }; });
+    }
+    function read() {
+      document.querySelectorAll('#cmb tr[data-i]').forEach(function (tr) {
+        var m = menu[+tr.dataset.i];
+        m.name = tr.querySelector('[data-m=name]').value; m.price = tr.querySelector('[data-m=price]').value;
+        m.service_type_id = tr.querySelector('[data-m=service_type_id]').value || null; m.active = tr.querySelector('[data-m=active]').checked;
+      });
+    }
+    drawMenu();
+    document.getElementById('cma').onclick = function () { read(); menu.push({ name: '', price: '', service_type_id: null, active: true }); drawMenu(); var ins = document.querySelectorAll('#cmb [data-m=name]'); ins[ins.length - 1].focus(); };
+    document.getElementById('css').onclick = async function () {
+      var e = document.getElementById('cse');
+      var body = { pay_when: document.querySelector('input[name=cpw]:checked').value, card: document.getElementById('cpc').checked, cash: document.getElementById('cph').checked,
+        other: document.getElementById('cpo').checked, multi_student: document.getElementById('cms').checked, history_months: Number(document.getElementById('chm').value), check_minutes: Number(document.getElementById('ccm').value) };
+      var r2 = await sb.rpc('va_clinic_settings_save', { p_settings: body, p_pin: document.getElementById('cpin').value });
+      if (r2.error) { e.textContent = VA.errText(r2.error); e.hidden = false; return; }
+      e.hidden = true; VA.toast('Clinic settings saved'); clinicSettings();
+    };
+    document.getElementById('cms2').onclick = async function () {
+      read();
+      var e = document.getElementById('cme');
+      if (menu.some(function (m) { return !String(m.name || '').trim(); })) { e.textContent = 'Every service needs a name.'; e.hidden = false; return; }
+      var r2 = await sb.rpc('va_clinic_services_save', { p_rows: menu.map(function (m) { return { id: m.id || null, name: m.name, price: Number(m.price || 0), service_type_id: m.service_type_id || null, active: m.active !== false }; }) });
+      if (r2.error) { e.textContent = VA.errText(r2.error); e.hidden = false; return; }
+      e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
+    };
+  }
+
+  // =====================================================================
+  // Clinic: Front desk, Clients
+  // =====================================================================
+  var DB = null;                 // the last board from the server
+  var pinUntil = 0, pinVal = '';
+  function money(n) { return '$' + Number(n || 0).toFixed(2); }
+  function mins(since) { return Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 60000)); }
+  function sname(id) { var s = S.studentById[id]; return s ? fullName(s) : 'a student'; }
+  function payLabel(m) { return { card: 'Card', cash: 'Cash', other: 'Other' }[m] || ''; }
+  function payWays() { var st = DB.settings; return ['card', 'cash', 'other'].filter(function (k) { return st[k]; }); }
+
+  // Instructor PIN: only needed when the login doesn't have Clinic setup access
+  function withPin(fn) {
+    if (can('clinic_setup')) return fn(null);
+    if (pinVal && Date.now() < pinUntil) return fn(pinVal);
+    if (!DB.settings.has_pin) { VA.toast('Ask your director to set an instructor PIN in School settings → Clinic.', true); return; }
+    var m = VA.modal('<h2>Instructor PIN</h2><div class="field"><label for="pinv">PIN</label><input id="pinv" type="password" inputmode="numeric" autocomplete="off"></div>' +
+      '<div class="error-box" id="pine" hidden></div><div class="row"><button class="btn secondary" id="pinx" type="button">Cancel</button><button class="btn" id="pins" type="button">OK</button></div>');
+    var inp = m.el.querySelector('#pinv'); inp.focus();
+    m.el.querySelector('#pinx').onclick = m.close;
+    var go = async function () {
+      var r = await sb.rpc('va_clinic_pin_check', { p_pin: inp.value });
+      if (r.error || !r.data) { var e = m.el.querySelector('#pine'); e.textContent = 'That PIN isn’t right.'; e.hidden = false; inp.value = ''; inp.focus(); return; }
+      pinVal = inp.value; pinUntil = Date.now() + 15000; m.close(); fn(pinVal);
+    };
+    m.el.querySelector('#pins').onclick = go;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+
+  // Hours used to place a student in line the first time (most hours first)
+  function hoursOf(id) { var m = S.sum[id]; return m ? m.totalHours : 0; }
+  async function placeNewcomers(board) {
+    var rows = [];
+    var byClass = {};
+    board.present.forEach(function (p) { if (p.class_id) (byClass[p.class_id] = byClass[p.class_id] || []).push(p); });
+    Object.keys(byClass).forEach(function (cid) {
+      var list = byClass[cid], placed = list.filter(function (p) { return p.pos != null; }).sort(function (a, b) { return a.pos - b.pos; });
+      var fresh = list.filter(function (p) { return p.pos == null; }).sort(function (a, b) { return hoursOf(b.student_id) - hoursOf(a.student_id); });
+      fresh.forEach(function (p) {
+        var h = hoursOf(p.student_id), i = placed.findIndex(function (q) { return hoursOf(q.student_id) < h; }), pos;
+        if (!placed.length) pos = 1;
+        else if (i === -1) pos = placed[placed.length - 1].pos + 1;
+        else if (i === 0) pos = placed[0].pos - 1;
+        else pos = (placed[i - 1].pos + placed[i].pos) / 2;
+        p.pos = pos; placed.splice(i === -1 ? placed.length : i, 0, p);
+        rows.push({ student_id: p.student_id, pos: pos });
+      });
+    });
+    if (!rows.length) return false;
+    var r = await sb.rpc('va_rotation_place', { p_rows: rows });
+    if (r.error) console.error(r.error);
+    return true;
+  }
+
+  async function fetchBoard() {
+    var b = VA.must(await sb.rpc('va_clinic_board'));
+    if (await placeNewcomers(b)) b = VA.must(await sb.rpc('va_clinic_board'));
+    DB = b; return b;
+  }
+
+  // The line for the class on the floor
+  function lineOf(b) {
+    var fc = b.floor.class_id;
+    return b.present.filter(function (p) { return p.class_id === fc; }).sort(function (a, c) { return (a.pos == null ? 1e9 : a.pos) - (c.pos == null ? 1e9 : c.pos); });
+  }
+  // Who should take this client: their requested student if free, else the first free student in line with no request waiting
+  function suggestFor(t, b) {
+    var line = lineOf(b), busy = {};
+    b.tickets.forEach(function (x) { if (x.status === 'with' && x.student_id) busy[x.student_id] = true; });
+    if (t && t.requested_student_id) {
+      var rq = b.present.find(function (p) { return p.student_id === t.requested_student_id; });
+      return rq && !busy[rq.student_id] && !rq.off_floor ? rq : null;
+    }
+    return line.find(function (p) { return !p.off_floor && !busy[p.student_id] && !p.requests; }) || line.find(function (p) { return !p.off_floor && !busy[p.student_id]; }) || null;
+  }
+
+  async function viewDesk() {
+    main.innerHTML = '<div class="loading">Loading…</div>';
+    var b;
+    try { b = await fetchBoard(); } catch (e) { main.innerHTML = head('Front desk', '') + '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    drawDesk(b);
+  }
+
+  function drawDesk(b) {
+    var st = b.settings, line = lineOf(b), byStatus = { waiting: [], with: [], checkout: [], done: [], cancelled: [] };
+    b.tickets.forEach(function (t) { byStatus[t.status].push(t); });
+    var busy = {}; byStatus.with.forEach(function (t) { busy[t.student_id] = t; });
+    var next = suggestFor(null, b);
+    var totals = {}; byStatus.done.forEach(function (t) { if (t.paid_method) totals[t.paid_method] = (totals[t.paid_method] || 0) + Number(t.total); });
+    var grand = Object.keys(totals).reduce(function (n, k) { return n + totals[k]; }, 0);
+    var today = new Date(b.today + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+    var rot = '<div class="dcol rot"><div class="dch">Rotation <span class="cnt">' + line.filter(function (p) { return !p.off_floor; }).length + '</span></div>' +
+      '<label class="floorsel"><span>On the floor</span><select id="floorsel">' + (b.floor.class_id ? '' : '<option value="">No class clocked in</option>') +
+      b.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === b.floor.class_id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.clocked_in + ' in</option>'; }).join('') +
+      (b.floor.manual ? '<option value="__auto">Back to automatic</option>' : '') + '</select></label>' +
+      (line.length ? line.filter(function (p) { return !p.off_floor; }).map(function (p, i) {
+        var bz = busy[p.student_id];
+        return '<div class="dtk' + (next && next.student_id === p.student_id ? ' up' : '') + (bz ? ' dim' : '') + '"><div class="dtop"><b>' + (i + 1) + ' · ' + esc(p.name) + '</b>' +
+          '<span class="arrows"><button type="button" class="ar" data-up="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' up">▲</button><button type="button" class="ar" data-dn="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' down">▼</button></span></div>' +
+          '<span class="d">' + (bz ? 'With ' + esc(bz.client_name) : next && next.student_id === p.student_id ? 'Up next' : 'Waiting for a client') +
+          (p.requests ? ' · <b>' + p.requests + ' request' + (p.requests === 1 ? '' : 's') + ' waiting</b>' : '') + '</span>' +
+          '<button type="button" class="lnk" data-off="' + p.student_id + '">Off the floor</button></div>';
+      }).join('') : '<div class="d" style="color:#C9D0E4">No one from this class is clocked in.</div>') +
+      line.filter(function (p) { return p.off_floor; }).map(function (p) {
+        return '<div class="dtk dim"><b>' + esc(p.name) + '</b><span class="d">Off the floor</span><button type="button" class="btn secondary small" data-on="' + p.student_id + '">Back on the floor</button></div>';
+      }).join('') +
+      '<div class="d" style="color:#C9D0E4">Only students who are clocked in. Changing the order or the class needs the instructor PIN.</div></div>';
+
+    function ticketCard(t) {
+      var svc = t.items.map(function (i) { return esc(i.name); }).join(', ') || '—';
+      var paid = t.paid_method ? ' · <b class="paid">Paid · ' + payLabel(t.paid_method) + '</b>' : '';
+      if (t.status === 'waiting') {
+        var sg = suggestFor(t, b), rq = t.requested_student_id ? sname(t.requested_student_id) : null;
+        return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">Walk-in · ' + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
+          '<span>' + svc + paid + '</span>' +
+          (sg ? '<button type="button" class="btn small" data-asg="' + t.id + '" data-st="' + sg.student_id + '">Assign ' + esc(sg.name.split(' ')[0]) + '</button>'
+              : '<span class="d">' + (rq ? esc(rq.split(' ')[0]) + ' isn’t free yet' : 'No one is free yet') + '</span>') + '</div>';
+      }
+      if (t.status === 'with') {
+        var m = mins(t.assigned_at), late = m >= Number(st.check_minutes || 45);
+        return '<div class="dtk' + (late ? ' late' : '') + '" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">with <b>' + esc(sname(t.student_id)) + '</b> · ' + m + ' min</span>' +
+          '<span>' + svc + paid + '</span>' + (late ? '<span class="d" style="color:#B45309;font-weight:600">Past ' + st.check_minutes + ' minutes. Check on them?</span>' : '') +
+          '<button type="button" class="btn secondary small" data-done="' + t.id + '">Done</button></div>';
+      }
+      if (t.status === 'checkout') {
+        return '<div class="dtk sel" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">by ' + esc(sname(t.student_id)) + ' · done ' + esc(C.fmtTime(t.done_at, tz())) + '</span>' +
+          '<span>' + svc + ' · ' + money(t.total) + '</span><button type="button" class="btn small" data-co="' + t.id + '">Check out</button></div>';
+      }
+      return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span></div>';
+    }
+    var col = function (title, list, extra) { return '<div class="dcol"><div class="dch">' + title + ' <span class="cnt">' + list.length + '</span></div>' + (extra || '') + list.map(ticketCard).join('') + '</div>'; };
+    var doneList = byStatus.done.concat(byStatus.cancelled).sort(function (a, c) { return Date.parse(c.done_at || c.created_at) - Date.parse(a.done_at || a.created_at); });
+
+    main.innerHTML = '<div class="head"><div><h1>Front desk</h1><div class="sub">' + esc(today) + (b.floor.name ? ' · ' + esc(b.floor.name) + ' on the floor' : '') + '</div></div>' +
+      '<div class="deskact"><div class="dsearch"><input id="dq" type="search" placeholder="Find a client (name or phone)" aria-label="Find a client" autocomplete="off"><div id="dqr" class="dqr" hidden></div></div>' +
+      '<button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
+      (!b.menu.length ? '<div class="error-box">Add your services and prices first: School settings → Clinic.</div>' : '') +
+      '<div class="dboard">' + rot + col('Waiting', byStatus.waiting) + col('With student', byStatus.with) +
+      (st.pay_when === 'checkout' ? col('Check out', byStatus.checkout) : '') +
+      '<div class="dcol done"><div class="dch">Done today <span class="cnt">' + byStatus.done.length + '</span></div>' + doneList.slice(0, 12).map(ticketCard).join('') +
+      (doneList.length > 12 ? '<div class="d">and ' + (doneList.length - 12) + ' more</div>' : '') +
+      '<div class="d" style="margin-top:4px">' + Object.keys(totals).map(function (k) { return payLabel(k) + ' ' + money(totals[k]); }).join(' · ') + (grand ? ' · <b>Total ' + money(grand) + '</b>' : '') + '</div></div></div>';
+
+    // ---- wiring
+    document.getElementById('walkin').onclick = function () { walkinForm(null); };
+    deskSearch();
+    var fs = document.getElementById('floorsel');
+    fs.onchange = function () {
+      var v = fs.value; fs.value = b.floor.class_id || '';
+      withPin(async function (pin) {
+        var r = await sb.rpc('va_floor_set', { p_class: v === '__auto' ? null : v, p_pin: pin });
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        VA.toast(v === '__auto' ? 'Back to automatic' : 'Class on the floor changed'); deskRefresh(true);
+      });
+    };
+    var live = line.filter(function (p) { return !p.off_floor; });
+    main.querySelectorAll('[data-up],[data-dn]').forEach(function (btn) {
+      btn.onclick = function () {
+        var id = btn.dataset.up || btn.dataset.dn, i = live.findIndex(function (p) { return p.student_id === id; }), up = !!btn.dataset.up, pos;
+        if (up) { if (i <= 0) return; pos = i === 1 ? live[0].pos - 1 : (live[i - 2].pos + live[i - 1].pos) / 2; }
+        else { if (i === -1 || i >= live.length - 1) return; pos = i === live.length - 2 ? live[i + 1].pos + 1 : (live[i + 1].pos + live[i + 2].pos) / 2; }
+        withPin(async function (pin) {
+          var r = await sb.rpc('va_rotation_move', { p_student: id, p_pos: pos, p_pin: pin });
+          if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+          deskRefresh(true);
+        });
+      };
+    });
+    main.querySelectorAll('[data-off],[data-on]').forEach(function (btn) {
+      btn.onclick = async function () {
+        var r = await sb.rpc('va_rotation_off', { p_student: btn.dataset.off || btn.dataset.on, p_off: !!btn.dataset.off });
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        deskRefresh(true);
+      };
+    });
+    main.querySelectorAll('[data-asg]').forEach(function (btn) {
+      btn.onclick = async function (e) {
+        e.stopPropagation(); btn.disabled = true;
+        var r = await sb.rpc('va_ticket_assign', { p_ticket: btn.dataset.asg, p_student: btn.dataset.st });
+        if (r.error) { btn.disabled = false; VA.toast(VA.errText(r.error), true); return; }
+        VA.toast('Assigned to ' + sname(btn.dataset.st)); deskRefresh(true);
+      };
+    });
+    main.querySelectorAll('[data-done]').forEach(function (btn) {
+      btn.onclick = async function (e) {
+        e.stopPropagation();
+        var t = b.tickets.find(function (x) { return x.id === btn.dataset.done; });
+        if (!confirm(sname(t.student_id) + ' is done with ' + t.client_name + '?')) return;
+        btn.disabled = true;
+        var r = await sb.rpc('va_ticket_done', { p_ticket: t.id });
+        if (r.error) { btn.disabled = false; VA.toast(VA.errText(r.error), true); return; }
+        deskRefresh(true);
+      };
+    });
+    main.querySelectorAll('[data-co]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); checkoutForm(b.tickets.find(function (x) { return x.id === btn.dataset.co; })); };
+    });
+    main.querySelectorAll('[data-tk]').forEach(function (card) {
+      card.onclick = function () { var t = b.tickets.find(function (x) { return x.id === card.dataset.tk; }); if (t && ['waiting', 'with', 'checkout'].indexOf(t.status) !== -1) ticketForm(t); };
+    });
+  }
+
+  var deskBusy = false;
+  async function deskRefresh(force) {
+    var top = (location.hash.slice(1) || '').split('/')[0];
+    if (top !== 'desk') return;
+    if (!force && (document.querySelector('.modal-bg') || (document.activeElement && document.activeElement.id === 'dq'))) return;
+    if (deskBusy) return; deskBusy = true;
+    try { var b = await fetchBoard(); if ((location.hash.slice(1) || '').split('/')[0] === 'desk') { var q = document.getElementById('dq'), qv = q ? q.value : ''; drawDesk(b); if (qv) document.getElementById('dq').value = qv; } }
+    catch (e) { console.error(e); }
+    deskBusy = false;
+  }
+
+  // Client search box on the desk
+  function deskSearch() {
+    var q = document.getElementById('dq'), box = document.getElementById('dqr'), timer = null;
+    q.oninput = function () {
+      clearTimeout(timer);
+      timer = setTimeout(async function () {
+        var v = q.value.trim();
+        if (v.length < 2) { box.hidden = true; return; }
+        var r = await sb.rpc('va_clients_search', { p_q: v });
+        var list = r.data || [];
+        box.innerHTML = list.slice(0, 8).map(function (c) { return '<button type="button" data-cl="' + c.id + '"><b>' + esc(c.first_name + ' ' + c.last_name) + '</b> <span class="d">' + esc(c.phone || '') + (c.visits ? ' · ' + c.visits + ' visit' + (c.visits === 1 ? '' : 's') : '') + '</span></button>'; }).join('') +
+          '<button type="button" data-new="1">+ Walk-in for a new client “' + esc(v) + '”</button>';
+        box.hidden = false;
+        box.querySelectorAll('[data-cl]').forEach(function (bt) { bt.onclick = function () { box.hidden = true; q.value = ''; walkinForm(list.find(function (c) { return c.id === bt.dataset.cl; })); }; });
+        box.querySelector('[data-new]').onclick = function () { box.hidden = true; var v2 = q.value; q.value = ''; walkinForm(null, v2); };
+      }, 250);
+    };
+    q.onkeydown = function (e) { if (e.key === 'Escape') { box.hidden = true; q.value = ''; } };
+  }
+
+  function chipsHtml(menu, picked) {
+    return '<div class="svcchips">' + menu.map(function (s) { return '<button type="button" class="svcchip' + (picked.indexOf(s.id) !== -1 ? ' on' : '') + '" data-svc="' + s.id + '" aria-pressed="' + (picked.indexOf(s.id) !== -1) + '">' + esc(s.name) + ' ' + money(s.price) + '</button>'; }).join('') + '</div>';
+  }
+  function bindChips(root) {
+    root.querySelectorAll('[data-svc]').forEach(function (c) { c.onclick = function () { c.classList.toggle('on'); c.setAttribute('aria-pressed', c.classList.contains('on')); if (root.onChipChange) root.onChipChange(); }; });
+  }
+  function readChips(root) { return Array.prototype.map.call(root.querySelectorAll('[data-svc].on'), function (c) { return c.dataset.svc; }); }
+  function payHtml(sel) { return '<div class="payrow">' + payWays().map(function (k) { return '<button type="button" class="paybtn' + (sel === k ? ' on' : '') + '" data-pay="' + k + '">' + payLabel(k) + '</button>'; }).join('') + '</div>'; }
+  function bindPay(root) { root.querySelectorAll('[data-pay]').forEach(function (b2) { b2.onclick = function () { root.querySelectorAll('[data-pay]').forEach(function (x) { x.classList.toggle('on', x === b2); }); }; }); }
+  function readPay(root) { var o = root.querySelector('[data-pay].on'); return o ? o.dataset.pay : null; }
+
+  // + Walk-in: find or add the client, pick services, how they paid, and a student
+  function walkinForm(client, typed) {
+    var b = DB, st = b.settings, chosen = client, ways = payWays();
+    var present = b.present.slice().sort(function (a, c) { return a.name < c.name ? -1 : 1; });
+    var m = VA.modal('<h2>' + (client ? 'Check in ' + esc(client.first_name + ' ' + client.last_name) : 'Walk-in') + '</h2>' +
+      '<div id="wcl"></div>' +
+      '<div class="field"><span class="label-caps">Service</span>' + chipsHtml(b.menu, []) + '</div>' +
+      (st.pay_when === 'checkin' ? '<div class="field"><span class="label-caps">Paid with</span>' + payHtml(ways.length === 1 ? ways[0] : null) + '</div>' : '') +
+      '<div class="field"><label for="wst">Student</label><select id="wst"></select></div>' +
+      '<div class="error-box" id="we" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="wx" type="button">Cancel</button><button class="btn secondary" id="ww" type="button">Add to waiting</button><button class="btn" id="wa" type="button">Assign</button></div>');
+    var el = m.el;
+    function drawClient() {
+      var box = el.querySelector('#wcl');
+      if (chosen) {
+        box.innerHTML = '<div class="flag" style="border:1px solid var(--line);border-radius:12px;padding:10px 14px"><div><div class="t">' + esc(chosen.first_name + ' ' + chosen.last_name) + '</div><div class="d">' + esc(chosen.phone || 'No phone') + (chosen.notes ? ' · ' + esc(chosen.notes) : '') + '</div></div>' +
+          (client ? '' : '<button class="btn secondary small" id="wch" type="button">Change</button>') + '</div>';
+        var ch = el.querySelector('#wch'); if (ch) ch.onclick = function () { chosen = null; drawClient(); };
+        return;
+      }
+      box.innerHTML = '<div class="field"><label for="wq">Client</label><input id="wq" autocomplete="off" placeholder="Type a name or phone" value="' + esc(typed || '') + '"><div id="wqr" class="dqr" style="position:static" hidden></div></div>' +
+        '<div id="wnew" hidden><div class="row"><div class="field"><label for="wf">First name</label><input id="wf"></div><div class="field"><label for="wl">Last name</label><input id="wl"></div><div class="field"><label for="wp">Phone (optional)</label><input id="wp" inputmode="tel"></div></div></div>';
+      var q = el.querySelector('#wq'), res = el.querySelector('#wqr'), timer = null;
+      var showNew = function (v) {
+        el.querySelector('#wnew').hidden = false;
+        var parts = String(v || '').trim().split(/\s+/);
+        if (/^\D/.test(v || '')) { el.querySelector('#wf').value = parts[0] || ''; el.querySelector('#wl').value = parts.slice(1).join(' '); } else el.querySelector('#wp').value = v || '';
+        res.hidden = true; q.parentNode.hidden = true; el.querySelector('#wf').focus();
+      };
+      var search = async function () {
+        var v = q.value.trim();
+        if (v.length < 2) { res.hidden = true; return; }
+        var r = await sb.rpc('va_clients_search', { p_q: v }), list = r.data || [];
+        res.innerHTML = list.slice(0, 6).map(function (c) { return '<button type="button" data-cl="' + c.id + '"><b>' + esc(c.first_name + ' ' + c.last_name) + '</b> <span class="d">' + esc(c.phone || '') + (c.visits ? ' · ' + c.visits + ' visits' : '') + '</span></button>'; }).join('') +
+          '<button type="button" data-new="1">+ New client “' + esc(v) + '”</button>';
+        res.hidden = false;
+        res.querySelectorAll('[data-cl]').forEach(function (bt) { bt.onclick = function () { chosen = list.find(function (c) { return c.id === bt.dataset.cl; }); drawClient(); }; });
+        res.querySelector('[data-new]').onclick = function () { showNew(q.value); };
+      };
+      q.oninput = function () { clearTimeout(timer); timer = setTimeout(search, 250); };
+      if (typed) { search(); }
+      q.focus();
+    }
+    drawClient();
+    bindChips(el); if (st.pay_when === 'checkin') bindPay(el);
+    var sel = el.querySelector('#wst');
+    function drawStudents() {
+      var nx = suggestFor(null, DB), busy = {};
+      DB.tickets.forEach(function (x) { if (x.status === 'with') busy[x.student_id] = true; });
+      sel.innerHTML = '<option value="">Next in rotation' + (nx ? ' (' + esc(nx.name) + ')' : ' (no one free yet)') + '</option>' +
+        present.map(function (p) { return '<option value="' + p.student_id + '">Client asked for ' + esc(p.name) + (busy[p.student_id] ? ' (with a client)' : p.off_floor ? ' (off the floor)' : '') + '</option>'; }).join('');
+      var who = sel.value ? present.find(function (p) { return p.student_id === sel.value; }) : nx;
+      var btn = el.querySelector('#wa'), free = who && !busy[who.student_id] && !who.off_floor;
+      btn.textContent = who ? 'Assign to ' + who.name.split(' ')[0] + ' now' : 'Assign';
+      btn.disabled = !free;
+    }
+    sel.onchange = function () { var v = sel.value; drawStudents(); sel.value = v; var who = v ? present.find(function (p) { return p.student_id === v; }) : suggestFor(null, DB); var btn = el.querySelector('#wa'); var busy = DB.tickets.some(function (x) { return x.status === 'with' && who && x.student_id === who.student_id; }); btn.textContent = who ? 'Assign to ' + who.name.split(' ')[0] + ' now' : 'Assign'; btn.disabled = !who || busy || who.off_floor; };
+    drawStudents();
+    el.querySelector('#wx').onclick = m.close;
+    async function save(assign) {
+      var e = el.querySelector('#we'), fail = function (msg) { e.textContent = msg; e.hidden = false; };
+      var svc = readChips(el), pay = st.pay_when === 'checkin' ? readPay(el) : null, nw = null;
+      if (!chosen) {
+        var f = el.querySelector('#wf');
+        if (!f || el.querySelector('#wnew').hidden) return fail('Find the client, or tap “+ New client”.');
+        nw = { first: f.value.trim(), last: el.querySelector('#wl').value.trim(), phone: el.querySelector('#wp').value.trim() };
+        if (!nw.first) return fail('Enter the client’s first name.');
+      }
+      if (!svc.length) return fail('Pick at least one service.');
+      if (st.pay_when === 'checkin' && !pay) return fail('Pick how they paid.');
+      var req = sel.value || null, who = req ? req : (assign ? (suggestFor(null, DB) || {}).student_id : null);
+      el.querySelectorAll('.row .btn').forEach(function (x) { x.disabled = true; });
+      var r = await sb.rpc('va_ticket_create', { p_client: chosen ? chosen.id : null, p_new: nw, p_services: svc, p_method: pay, p_requested: req, p_assign: assign ? who : null });
+      if (r.error) { el.querySelectorAll('.row .btn').forEach(function (x) { x.disabled = false; }); return fail(VA.errText(r.error)); }
+      m.close(); VA.toast(assign ? 'Assigned to ' + sname(who) : 'Added to waiting'); deskRefresh(true);
+    }
+    el.querySelector('#ww').onclick = function () { save(false); };
+    el.querySelector('#wa').onclick = function () { save(true); };
+  }
+
+  // Tap a ticket: change services, the student, a second student, or mark them as left
+  function ticketForm(t) {
+    var b = DB, st = b.settings, picked = t.items.map(function (i) { return i.clinic_service_id; }).filter(Boolean);
+    var present = b.present.slice().sort(function (a, c) { return a.name < c.name ? -1 : 1; });
+    var opts = function (cur, blank) { return '<option value="">' + blank + '</option>' + present.map(function (p) { return '<option value="' + p.student_id + '"' + (cur === p.student_id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); };
+    var m = VA.modal('<h2>' + esc(t.client_name) + '</h2>' + (t.client_notes ? '<div class="muted" style="font-size:14px">Notes: ' + esc(t.client_notes) + '</div>' : '') +
+      '<div class="field"><span class="label-caps">Services</span>' + chipsHtml(b.menu, picked) + '</div>' +
+      (t.status !== 'checkout' ? '<div class="field"><label for="tst">Student</label><select id="tst">' + opts(t.student_id, 'Not assigned (waiting)') + '</select></div>' : '') +
+      (st.multi_student && t.status === 'with' ? '<div class="field"><span class="label-caps">A second student on part of it</span>' + t.items.map(function (i) {
+        return '<div class="row" style="align-items:center"><span style="flex:1">' + esc(i.name) + '</span><select data-item="' + i.id + '" style="flex:1">' + opts(i.student_id, 'Same student') + '</select></div>'; }).join('') + '</div>' : '') +
+      '<div class="error-box" id="te" hidden></div>' +
+      '<div class="row"><button class="btn danger" id="tc" type="button">Left without a service</button><button class="btn secondary" id="tx" type="button">Close</button><button class="btn" id="ts" type="button">Save</button></div>');
+    var el = m.el; bindChips(el);
+    el.querySelector('#tx').onclick = m.close;
+    el.querySelector('#tc').onclick = async function () {
+      if (!confirm(t.client_name + ' left without a service?')) return;
+      var r = await sb.rpc('va_ticket_cancel', { p_ticket: t.id, p_reason: 'Left' });
+      if (r.error) { var e = el.querySelector('#te'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); deskRefresh(true);
+    };
+    el.querySelector('#ts').onclick = async function () {
+      var e = el.querySelector('#te'), svc = readChips(el);
+      try {
+        if (!svc.length) throw new Error('Pick at least one service.');
+        if (svc.slice().sort().join() !== picked.slice().sort().join()) VA.must(await sb.rpc('va_ticket_services', { p_ticket: t.id, p_services: svc }));
+        var ts = el.querySelector('#tst');
+        if (ts && (ts.value || null) !== (t.student_id || null)) VA.must(await sb.rpc('va_ticket_assign', { p_ticket: t.id, p_student: ts.value || null }));
+        var items = el.querySelectorAll('[data-item]');
+        for (var i = 0; i < items.length; i++) {
+          var it = t.items.find(function (x) { return x.id === items[i].dataset.item; });
+          if (it && (items[i].value || null) !== (it.student_id || null)) VA.must(await sb.rpc('va_ticket_item_student', { p_item: it.id, p_student: items[i].value || null }));
+        }
+      } catch (x) { e.textContent = VA.errText(x); e.hidden = false; return; }
+      m.close(); VA.toast('Saved'); deskRefresh(true);
+    };
+  }
+
+  // Paid at the end (schools set to "At check-out")
+  function checkoutForm(t) {
+    var b = DB, picked = t.items.map(function (i) { return i.clinic_service_id; }).filter(Boolean), ways = payWays();
+    var m = VA.modal('<h2>Check out ' + esc(t.client_name) + '</h2><div class="muted" style="font-size:14px">Serviced by ' + esc(sname(t.student_id)) + '</div>' +
+      '<div class="field"><span class="label-caps">Services</span>' + chipsHtml(b.menu, picked) + '</div>' +
+      '<div class="line" style="font-size:20px;font-weight:700;border-top:1px solid var(--line);padding-top:10px"><span>Total</span><span id="cot"></span></div>' +
+      '<div class="field"><span class="label-caps">Paid with</span>' + payHtml(ways.length === 1 ? ways[0] : null) + '</div>' +
+      '<div class="muted" style="font-size:13px">Run the card on your card machine as usual. This just records it.</div>' +
+      '<div class="error-box" id="coe" hidden></div><div class="row"><button class="btn secondary" id="cox" type="button">Cancel</button><button class="btn" id="cos" type="button">Paid · finish</button></div>');
+    var el = m.el;
+    var total = function () { var ids = readChips(el); el.querySelector('#cot').textContent = money(b.menu.filter(function (s) { return ids.indexOf(s.id) !== -1; }).reduce(function (n, s) { return n + Number(s.price); }, 0)); };
+    el.onChipChange = total; bindChips(el); bindPay(el); total();
+    el.querySelector('#cox').onclick = m.close;
+    el.querySelector('#cos').onclick = async function () {
+      var e = el.querySelector('#coe'), svc = readChips(el), pay = readPay(el);
+      if (!svc.length) { e.textContent = 'Pick at least one service.'; e.hidden = false; return; }
+      if (!pay) { e.textContent = 'Pick how they paid.'; e.hidden = false; return; }
+      this.disabled = true;
+      var r = await sb.rpc('va_ticket_checkout', { p_ticket: t.id, p_services: svc, p_method: pay });
+      if (r.error) { this.disabled = false; e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); VA.toast('Checked out'); deskRefresh(true);
+    };
+  }
+
+  // ---------- Clients page ----------
+  async function viewClients(openId) {
+    main.innerHTML = head('Clients', '') + '<div class="cwrap"><section class="card cl-list"><div class="row"><input id="cq" type="search" placeholder="Search name or phone" aria-label="Search clients" style="flex:1"><button class="btn" id="cadd" type="button" style="flex:0 0 auto">+ Add client</button></div><div id="crows" class="table-wrap"></div></section><section class="card cl-detail" id="cdet"><div class="muted">Pick a client to see their visits.</div></section></div>';
+    if (!DB) { try { await fetchBoard(); } catch (e) { /* settings only needed for check-in */ } }
+    var q = document.getElementById('cq'), timer = null;
+    async function list() {
+      var r = await sb.rpc('va_clients_search', { p_q: q.value }), rows = r.data || [];
+      document.getElementById('crows').innerHTML = rows.length ? '<table class="t"><thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Last visit</th><th scope="col" class="num">Visits</th></tr></thead><tbody>' +
+        rows.map(function (c) { return '<tr class="clickable" data-cid="' + c.id + '"><th scope="row" style="font-weight:600">' + esc(c.first_name + ' ' + c.last_name) + '</th><td>' + esc(c.phone || '—') + '</td><td>' + (c.last_visit ? esc(C.fmtDate(C.localDate(new Date(c.last_visit), tz()))) : 'New') + '</td><td class="num">' + c.visits + '</td></tr>'; }).join('') + '</tbody></table>'
+        : '<div class="muted" style="padding:10px 2px">' + (q.value ? 'No clients match.' : 'No clients yet. They’re added when you check in a walk-in, or with + Add client.') + '</div>';
+      document.querySelectorAll('[data-cid]').forEach(function (tr) { tr.onclick = function () { detail(tr.dataset.cid); }; });
+    }
+    async function detail(id) {
+      var box = document.getElementById('cdet');
+      var r = await sb.rpc('va_client_detail', { p_client: id });
+      if (r.error) { box.innerHTML = '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+      var c = r.data.client, v = r.data.visits;
+      box.innerHTML = '<div class="line"><b style="font-size:19px">' + esc(c.first_name + ' ' + c.last_name) + '</b><button class="btn secondary small" id="ced" type="button">Edit</button></div>' +
+        '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
+        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') +
+        '<div class="label-caps" style="margin-top:6px">Visits</div>' +
+        (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
+        (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '');
+      document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
+      var ci = document.getElementById('cci'); if (ci) ci.onclick = function () { location.hash = '#desk'; setTimeout(function () { walkinForm(c); }, 600); };
+      if (window.innerWidth < 900) box.scrollIntoView({ behavior: 'smooth' });
+    }
+    q.oninput = function () { clearTimeout(timer); timer = setTimeout(list, 250); };
+    document.getElementById('cadd').onclick = function () { clientForm(null, function (id) { list(); detail(id); }); };
+    await list();
+    if (openId) detail(openId);
+  }
+
+  function clientForm(c, done) {
+    var m = VA.modal('<h2>' + (c ? 'Edit client' : 'Add client') + '</h2>' +
+      '<div class="row"><div class="field"><label for="k1">First name</label><input id="k1" value="' + esc(c ? c.first_name : '') + '"></div><div class="field"><label for="k2">Last name</label><input id="k2" value="' + esc(c ? c.last_name : '') + '"></div></div>' +
+      '<div class="row"><div class="field"><label for="k3">Phone</label><input id="k3" inputmode="tel" value="' + esc(c ? c.phone || '' : '') + '"></div><div class="field"><label for="k4">Email (optional)</label><input id="k4" type="email" value="' + esc(c ? c.email || '' : '') + '"></div></div>' +
+      '<div class="field"><label for="k5">Notes</label><textarea id="k5" rows="3" placeholder="For example: sensitive scalp, likes a #1 on the sides">' + esc(c ? c.notes || '' : '') + '</textarea><span class="hint">Students see these notes on their phone when they get this client.</span></div>' +
+      '<div class="error-box" id="ke" hidden></div><div class="row"><button class="btn secondary" id="kx" type="button">Cancel</button><button class="btn" id="ks" type="button">Save</button></div>');
+    m.el.querySelector('#kx').onclick = m.close;
+    m.el.querySelector('#ks').onclick = async function () {
+      var v = function (id) { return m.el.querySelector(id).value.trim(); };
+      var r = await sb.rpc('va_client_save', { p_client: c ? c.id : null, p_first: v('#k1'), p_last: v('#k2'), p_phone: v('#k3'), p_email: v('#k4'), p_notes: v('#k5') });
+      if (r.error) { var e = m.el.querySelector('#ke'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); VA.toast('Client saved'); done(r.data);
+    };
   }
 
   // ---------- Staff (director) ----------
@@ -3147,7 +3688,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
     if (need && !can(need)) {
@@ -3179,6 +3720,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'staff') viewStaff();
     else if (top === 'myhours') viewMyHours();
     else if (top === 'schedule') viewSchedule();
+    else if (top === 'desk') viewDesk();
+    else if (top === 'clients') viewClients(h.split('/')[1]);
     else viewDashboard();
   }
   window.addEventListener('hashchange', function () { route(); });
@@ -3197,13 +3740,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     lastOk = Date.now(); showUpd();
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard'].indexOf(top) !== -1) return;
+    if (top === 'desk') { deskRefresh(); return; }
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);
     setTimeout(function () { window.scrollTo(0, y); }, 400);
   }
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters'], liveRefresh);
+  // The front desk refreshes on its own changes right away, and every 20 seconds for the minute counters
+  if (can('clinic') && !support) {
+    VA.live(['va_tickets', 'va_rotation', 'va_floor'], function () { return deskRefresh(); });
+    setInterval(function () { if (!document.hidden) deskRefresh(); }, 20000);
+  }
   var upd = document.createElement('div');
   upd.className = 'muted'; upd.id = 'updated'; upd.style.cssText = 'font-size:12px;margin-top:8px';
   var foot = document.querySelector('.side .foot'); if (foot) foot.appendChild(upd);

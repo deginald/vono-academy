@@ -35,6 +35,8 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px;
 .big { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; }
 .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .bar > div { height: 100%; background: var(--teal); }
+.myclient { margin: 14px 16px 0; background: #fff; border: 2px solid var(--teal); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(15,118,110,.15); }
+.mcname { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; }
 .gcard { display: flex; flex-direction: column; gap: 12px; }
 .gring { position: relative; width: 96px; height: 96px; flex: 0 0 auto; }
 .gring svg { transform: rotate(-90deg); display: block; }
@@ -64,6 +66,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
     <h1 id="hello">Hi</h1>
     <div class="status" id="status"></div>
   </header>
+  <section id="myclient" class="myclient" hidden aria-live="polite"></section>
   <main id="home"><div class="loading">Loading…</div></main>
   <main id="hours" hidden></main>
   <main id="services" hidden></main>
@@ -270,6 +273,49 @@ nav button.on { font-weight: 700; color: var(--teal); }
   setInterval(showUpdated, 30000);
   await loadAll();
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools', 'va_notices', 'va_absence_excuses'], loadAll);
+
+  // ---------- Clinic: the client the front desk just gave me ----------
+  var myTicketId = null, ticketOff = false;
+  async function loadTicket() {
+    if (ticketOff || document.hidden) return;
+    var r = await sb.rpc('va_my_ticket');
+    if (r.error) { if (/function|does not exist|schema cache/i.test(r.error.message || '')) ticketOff = true; return; }
+    var t = r.data, box = document.getElementById('myclient');
+    if (!t) { box.hidden = true; box.innerHTML = ''; myTicketId = null; return; }
+    var svc = (t.services || []).join(', ');
+    box.innerHTML = '<div class="label-caps" style="color:var(--teal)">Your client</div>' +
+      '<div class="mcname">' + VA.esc(t.client_name) + '</div><div style="font-size:16px">' + VA.esc(svc) + '</div>' +
+      (t.notes ? '<div class="muted" style="font-size:14px"><b style="color:var(--ink)">Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') +
+      '<div class="muted" style="font-size:13px">' + (t.requested ? 'Asked for you · ' : '') + (t.assigned_at ? 'Assigned ' + VA.esc(C.fmtTime(t.assigned_at, lastSchool ? lastSchool.timezone : 'America/New_York')) : '') +
+      (t.visits ? ' · ' + t.visits + ' visit' + (t.visits === 1 ? '' : 's') + ' before' : ' · First visit') + '</div>' +
+      '<button class="btn" id="mcdone" type="button" style="min-height:52px;font-size:17px">Done with client</button>';
+    box.hidden = false;
+    if (myTicketId !== t.id) {
+      var isNew = myTicketId !== null || !sessionStorage.getItem('va_seen_' + t.id);
+      myTicketId = t.id;
+      try { sessionStorage.setItem('va_seen_' + t.id, '1'); } catch (e) {}
+      if (isNew) {
+        try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+        var m = VA.modal('<div class="label-caps" style="color:var(--teal)">New client</div><h2 style="margin:4px 0">' + VA.esc(t.client_name) + '</h2>' +
+          '<div style="font-size:17px">' + VA.esc(svc) + '</div>' + (t.notes ? '<div class="muted"><b style="color:var(--ink)">Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') +
+          '<div class="row"><button class="btn" id="mcok" type="button">Got it</button></div>');
+        m.el.querySelector('#mcok').onclick = m.close;
+      }
+    }
+    document.getElementById('mcdone').onclick = async function () {
+      if (!confirm('Done with ' + t.client_name + '?')) return;
+      this.disabled = true;
+      var d = await sb.rpc('va_my_ticket_done', { p_ticket: t.id });
+      if (d.error) { this.disabled = false; VA.toast(VA.errText(d.error), true); return; }
+      VA.toast('Nice work. You’re back in the rotation.');
+      box.hidden = true; box.innerHTML = '';
+      loadAll();
+    };
+  }
+  loadTicket();
+  VA.live(['va_tickets'], loadTicket);
+  setInterval(loadTicket, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadTicket(); });
 
   function renderServices(v) {
     var el = document.getElementById('services');

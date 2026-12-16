@@ -116,6 +116,7 @@
     { group: 'Pages', items: [['dashboard', 'Dashboard'], ['students_view', 'Students (see hours, absences and services)'], ['flags_view', 'Flags to review'], ['reports', 'Reports'], ['clock', 'Open the time clock']] },
     { group: 'Actions', items: [['students_edit', 'Add and edit students'], ['students_inactive', 'Mark students inactive'], ['time_fix', 'Fix and add time records'], ['online_credit', 'Remove or restore online credit'],
       ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags'], ['notices_send', 'Send write-ups and progress reports']] },
+    { group: 'Clinic', items: [['clinic', 'Front desk and clients'], ['clinic_setup', 'Change the rotation order and class on the floor without the instructor PIN']] },
     { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins']] }
   ];
   var ALL_PERMS = [];
@@ -123,6 +124,7 @@
   var PRESETS = {
     Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review', 'notices_send'],
     Assistant: ['dashboard', 'students_view', 'clock', 'services_log'],
+    'Front desk': ['clinic'],
     'Full access': ALL_PERMS.slice()
   };
 

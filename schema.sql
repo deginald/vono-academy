@@ -3797,3 +3797,1248 @@ begin
 end $$;
 revoke execute on function public.va_notify_emp_hours(uuid, uuid, date, date) from public, anon, authenticated;
 grant execute on function public.va_notify_emp_hours(uuid, uuid, date, date) to service_role;
+
+-- Work schedule: school breaks (date ranges) now count as closed days for every employee
+create or replace function public.va__emp_sched(sid uuid, p_emp uuid, p_from date, p_to date) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'patterns', coalesce((select json_agg(json_build_object('employee_id', employee_id, 'effective_from', effective_from, 'days', days) order by effective_from)
+                  from va_emp_patterns where school_id = sid and (p_emp is null or employee_id = p_emp) and effective_from <= p_to), '[]'::json),
+    'changes', coalesce((select json_agg(json_build_object('employee_id', employee_id, 'day', day, 'working', working, 'start', to_char(start_time, 'HH24:MI'), 'end', to_char(end_time, 'HH24:MI'), 'note', note, 'by_name', by_name))
+                  from va_emp_day_changes where school_id = sid and (p_emp is null or employee_id = p_emp) and day between p_from and p_to), '[]'::json),
+    'closed', coalesce((select json_agg(distinct d order by d) from (
+                  select to_char(x::date, 'YYYY-MM-DD') d
+                    from va_schools s, unnest(coalesce(s.closed_dates, '{}')) x
+                   where s.id = sid
+                  union
+                  select to_char(g::date, 'YYYY-MM-DD')
+                    from va_schools s, jsonb_array_elements(coalesce(s.breaks, '[]'::jsonb)) b,
+                         generate_series(greatest((b->>'start')::date, p_from), least(coalesce(nullif(b->>'end', ''), b->>'start')::date, p_to), interval '1 day') g
+                   where s.id = sid) z), '[]'::json),
+    'grace', (select grace_minutes from va_schools where id = sid));
+$$;
+revoke execute on function public.va__emp_sched(uuid, uuid, date, date) from public, anon, authenticated;
+
+-- Prospective (pre-registered) students: saved before their first day, not on the roster or the time clock
+alter table public.va_students drop constraint if exists va_students_status_ck;
+alter table public.va_students add constraint va_students_status_ck check (status in ('enrolled','prospective','graduated','dropped','withdrew','transferred','leave'));
+
+-- Make a prospective student active: their first day of class and time clock ID
+create or replace function public.va_student_activate(p_student uuid, p_start date, p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+declare s record; c text := trim(coalesce(p_code, ''));
+begin
+  if not public.va_can('students_edit') then raise exception 'Your login doesn''t allow adding or editing students'; end if;
+  select * into s from va_students where id = p_student and school_id = public.va_my_school();
+  if not found then raise exception 'Student not found'; end if;
+  if s.status <> 'prospective' then raise exception 'This student is already active'; end if;
+  if p_start is null then raise exception 'Enter the first day of class'; end if;
+  if c = '' then raise exception 'Enter the student ID'; end if;
+  update va_students set status = 'enrolled', active = true, start_date = p_start, student_code = c, status_date = null, status_note = null where id = s.id;
+  insert into va_student_log (school_id, student_id, by_name, what)
+  values (s.school_id, s.id, public.va__my_name(), 'Made active · first day of class ' || to_char(p_start, 'Mon FMDD, YYYY'));
+end $$;
+
+-- A prospective student who never started: moves to Dropped / left, record kept
+create or replace function public.va_student_didnt_start(p_student uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare s record; d date := current_date;
+begin
+  if not public.va_can('students_inactive') then raise exception 'Your login doesn''t allow changing a student''s status'; end if;
+  select * into s from va_students where id = p_student and school_id = public.va_my_school();
+  if not found then raise exception 'Student not found'; end if;
+  if s.status <> 'prospective' then raise exception 'Only a prospective student can be marked as didn''t start'; end if;
+  -- No hours or absences expected from their planned start on
+  insert into va_student_pauses (school_id, student_id, kind, start_date, note, created_by_name)
+  values (s.school_id, s.id, 'left', least(s.start_date, d), 'Didn''t start', public.va__my_name());
+  update va_students set status = 'dropped', status_date = d, status_note = 'Didn''t start', active = false where id = s.id;
+  insert into va_student_log (school_id, student_id, by_name, what)
+  values (s.school_id, s.id, public.va__my_name(), 'Didn''t start · moved to Dropped on ' || to_char(d, 'Mon FMDD, YYYY'));
+end $$;
+
+revoke execute on function public.va_student_activate(uuid, date, text) from public, anon;
+grant execute on function public.va_student_activate(uuid, date, text) to authenticated;
+revoke execute on function public.va_student_didnt_start(uuid) from public, anon;
+grant execute on function public.va_student_didnt_start(uuid) to authenticated;
+
+-- Time clock: a prospective student's ID says "Not active yet"
+create or replace function public.va__clock(sid uuid, p_code text, p_at timestamptz, actor uuid) returns json
+language plpgsql security definer set search_path = public as $$
+declare e va_employees; r json; stid uuid; sc record;
+begin
+  select * into sc from va_schools where id = sid;
+  if coalesce((sc.notice_settings->'emp'->>'on')::boolean, false) then
+    select * into e from va_employees where school_id = sid and employee_code = trim(p_code) and active;
+    if found then
+      if p_at is not null and (p_at > now() + interval '5 minutes' or p_at < now() - interval '72 hours') then raise exception 'Saved clock time is out of range'; end if;
+      return public.va__emp_punch(sid, e, coalesce(p_at, now()), case when p_at is null then 'kiosk' else 'offline' end, actor);
+    end if;
+  end if;
+  if exists (select 1 from va_students where school_id = sid and student_code = trim(p_code) and status = 'prospective') then
+    raise exception 'Not active yet. See the front desk.';
+  end if;
+  r := public.va__punch(sid, p_code, p_at, actor);
+  select id into stid from va_students where school_id = sid and student_code = trim(p_code) and active;
+  -- Hours for the card on the clock (live clock-ins only, not ones saved while offline)
+  if p_at is null and stid is not null then
+    return (r::jsonb || jsonb_build_object('kind', 'student', 'hours', public.va__clock_student_data(stid)::jsonb))::json;
+  end if;
+  return (r::jsonb || jsonb_build_object('kind', 'student'))::json;
+end $$;
+revoke execute on function public.va__clock(uuid, text, timestamptz, uuid) from public, anon, authenticated;
+
+-- =====================================================================
+-- Multiple programs under one account (update-programs.sql)
+-- Every school is a program inside an account. A school with one program works exactly as before.
+-- Staff logins can belong to more than one program; va_staff always holds the program they're looking at now.
+
+create table if not exists public.va_accounts (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.va_accounts enable row level security;
+alter table public.va_schools add column if not exists account_id uuid references public.va_accounts(id);
+
+-- Each existing school gets its own account
+do $$
+declare r record; a uuid;
+begin
+  for r in select id, name from public.va_schools where account_id is null loop
+    insert into public.va_accounts (name) values (r.name) returning id into a;
+    update public.va_schools set account_id = a where id = r.id;
+  end loop;
+end $$;
+
+-- A new school starts in its own account
+create or replace function public.va__school_account() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.account_id is null then
+    insert into va_accounts (name) values (new.name) returning id into new.account_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists va_schools_account on public.va_schools;
+create trigger va_schools_account before insert on public.va_schools for each row execute function public.va__school_account();
+revoke execute on function public.va__school_account() from public, anon, authenticated;
+
+-- Which programs each staff login belongs to, with its access in each
+create table if not exists public.va_staff_programs (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  role text not null default 'instructor' check (role in ('director','instructor')),
+  perms text[] not null default '{}',
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  primary key (user_id, school_id)
+);
+alter table public.va_staff_programs enable row level security;
+insert into public.va_staff_programs (user_id, school_id, role, perms, active, created_at)
+select user_id, school_id, role, perms, active, created_at from public.va_staff
+on conflict (user_id, school_id) do nothing;
+
+-- A new login is a member of the program it was made in
+create or replace function public.va__staff_member() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into va_staff_programs (user_id, school_id, role, perms, active)
+  values (new.user_id, new.school_id, new.role, new.perms, new.active)
+  on conflict (user_id, school_id) do nothing;
+  return new;
+end $$;
+drop trigger if exists va_staff_member on public.va_staff;
+create trigger va_staff_member after insert on public.va_staff for each row execute function public.va__staff_member();
+revoke execute on function public.va__staff_member() from public, anon, authenticated;
+
+-- Point a login at a program it can use: the one it's on if still allowed, otherwise its first open program
+create or replace function public.va__staff_sync(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur record; m record;
+begin
+  select * into cur from va_staff where user_id = p_user;
+  if not found then return; end if;
+  select mp.* into m from va_staff_programs mp join va_schools s on s.id = mp.school_id
+   where mp.user_id = p_user and mp.school_id = cur.school_id and mp.active and s.active;
+  if not found then
+    select mp.* into m from va_staff_programs mp join va_schools s on s.id = mp.school_id
+     where mp.user_id = p_user and mp.active and s.active order by mp.created_at limit 1;
+  end if;
+  if not found then
+    -- No open program: keep the program it's on and mirror that membership (or turn the login off)
+    select * into m from va_staff_programs where user_id = p_user and school_id = cur.school_id;
+    if found then update va_staff set role = m.role, perms = m.perms, active = m.active where user_id = p_user;
+    else update va_staff set active = false where user_id = p_user; end if;
+    return;
+  end if;
+  update va_staff set school_id = m.school_id, role = m.role, perms = m.perms, active = true where user_id = p_user
+    and (school_id, role, perms, active) is distinct from (m.school_id, m.role, m.perms, true);
+end $$;
+revoke execute on function public.va__staff_sync(uuid) from public, anon, authenticated;
+
+-- Is this user a staff member of that program?
+create or replace function public.va__member(p_user uuid, p_school uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from va_staff_programs where user_id = p_user and school_id = p_school);
+$$;
+revoke execute on function public.va__member(uuid, uuid) from public, anon, authenticated;
+
+-- Programs the caller can manage logins in (Staff access there)
+create or replace function public.va__managed_programs(p_user uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select mp.school_id from va_staff_programs mp join va_schools s on s.id = mp.school_id
+   where mp.user_id = p_user and mp.active and s.active and (mp.role = 'director' or 'staff' = any(mp.perms))
+     and s.account_id = (select c.account_id from va_staff st join va_schools c on c.id = st.school_id where st.user_id = p_user);
+$$;
+revoke execute on function public.va__managed_programs(uuid) from public, anon, authenticated;
+
+-- Does the caller manage every program this login belongs to? (needed to reset its password or rename it)
+create or replace function public.va__manages_all(p_caller uuid, p_target uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_caller = p_target
+      or exists (select 1 from va_owners where user_id = p_caller)
+      or not exists (select 1 from va_staff_programs t where t.user_id = p_target
+                       and t.school_id not in (select public.va__managed_programs(p_caller)));
+$$;
+revoke execute on function public.va__manages_all(uuid, uuid) from public, anon, authenticated;
+
+-- The menu's program switch: my programs, and which one I'm on
+create or replace function public.va_my_programs() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', s.id, 'name', s.name, 'current', s.id = st.school_id,
+           'manage', (mp.role = 'director' or 'staff' = any(mp.perms))) order by s.name), '[]'::json)
+    from va_staff st join va_staff_programs mp on mp.user_id = st.user_id
+    join va_schools s on s.id = mp.school_id
+   where st.user_id = auth.uid() and mp.active and s.active;
+$$;
+
+create or replace function public.va_switch_program(p_school uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  select mp.* into m from va_staff_programs mp join va_schools s on s.id = mp.school_id
+   where mp.user_id = auth.uid() and mp.school_id = p_school and mp.active and s.active;
+  if not found then raise exception 'You don''t have access to that program'; end if;
+  update va_staff set school_id = m.school_id, role = m.role, perms = m.perms, active = true where user_id = auth.uid();
+end $$;
+
+-- Staff page: everyone in this program, with the programs they belong to
+create or replace function public.va_staff_list() returns json
+language sql stable security definer set search_path = public as $$
+  select case when public.va_can('staff') then coalesce((
+    select json_agg(json_build_object('user_id', s.user_id, 'name', s.name, 'username', s.username, 'role', mp.role,
+      'perms', case when mp.role = 'director' then '{}'::text[] else mp.perms end, 'active', mp.active, 'must_change', s.must_change, 'last_sign_in', s.last_sign_in,
+      'locked', s.locked_at is not null, 'locked_at', s.locked_at,
+      'manage_all', public.va__manages_all(auth.uid(), s.user_id),
+      'programs', (select coalesce(json_agg(json_build_object('id', o.school_id, 'name', c.name, 'role', o.role) order by c.name), '[]'::json)
+                     from va_staff_programs o join va_schools c on c.id = o.school_id
+                    where o.user_id = s.user_id and c.account_id = (select account_id from va_schools where id = public.va_my_school()))) order by mp.created_at)
+      from va_staff_programs mp join va_staff s on s.user_id = mp.user_id
+     where mp.school_id = public.va_my_school()), '[]'::json) end;
+$$;
+
+create or replace function public.va_staff_update(p_user uuid, p_name text, p_username text, p_perms text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare m record; u text; sid uuid := public.va_my_school();
+begin
+  if not public.va_can('staff') then raise exception 'Your login doesn''t allow managing logins'; end if;
+  select * into m from va_staff_programs where user_id = p_user and school_id = sid;
+  if not found then raise exception 'Login not found'; end if;
+  u := public.va__username_ok(p_username);
+  if public.va__username_taken(u, p_user) then raise exception 'That username is taken. Try another.'; end if;
+  if p_user = auth.uid() and m.role <> 'director' and not ('staff' = any(p_perms)) then
+    raise exception 'You can''t remove your own access to Staff, or you''d be locked out';
+  end if;
+  if not public.va__manages_all(auth.uid(), p_user)
+     and (u is distinct from (select username from va_staff where user_id = p_user)
+          or nullif(trim(coalesce(p_name, '')), '') is distinct from (select name from va_staff where user_id = p_user)) then
+    raise exception 'This login also belongs to a program you don''t manage, so you can change its access here but not its name or username';
+  end if;
+  update va_staff set name = nullif(trim(coalesce(p_name, '')), ''), username = u where user_id = p_user;
+  if m.role <> 'director' then
+    update va_staff_programs set perms = coalesce(p_perms, '{}') where user_id = p_user and school_id = sid;
+  end if;
+  perform public.va__staff_sync(p_user);
+  -- The mirror follows the program the login is on
+  update va_staff st set perms = mp.perms, role = mp.role from va_staff_programs mp
+   where st.user_id = p_user and mp.user_id = p_user and mp.school_id = st.school_id;
+end $$;
+
+-- Turn a login on or off in this program
+create or replace function public.va_staff_set_active(p_user uuid, p_active boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  if not public.va_can('staff') then raise exception 'Your login doesn''t allow managing logins'; end if;
+  if p_user = auth.uid() then raise exception 'You can''t turn off your own login'; end if;
+  select * into m from va_staff_programs where user_id = p_user and school_id = public.va_my_school();
+  if not found then raise exception 'Login not found'; end if;
+  if m.role = 'director' and not p_active then raise exception 'The director''s login can''t be turned off'; end if;
+  update va_staff_programs set active = p_active where user_id = p_user and school_id = m.school_id;
+  perform public.va__staff_sync(p_user);
+end $$;
+
+-- Which programs a login belongs to (only the programs the caller manages are changed).
+-- Programs added get p_perms; programs left out are removed. A login always keeps at least one program.
+create or replace function public.va_staff_set_programs(p_user uuid, p_schools uuid[], p_perms text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare mine uuid[]; one uuid;
+begin
+  if not public.va_can('staff') then raise exception 'Your login doesn''t allow managing logins'; end if;
+  if not exists (select 1 from va_staff_programs where user_id = p_user and school_id = public.va_my_school()) then raise exception 'Login not found'; end if;
+  select array_agg(id) into mine from public.va__managed_programs(auth.uid()) id;
+  if coalesce(array_length(p_schools, 1), 0) = 0 then raise exception 'Choose at least one program'; end if;
+  foreach one in array p_schools loop
+    if not (one = any(mine)) then raise exception 'You can''t give access to a program you don''t manage'; end if;
+  end loop;
+  -- Add or update
+  insert into va_staff_programs (user_id, school_id, role, perms, active)
+  select p_user, u.sid, 'instructor', coalesce(p_perms, '{}'), true from unnest(p_schools) as u(sid)
+  on conflict (user_id, school_id) do update set perms = case when va_staff_programs.role = 'director' then va_staff_programs.perms else excluded.perms end;
+  -- Remove from managed programs not chosen (never a director's own program, never the caller's own)
+  delete from va_staff_programs
+   where user_id = p_user and school_id = any(mine) and not (school_id = any(p_schools)) and role <> 'director' and user_id <> auth.uid();
+  if not exists (select 1 from va_staff_programs where user_id = p_user) then raise exception 'A login needs at least one program'; end if;
+  perform public.va__staff_sync(p_user);
+  update va_staff st set perms = mp.perms, role = mp.role from va_staff_programs mp
+   where st.user_id = p_user and mp.user_id = p_user and mp.school_id = st.school_id;
+end $$;
+
+-- Reset password and unlock: the login must belong to a program the caller manages
+create or replace function public.va_staff_target_ok(p_caller uuid, p_target uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from va_owners where user_id = p_caller)
+      or (exists (select 1 from va_staff_programs t where t.user_id = p_target and t.school_id = public.va_admin_school(p_caller))
+          and public.va__manages_all(p_caller, p_target));
+$$;
+
+create or replace function public.va_unlock_login(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t record;
+begin
+  if exists (select 1 from va_staff where user_id = p_user) then
+    if not (public.va_is_owner() or (public.va__member(p_user, public.va_my_school()) and public.va_can('staff'))) then
+      raise exception 'Your login doesn''t allow unlocking staff logins';
+    end if;
+    update va_staff set failed_attempts = 0, locked_at = null where user_id = p_user;
+    return;
+  end if;
+  select user_id, school_id into t from va_students where user_id = p_user limit 1;
+  if found then
+    if not (t.school_id = public.va_my_school() and public.va_can('students_edit')) then
+      raise exception 'Your login doesn''t allow unlocking students';
+    end if;
+    update va_students set failed_attempts = 0, locked_at = null where user_id = p_user;
+    return;
+  end if;
+  raise exception 'Login not found';
+end $$;
+
+create or replace function public.va_locked_count() returns json
+language sql stable security definer set search_path = public as $$
+  select case when public.va_is_staff() then json_build_object(
+    'staff', (select count(*) from va_staff s join va_staff_programs mp on mp.user_id = s.user_id where mp.school_id = public.va_my_school() and s.locked_at is not null),
+    'students', (select count(*) from va_students where school_id = public.va_my_school() and locked_at is not null)) end;
+$$;
+
+-- My employee record: the one in the program I'm on first
+create or replace function public.va_my_employee() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('id', e.id, 'name', e.name, 'employee_code', e.employee_code)
+    from va_employees e join va_schools s on s.id = e.school_id
+   where e.user_id = auth.uid() and e.active and e.self_view and coalesce((s.notice_settings->'emp'->>'on')::boolean, false)
+   order by (e.school_id = public.va_my_school()) desc
+   limit 1;
+$$;
+
+-- Student IDs are unique across every program in the account
+create or replace function public.va__code_clash() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare acc uuid := (select account_id from va_schools where id = new.school_id);
+begin
+  if tg_table_name = 'va_students' then
+    if exists (select 1 from va_employees where school_id = new.school_id and employee_code = trim(new.student_code)) then
+      raise exception 'That student ID is already an Employee ID. Choose another.';
+    end if;
+    if exists (select 1 from va_students s join va_schools c on c.id = s.school_id
+                where c.account_id = acc and s.school_id <> new.school_id and s.student_code = trim(new.student_code)) then
+      raise exception 'Another program in this school already uses that student ID. Choose another.';
+    end if;
+  else
+    if exists (select 1 from va_students where school_id = new.school_id and student_code = trim(new.employee_code)) then
+      raise exception 'That Employee ID is already a student ID. Choose another.';
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- ---------- Billing: Enrolled + On leave, and the highest count each month ----------
+create table if not exists public.va_billing_counts (
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  day date not null,
+  n int not null,
+  primary key (school_id, day)
+);
+alter table public.va_billing_counts enable row level security;
+
+create or replace function public.va__billable(p_school uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from va_students where school_id = p_school and status in ('enrolled', 'leave');
+$$;
+
+create or replace function public.va__billing_note(p_school uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone coalesce((select timezone from va_schools where id = p_school), 'America/New_York'))::date;
+begin
+  insert into va_billing_counts (school_id, day, n) values (p_school, d, public.va__billable(p_school))
+  on conflict (school_id, day) do update set n = greatest(va_billing_counts.n, excluded.n);
+end $$;
+
+create or replace function public.va__billing_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then perform public.va__billing_note(old.school_id); return old; end if;
+  perform public.va__billing_note(new.school_id);
+  if tg_op = 'UPDATE' and old.school_id <> new.school_id then perform public.va__billing_note(old.school_id); end if;
+  return new;
+end $$;
+drop trigger if exists va_students_billing on public.va_students;
+create trigger va_students_billing after insert or delete or update of status, school_id on public.va_students
+  for each row execute function public.va__billing_trg();
+
+-- The highest count so far this month (the count carried in from last month counts too)
+create or replace function public.va__billing_high(p_school uuid) returns int
+language sql stable security definer set search_path = public as $$
+  with t as (select (now() at time zone coalesce(timezone, 'America/New_York'))::date as d from va_schools where id = p_school)
+  select greatest(
+    public.va__billable(p_school),
+    coalesce((select max(n) from va_billing_counts b, t where b.school_id = p_school and b.day >= date_trunc('month', t.d)::date), 0),
+    coalesce((select n from va_billing_counts b, t where b.school_id = p_school and b.day < date_trunc('month', t.d)::date order by b.day desc limit 1), 0));
+$$;
+revoke execute on function public.va__billable(uuid) from public, anon, authenticated;
+revoke execute on function public.va__billing_note(uuid) from public, anon, authenticated;
+revoke execute on function public.va__billing_trg() from public, anon, authenticated;
+revoke execute on function public.va__billing_high(uuid) from public, anon, authenticated;
+do $$ declare r record; begin for r in select id from public.va_schools loop perform public.va__billing_note(r.id); end loop; end $$;
+
+-- ---------- Owner ----------
+create or replace function public.va_owner_schools() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.va__require_owner();
+  return coalesce((select json_agg(x order by x.account_name, x.name) from (
+    select c.id, c.name, c.short_name, c.street, c.city, c.state, c.zip, c.timezone, c.active, c.created_at,
+      c.account_id, a.name as account_name, (select count(*) from va_schools z where z.account_id = c.account_id) as programs,
+      public.va__billable(c.id) as billable, public.va__billing_high(c.id) as billable_high,
+      (select count(*) from va_students s where s.school_id = c.id and s.active) as students,
+      (select count(*) from va_students s where s.school_id = c.id and not s.active) as inactive_students,
+      (select count(*) from va_staff_programs s where s.school_id = c.id and s.active) as staff,
+      (select count(*) from va_staff_programs s where s.school_id = c.id and not s.active) as staff_off,
+      (select count(*) from va_classes k where k.school_id = c.id) as classes,
+      greatest((select max(s.last_sign_in) from va_staff s join va_staff_programs mp on mp.user_id = s.user_id where mp.school_id = c.id),
+               (select max(in_at) from va_punches p where p.school_id = c.id)) as last_activity,
+      (select json_build_object('reason', g.reason, 'by', g.granted_by_name, 'ends_at', g.ends_at) from va_support_grants g
+        where g.school_id = c.id and g.ended_early_at is null and g.ends_at > now() order by g.granted_at desc limit 1) as support,
+      (select json_agg(json_build_object('user_id', s.user_id, 'name', s.name, 'username', s.username, 'last_sign_in', s.last_sign_in,
+              'locked', s.locked_at is not null, 'locked_at', s.locked_at, 'must_change', s.must_change, 'active', mp.active) order by mp.created_at)
+         from va_staff_programs mp join va_staff s on s.user_id = mp.user_id where mp.school_id = c.id and mp.role = 'director') as admins,
+      to_json(n) as notes
+    from va_schools c join va_accounts a on a.id = c.account_id left join va_school_notes n on n.school_id = c.id) x), '[]'::json);
+end $$;
+
+create or replace function public.va_owner_rename_account(p_account uuid, p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.va__require_owner();
+  if coalesce(trim(p_name), '') = '' then raise exception 'Enter the account name'; end if;
+  update va_accounts set name = trim(p_name) where id = p_account;
+  if not found then raise exception 'Account not found'; end if;
+end $$;
+
+-- A school just set up becomes a program in an existing account.
+-- The account's directors get full access to it, so they see it in their program switch.
+create or replace function public.va_owner_join_account(p_school uuid, p_account uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare old uuid;
+begin
+  perform public.va__require_owner();
+  if not exists (select 1 from va_accounts where id = p_account) then raise exception 'Account not found'; end if;
+  select account_id into old from va_schools where id = p_school;
+  if not found then raise exception 'Program not found'; end if;
+  if old = p_account then return; end if;
+  if exists (select 1 from va_students where school_id = p_school) then raise exception 'Only a new, empty program can be added to an account'; end if;
+  update va_schools set account_id = p_account where id = p_school;
+  if not exists (select 1 from va_schools where account_id = old) then delete from va_accounts where id = old; end if;
+  insert into va_staff_programs (user_id, school_id, role, perms, active)
+  select distinct mp.user_id, p_school, 'director', '{}'::text[], true
+    from va_staff_programs mp join va_schools s on s.id = mp.school_id
+   where s.account_id = p_account and s.id <> p_school and mp.role = 'director' and mp.active
+  on conflict (user_id, school_id) do nothing;
+end $$;
+
+create or replace function public.va_owner_school_counts(p_school uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.va__require_owner();
+  return json_build_object(
+    'students', (select count(*) from va_students where school_id = p_school),
+    'classes', (select count(*) from va_classes where school_id = p_school),
+    'semesters', (select count(*) from va_semesters where school_id = p_school),
+    'staff', (select coalesce(json_agg(coalesce(nullif(s.username, ''), s.name) order by mp.created_at), '[]'::json)
+                from va_staff_programs mp join va_staff s on s.user_id = mp.user_id where mp.school_id = p_school));
+end $$;
+
+-- Delete a program for good. Logins that belong only to it are deleted; logins in other programs just lose it.
+create or replace function public.va_owner_delete_school(p_school uuid, p_confirm_name text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sc record; r record;
+begin
+  perform public.va__require_owner();
+  select * into sc from va_schools where id = p_school;
+  if not found then raise exception 'School not found'; end if;
+  if sc.active then raise exception 'Turn the school off first, then delete it.'; end if;
+  if trim(coalesce(p_confirm_name, '')) <> trim(sc.name) then raise exception 'The name doesn''t match. Type it exactly as shown.'; end if;
+  delete from auth.users where id in (
+    select mp.user_id from va_staff_programs mp where mp.school_id = sc.id
+       and mp.user_id not in (select user_id from va_owners)
+       and not exists (select 1 from va_staff_programs o where o.user_id = mp.user_id and o.school_id <> sc.id));
+  for r in select mp.user_id from va_staff_programs mp where mp.school_id = sc.id loop
+    delete from va_staff_programs where user_id = r.user_id and school_id = sc.id;
+    perform public.va__staff_sync(r.user_id);
+  end loop;
+  update va_owners set viewing_school = null where viewing_school = sc.id;
+  delete from va_schools where id = sc.id;
+  delete from va_accounts a where not exists (select 1 from va_schools s where s.account_id = a.id);
+end $$;
+
+revoke execute on function public.va_my_programs() from public, anon;
+grant execute on function public.va_my_programs() to authenticated;
+revoke execute on function public.va_switch_program(uuid) from public, anon;
+grant execute on function public.va_switch_program(uuid) to authenticated;
+revoke execute on function public.va_staff_set_programs(uuid, uuid[], text[]) from public, anon;
+grant execute on function public.va_staff_set_programs(uuid, uuid[], text[]) to authenticated;
+revoke execute on function public.va_owner_rename_account(uuid, text) from public, anon;
+grant execute on function public.va_owner_rename_account(uuid, text) to authenticated;
+revoke execute on function public.va_owner_join_account(uuid, uuid) from public, anon;
+grant execute on function public.va_owner_join_account(uuid, uuid) to authenticated;
+
+create or replace function public.va_link_account() returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r record; em text; v uuid; nid uuid;
+begin
+  if uid is null then return json_build_object('role', null); end if;
+  -- A login in more than one program: make sure it's pointed at a program it can still use
+  perform public.va__staff_sync(uid);
+  if exists (select 1 from va_owners where user_id = uid) then
+    v := public.va__owner_viewing();
+    return json_build_object('role', 'owner', 'name', (select name from va_owners where user_id = uid), 'username', (select username from va_owners where user_id = uid), 'viewing', v,
+      'viewing_name', (select name from va_schools where id = v),
+      'perms', case when v is null then '{}'::text[] else array['dashboard','students_view','flags_view'] end);
+  end if;
+  select s.*, c.active as school_on into r from va_staff s join va_schools c on c.id = s.school_id where s.user_id = uid;
+  if found then
+    if not r.school_on then return json_build_object('role', null, 'school_off', true); end if;
+    if not r.active then return json_build_object('role', null, 'inactive', true); end if;
+    if r.locked_at is not null then return json_build_object('role', null, 'locked', true, 'is_director', r.role = 'director'); end if;
+    update va_staff set last_sign_in = now() where user_id = uid;
+    return json_build_object('role', r.role, 'school_id', r.school_id, 'name', r.name, 'username', r.username,
+      'must_change', r.must_change, 'perms', public.va_perms_of(uid));
+  end if;
+  -- A student's login can move to a new school: if their linked record is closed (or a newer school
+  -- has added them with the same email), the login moves to the newest open record.
+  select lower(email) into em from auth.users where id = uid and email_confirmed_at is not null;
+  select s.id, s.school_id, s.username, s.created_at, s.status, s.status_date, c.active as school_on into r
+    from va_students s join va_schools c on c.id = s.school_id where s.user_id = uid order by s.created_at desc limit 1;
+  if em is not null then
+    select s.id into nid from va_students s join va_schools c on c.id = s.school_id
+     where s.user_id is null and lower(s.email) = em and c.active and not public.va__student_closed(s.status, s.status_date)
+       and (r.id is null
+            or ((public.va__student_closed(r.status, r.status_date) or not r.school_on or s.created_at > r.created_at) and s.school_id <> r.school_id))
+     order by s.created_at desc limit 1;
+    if nid is not null then
+      if r.id is not null then
+        update va_students set user_id = null, username = null, account_moved_at = now() where user_id = uid;
+        update va_students set user_id = uid, username = r.username, welcome_pending = true, account_moved_at = null where id = nid;
+      else
+        update va_students set user_id = uid, account_moved_at = null where id = nid;
+      end if;
+    end if;
+  end if;
+  select s.id, s.school_id, s.username, s.locked_at, s.must_change, s.status, s.status_date, c.active as school_on into r
+    from va_students s join va_schools c on c.id = s.school_id where s.user_id = uid order by s.created_at desc limit 1;
+  if found then
+    if not r.school_on then return json_build_object('role', null, 'school_off', true); end if;
+    if public.va__student_closed(r.status, r.status_date) then return json_build_object('role', null, 'closed', true, 'graduated', r.status = 'graduated'); end if;
+    if r.locked_at is not null then return json_build_object('role', null, 'locked', true); end if;
+    return json_build_object('role', 'student', 'school_id', r.school_id, 'username', r.username, 'must_change', r.must_change);
+  end if;
+  return json_build_object('role', null);
+end $$;
+
+
+-- Employees clock in and out from My hours on their own phone (marked "phone" on the hours report)
+alter table public.va_emp_punches drop constraint if exists va_emp_punches_source_check;
+alter table public.va_emp_punches add constraint va_emp_punches_source_check check (source in ('kiosk','offline','manual','phone'));
+
+-- The employee record behind my login that can clock from My hours (the program I'm on first)
+create or replace function public.va__my_clock_emp() returns va_employees
+language sql stable security definer set search_path = public as $$
+  select e.* from va_employees e join va_schools s on s.id = e.school_id
+   where e.user_id = auth.uid() and e.active and e.self_view and s.active and coalesce((s.notice_settings->'emp'->>'on')::boolean, false)
+   order by (e.school_id = public.va_my_school()) desc
+   limit 1;
+$$;
+revoke execute on function public.va__my_clock_emp() from public, anon, authenticated;
+
+-- Am I clocked in, and what's my schedule around today?
+create or replace function public.va_my_clock() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare e va_employees := public.va__my_clock_emp(); sc record; d date; op record;
+begin
+  if e.id is null then return null; end if;
+  select * into sc from va_schools where id = e.school_id;
+  d := (now() at time zone sc.timezone)::date;
+  select * into op from va_emp_punches where employee_id = e.id and out_at is null and in_at > now() - interval '20 hours' order by in_at desc limit 1;
+  return json_build_object('employee', json_build_object('id', e.id, 'name', e.name, 'employee_code', e.employee_code),
+    'timezone', sc.timezone, 'in_at', op.in_at, 'source', op.source,
+    'schedule', public.va__emp_sched(e.school_id, e.id, d - 1, d + 1));
+end $$;
+
+-- Clock in or out from my phone
+create or replace function public.va_my_punch() returns json
+language plpgsql security definer set search_path = public as $$
+declare e va_employees := public.va__my_clock_emp();
+begin
+  if e.id is null then raise exception 'Your login can''t clock in from here. Ask your director to turn on “They can see their own hours” for you.'; end if;
+  return public.va__emp_punch(e.school_id, e, now(), 'phone', auth.uid());
+end $$;
+
+revoke execute on function public.va_my_clock() from public, anon;
+grant execute on function public.va_my_clock() to authenticated;
+revoke execute on function public.va_my_punch() from public, anon;
+grant execute on function public.va_my_punch() to authenticated;
+
+-- ===== update-clinic.sql =====
+-- =====================================================================
+-- Clinic, phase 1 (update-clinic.sql): front desk, rotation, walk-ins, clients,
+-- services and prices, "Done with client" from the student's phone, TV board.
+-- =====================================================================
+
+-- ---------- Access: two new things a login can be allowed to do ----------
+-- clinic       = Front desk and Clients
+-- clinic_setup = Change the rotation order and which class is on the floor without the instructor PIN
+create or replace function public.va_perms_of(uid uuid) returns text[]
+language sql stable security definer set search_path = public as $$
+  select case when s.role = 'director' then array['dashboard','students_view','students_edit','students_inactive','time_fix','online_credit','services_log','services_fix','flags_view','flags_review','clock','settings','services_setup','staff','notices_send','reports','clinic','clinic_setup'] else s.perms end
+    from va_staff s join va_schools c on c.id = s.school_id where s.user_id = uid and s.active and c.active;
+$$;
+create or replace function public.va__perms_raw(uid uuid) returns text[]
+language sql stable security definer set search_path = public as $$
+  select case when role = 'director' then array['dashboard','students_view','students_edit','students_inactive','time_fix','online_credit','services_log','services_fix','flags_view','flags_review','clock','settings','services_setup','staff','notices_send','reports','clinic','clinic_setup'] else perms end from va_staff where user_id = uid;
+$$;
+
+-- ---------- Settings ----------
+-- clinic: {pay_when: 'checkin'|'checkout', card, cash, other, multi_student, history_months, check_minutes}
+alter table public.va_schools add column if not exists clinic jsonb not null default '{}'::jsonb;
+alter table public.va_schools add column if not exists clinic_pin_hash text;
+-- When a class works the clinic floor (optional). No times = on the floor whenever it's clocked in.
+alter table public.va_classes add column if not exists floor_start time;
+alter table public.va_classes add column if not exists floor_end time;
+
+create or replace function public.va__clinic(sid uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('pay_when', 'checkin', 'card', true, 'cash', false, 'other', false,
+                            'multi_student', false, 'history_months', 15, 'check_minutes', 45)
+         || coalesce((select clinic from va_schools where id = sid), '{}'::jsonb)
+         || jsonb_build_object('has_pin', (select clinic_pin_hash is not null from va_schools where id = sid));
+$$;
+revoke execute on function public.va__clinic(uuid) from public, anon, authenticated;
+
+-- ---------- Service menu with prices ----------
+create table if not exists public.va_clinic_services (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  name text not null,
+  price numeric(10,2) not null default 0,
+  service_type_id uuid references public.va_service_types(id) on delete set null,  -- which required service it counts toward
+  active boolean not null default true,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists va_clinic_services_school on public.va_clinic_services (school_id, sort);
+
+-- ---------- Clients ----------
+create table if not exists public.va_clients (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  first_name text not null,
+  last_name text not null default '',
+  phone text,
+  email text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists va_clients_school on public.va_clients (school_id, last_name, first_name);
+
+-- ---------- Tickets: one per visit ----------
+create table if not exists public.va_tickets (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  client_id uuid references public.va_clients(id) on delete set null,
+  client_name text not null,
+  kind text not null default 'walkin' check (kind in ('walkin','appointment')),
+  status text not null default 'waiting' check (status in ('waiting','with','checkout','done','cancelled')),
+  requested_student_id uuid references public.va_students(id) on delete set null,
+  student_id uuid references public.va_students(id) on delete set null,
+  paid_method text check (paid_method in ('card','cash','other')),
+  paid_at timestamptz,
+  total numeric(10,2) not null default 0,
+  created_by_name text,
+  created_at timestamptz not null default now(),
+  assigned_at timestamptz,
+  done_at timestamptz,
+  done_by text,
+  cancel_reason text
+);
+create index if not exists va_tickets_open on public.va_tickets (school_id, status, created_at);
+create index if not exists va_tickets_student on public.va_tickets (student_id, status);
+create index if not exists va_tickets_client on public.va_tickets (client_id, created_at);
+
+create table if not exists public.va_ticket_items (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.va_tickets(id) on delete cascade,
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  clinic_service_id uuid references public.va_clinic_services(id) on delete set null,
+  name text not null,
+  price numeric(10,2) not null default 0,
+  service_type_id uuid references public.va_service_types(id) on delete set null,
+  student_id uuid references public.va_students(id) on delete set null    -- set only when a second student does this part
+);
+create index if not exists va_ticket_items_ticket on public.va_ticket_items (ticket_id);
+
+-- ---------- Rotation: each class keeps its own order, carried over day to day ----------
+create table if not exists public.va_rotation (
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  class_id uuid not null references public.va_classes(id) on delete cascade,
+  student_id uuid not null references public.va_students(id) on delete cascade,
+  pos double precision not null,
+  off_floor boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (class_id, student_id)
+);
+-- Which class the desk put on the floor today (overrides the floor times for the rest of the day)
+create table if not exists public.va_floor (
+  school_id uuid not null references public.va_schools(id) on delete cascade,
+  day date not null,
+  class_id uuid references public.va_classes(id) on delete cascade,
+  set_by_name text,
+  set_at timestamptz not null default now(),
+  primary key (school_id, day)
+);
+
+-- ---------- Who can read what (writes go through the functions below) ----------
+alter table public.va_clinic_services enable row level security;
+alter table public.va_clients enable row level security;
+alter table public.va_tickets enable row level security;
+alter table public.va_ticket_items enable row level security;
+alter table public.va_rotation enable row level security;
+alter table public.va_floor enable row level security;
+drop policy if exists clinic_services_read on public.va_clinic_services;
+create policy clinic_services_read on public.va_clinic_services for select to authenticated
+  using (school_id = public.va_my_school() and (public.va_can('clinic') or public.va_can('settings')));
+drop policy if exists clients_read on public.va_clients;
+create policy clients_read on public.va_clients for select to authenticated using (school_id = public.va_my_school() and public.va_can('clinic'));
+drop policy if exists tickets_read on public.va_tickets;
+create policy tickets_read on public.va_tickets for select to authenticated
+  using ((school_id = public.va_my_school() and public.va_can('clinic'))
+         or student_id in (select id from public.va_students where user_id = auth.uid()));
+drop policy if exists ticket_items_read on public.va_ticket_items;
+create policy ticket_items_read on public.va_ticket_items for select to authenticated using (school_id = public.va_my_school() and public.va_can('clinic'));
+drop policy if exists rotation_read on public.va_rotation;
+create policy rotation_read on public.va_rotation for select to authenticated using (school_id = public.va_my_school() and public.va_can('clinic'));
+drop policy if exists floor_read on public.va_floor;
+create policy floor_read on public.va_floor for select to authenticated using (school_id = public.va_my_school() and public.va_can('clinic'));
+
+grant select on public.va_clinic_services, public.va_clients, public.va_tickets, public.va_ticket_items, public.va_rotation, public.va_floor to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['va_tickets','va_rotation','va_floor'] loop
+    if exists (select 1 from pg_publication where pubname = 'supabase_realtime') and not exists (
+      select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
+
+-- ---------- Helpers ----------
+create or replace function public.va__clinic_need() returns uuid
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.va_can('clinic') then raise exception 'Your login doesn''t include the front desk'; end if;
+  return public.va_my_school();
+end $$;
+revoke execute on function public.va__clinic_need() from public, anon, authenticated;
+
+-- Rotation order and the floor switch need Clinic setup access or the instructor PIN
+create or replace function public.va__clinic_unlocked(sid uuid, p_pin text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.va_can('clinic_setup')
+      or (coalesce(p_pin, '') <> '' and exists (select 1 from va_schools where id = sid and clinic_pin_hash is not null
+                                                and clinic_pin_hash = extensions.crypt(p_pin, clinic_pin_hash)));
+$$;
+revoke execute on function public.va__clinic_unlocked(uuid, text) from public, anon, authenticated;
+
+create or replace function public.va__local_now(sid uuid) returns timestamp
+language sql stable security definer set search_path = public as $$
+  select now() at time zone coalesce((select timezone from va_schools where id = sid), 'America/New_York');
+$$;
+revoke execute on function public.va__local_now(uuid) from public, anon, authenticated;
+
+-- Students clocked in right now
+create or replace function public.va__clocked_in(sid uuid) returns table (student_id uuid, class_id uuid, in_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select distinct on (p.student_id) p.student_id, s.class_id, p.in_at
+    from va_punches p join va_students s on s.id = p.student_id
+   where p.school_id = sid and p.out_at is null and p.in_at > now() - interval '20 hours' and s.active
+   order by p.student_id, p.in_at desc;
+$$;
+revoke execute on function public.va__clocked_in(uuid) from public, anon, authenticated;
+
+-- Which class is on the floor: the desk's choice for today, else the class in its floor time,
+-- else a clocked-in class with no floor times (the one whose class time it is first), else the biggest clocked-in class.
+create or replace function public.va__floor_class(sid uuid) returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare lt timestamp := public.va__local_now(sid); d date := lt::date; t time := lt::time; dw int := extract(dow from lt)::int; c uuid;
+begin
+  select f.class_id into c from va_floor f where f.school_id = sid and f.day = d and f.class_id is not null;
+  if c is not null then return c; end if;
+  select k.id into c from va_classes k
+    join (select ci.class_id, count(*) n from public.va__clocked_in(sid) ci group by ci.class_id) x on x.class_id = k.id
+   where k.school_id = sid and k.floor_start is not null and k.floor_end is not null and dw = any(k.days) and t >= k.floor_start and t < k.floor_end
+   order by x.n desc limit 1;
+  if c is not null then return c; end if;
+  select k.id into c from va_classes k
+    join (select ci.class_id, count(*) n from public.va__clocked_in(sid) ci group by ci.class_id) x on x.class_id = k.id
+   where k.school_id = sid and k.floor_start is null
+   order by (dw = any(k.days) and t >= k.start_time and t < k.end_time) desc, x.n desc limit 1;
+  if c is not null then return c; end if;
+  select k.id into c from va_classes k
+    join (select ci.class_id, count(*) n from public.va__clocked_in(sid) ci group by ci.class_id) x on x.class_id = k.id
+   where k.school_id = sid order by x.n desc limit 1;
+  return c;
+end $$;
+revoke execute on function public.va__floor_class(uuid) from public, anon, authenticated;
+
+create or replace function public.va__ticket_json(t va_tickets) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('id', t.id, 'client_id', t.client_id, 'client_name', t.client_name, 'kind', t.kind, 'status', t.status,
+    'requested_student_id', t.requested_student_id, 'student_id', t.student_id, 'paid_method', t.paid_method, 'total', t.total,
+    'created_at', t.created_at, 'assigned_at', t.assigned_at, 'done_at', t.done_at, 'done_by', t.done_by,
+    'client_notes', (select notes from va_clients where id = t.client_id),
+    'items', coalesce((select json_agg(json_build_object('id', i.id, 'name', i.name, 'price', i.price, 'clinic_service_id', i.clinic_service_id,
+                         'service_type_id', i.service_type_id, 'student_id', i.student_id) order by i.name) from va_ticket_items i where i.ticket_id = t.id), '[]'::json));
+$$;
+revoke execute on function public.va__ticket_json(va_tickets) from public, anon, authenticated;
+
+-- Log a finished ticket's services toward the students' required services
+create or replace function public.va__ticket_log(p_ticket uuid, p_by text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t va_tickets; b uuid := gen_random_uuid();
+begin
+  select * into t from va_tickets where id = p_ticket;
+  insert into va_service_logs (school_id, student_id, service_type_id, qty, batch_id, logged_by, logged_by_name)
+  select t.school_id, coalesce(i.student_id, t.student_id), i.service_type_id, count(*)::int, b, auth.uid(), p_by
+    from va_ticket_items i
+   where i.ticket_id = t.id and i.service_type_id is not null and coalesce(i.student_id, t.student_id) is not null
+   group by coalesce(i.student_id, t.student_id), i.service_type_id;
+end $$;
+revoke execute on function public.va__ticket_log(uuid, text) from public, anon, authenticated;
+
+-- Send a student to the back of their class's line
+create or replace function public.va__rotation_back(sid uuid, p_student uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare c uuid := (select class_id from va_students where id = p_student);
+begin
+  if c is null then return; end if;
+  insert into va_rotation (school_id, class_id, student_id, pos)
+  values (sid, c, p_student, coalesce((select max(pos) from va_rotation where class_id = c), 0) + 1)
+  on conflict (class_id, student_id) do update set pos = excluded.pos, updated_at = now();
+end $$;
+revoke execute on function public.va__rotation_back(uuid, uuid) from public, anon, authenticated;
+
+-- Services picked for a ticket (only this school's active menu items)
+create or replace function public.va__ticket_items_set(p_ticket uuid, p_services uuid[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare t va_tickets;
+begin
+  select * into t from va_tickets where id = p_ticket;
+  if coalesce(array_length(p_services, 1), 0) = 0 then raise exception 'Pick at least one service'; end if;
+  if exists (select 1 from unnest(p_services) u(x) where not exists (select 1 from va_clinic_services c where c.id = u.x and c.school_id = t.school_id)) then
+    raise exception 'That service isn''t on your menu';
+  end if;
+  delete from va_ticket_items where ticket_id = t.id;
+  insert into va_ticket_items (ticket_id, school_id, clinic_service_id, name, price, service_type_id)
+  select t.id, t.school_id, c.id, c.name, c.price, c.service_type_id from unnest(p_services) u(x) join va_clinic_services c on c.id = u.x;
+  update va_tickets set total = (select coalesce(sum(price), 0) from va_ticket_items where ticket_id = t.id) where id = t.id;
+end $$;
+revoke execute on function public.va__ticket_items_set(uuid, uuid[]) from public, anon, authenticated;
+
+-- ---------- The front desk board ----------
+create or replace function public.va_clinic_board() returns json
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); st jsonb := public.va__clinic(sid); fc uuid; d date := public.va__local_now(sid)::date;
+begin
+  -- Visit history older than the school's setting is removed (services logged for students stay)
+  delete from va_tickets where school_id = sid and status in ('done','cancelled')
+     and created_at < now() - make_interval(months => greatest(3, coalesce((st->>'history_months')::int, 15)));
+  fc := public.va__floor_class(sid);
+  return json_build_object(
+    'settings', st - 'has_pin' || jsonb_build_object('has_pin', st->'has_pin'),
+    'today', d,
+    'floor', json_build_object('class_id', fc, 'name', (select name from va_classes where id = fc),
+                               'manual', exists (select 1 from va_floor where school_id = sid and day = d and class_id is not null)),
+    'classes', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.name, 'floor_start', to_char(k.floor_start, 'HH24:MI'), 'floor_end', to_char(k.floor_end, 'HH24:MI'),
+                    'clocked_in', (select count(*) from public.va__clocked_in(sid) ci where ci.class_id = k.id)) order by k.name) from va_classes k where k.school_id = sid), '[]'::json),
+    'present', coalesce((select json_agg(json_build_object('student_id', ci.student_id, 'class_id', ci.class_id, 'in_at', ci.in_at,
+                    'name', s.first_name || ' ' || s.last_name, 'pos', r.pos, 'off_floor', coalesce(r.off_floor, false),
+                    'busy', exists (select 1 from va_tickets x where x.student_id = ci.student_id and x.status = 'with'),
+                    'requests', (select count(*) from va_tickets x where x.requested_student_id = ci.student_id and x.status = 'waiting'))
+                    order by r.pos nulls last, s.last_name)
+                  from public.va__clocked_in(sid) ci join va_students s on s.id = ci.student_id
+                  left join va_rotation r on r.class_id = ci.class_id and r.student_id = ci.student_id), '[]'::json),
+    'tickets', coalesce((select json_agg(public.va__ticket_json(t) order by t.created_at) from va_tickets t
+                  where t.school_id = sid and (t.status in ('waiting','with','checkout')
+                     or (t.status in ('done','cancelled') and (t.created_at at time zone coalesce((select timezone from va_schools where id = sid), 'America/New_York'))::date = d))), '[]'::json),
+    'menu', coalesce((select json_agg(json_build_object('id', c.id, 'name', c.name, 'price', c.price, 'service_type_id', c.service_type_id) order by c.sort, c.name)
+                  from va_clinic_services c where c.school_id = sid and c.active), '[]'::json));
+end $$;
+
+-- Put clocked-in students who aren't in their class's line yet into it (the desk works out the spot by hours)
+create or replace function public.va_rotation_place(p_rows jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); r jsonb;
+begin
+  for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
+    insert into va_rotation (school_id, class_id, student_id, pos)
+    select sid, s.class_id, s.id, (r->>'pos')::double precision from va_students s
+     where s.id = (r->>'student_id')::uuid and s.school_id = sid and s.class_id is not null
+    on conflict (class_id, student_id) do nothing;
+  end loop;
+end $$;
+
+-- Reorder: move a student to a new spot (instructor PIN unless the login has Clinic setup)
+create or replace function public.va_rotation_move(p_student uuid, p_pos double precision, p_pin text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  if not public.va__clinic_unlocked(sid, p_pin) then raise exception 'Enter the instructor PIN to change the order'; end if;
+  update va_rotation set pos = p_pos, updated_at = now() where school_id = sid and student_id = p_student
+     and class_id = (select class_id from va_students where id = p_student);
+  if not found then raise exception 'That student isn''t in the rotation'; end if;
+end $$;
+
+create or replace function public.va_rotation_off(p_student uuid, p_off boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  update va_rotation set off_floor = coalesce(p_off, false), updated_at = now() where school_id = sid and student_id = p_student
+     and class_id = (select class_id from va_students where id = p_student);
+  if not found then raise exception 'That student isn''t in the rotation'; end if;
+end $$;
+
+-- Which class is on the floor for the rest of today (null = go back to automatic)
+create or replace function public.va_floor_set(p_class uuid, p_pin text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); d date := public.va__local_now(sid)::date;
+begin
+  if not public.va__clinic_unlocked(sid, p_pin) then raise exception 'Enter the instructor PIN to switch the class on the floor'; end if;
+  if p_class is not null and not exists (select 1 from va_classes where id = p_class and school_id = sid) then raise exception 'Class not found'; end if;
+  insert into va_floor (school_id, day, class_id, set_by_name) values (sid, d, p_class, public.va__my_name())
+  on conflict (school_id, day) do update set class_id = excluded.class_id, set_by_name = excluded.set_by_name, set_at = now();
+end $$;
+
+-- Check the instructor PIN (the desk unlocks reordering for a few seconds)
+create or replace function public.va_clinic_pin_check(p_pin text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  perform pg_sleep(0.3);
+  return public.va__clinic_unlocked(sid, p_pin);
+end $$;
+
+-- ---------- Clients ----------
+create or replace function public.va_clients_search(p_q text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); q text := lower(trim(coalesce(p_q, ''))); digits text := regexp_replace(coalesce(p_q, ''), '\D', '', 'g');
+begin
+  return coalesce((select json_agg(x) from (
+    select c.id, c.first_name, c.last_name, c.phone, c.email, c.notes,
+      (select count(*) from va_tickets t where t.client_id = c.id and t.status = 'done') as visits,
+      (select max(t.created_at) from va_tickets t where t.client_id = c.id and t.status = 'done') as last_visit
+      from va_clients c
+     where c.school_id = sid and (q = '' or lower(c.first_name || ' ' || c.last_name) like '%' || q || '%' or lower(c.last_name) like q || '%'
+            or (length(digits) >= 3 and regexp_replace(coalesce(c.phone, ''), '\D', '', 'g') like '%' || digits || '%'))
+     order by (q <> '' and lower(c.first_name || ' ' || c.last_name) like q || '%') desc, c.last_name, c.first_name
+     limit case when q = '' then 200 else 25 end) x), '[]'::json);
+end $$;
+
+create or replace function public.va_client_detail(p_client uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); c va_clients;
+begin
+  select * into c from va_clients where id = p_client and school_id = sid;
+  if not found then raise exception 'Client not found'; end if;
+  return json_build_object('client', to_json(c),
+    'visits', coalesce((select json_agg(json_build_object('id', t.id, 'at', t.created_at, 'total', t.total, 'paid_method', t.paid_method,
+                 'student', (select first_name || ' ' || left(last_name, 1) || '.' from va_students where id = t.student_id),
+                 'services', (select string_agg(i.name, ', ' order by i.name) from va_ticket_items i where i.ticket_id = t.id)) order by t.created_at desc)
+               from va_tickets t where t.client_id = c.id and t.status = 'done'), '[]'::json));
+end $$;
+
+create or replace function public.va_client_save(p_client uuid, p_first text, p_last text, p_phone text, p_email text, p_notes text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); id uuid;
+begin
+  if coalesce(trim(p_first), '') = '' then raise exception 'Enter the client''s first name'; end if;
+  if p_client is null then
+    insert into va_clients (school_id, first_name, last_name, phone, email, notes)
+    values (sid, trim(p_first), trim(coalesce(p_last, '')), nullif(trim(coalesce(p_phone, '')), ''), nullif(trim(coalesce(p_email, '')), ''), nullif(trim(coalesce(p_notes, '')), ''))
+    returning va_clients.id into id;
+  else
+    update va_clients set first_name = trim(p_first), last_name = trim(coalesce(p_last, '')), phone = nullif(trim(coalesce(p_phone, '')), ''),
+      email = nullif(trim(coalesce(p_email, '')), ''), notes = nullif(trim(coalesce(p_notes, '')), ''), updated_at = now()
+     where va_clients.id = p_client and school_id = sid returning va_clients.id into id;
+    if id is null then raise exception 'Client not found'; end if;
+  end if;
+  return id;
+end $$;
+
+-- ---------- Tickets ----------
+-- A walk-in: existing client (p_client) or a new one (p_new: {first, last, phone}), services, how they paid,
+-- a requested student (optional), and a student to assign right away (optional)
+create or replace function public.va_ticket_create(p_client uuid, p_new jsonb, p_services uuid[], p_method text, p_requested uuid, p_assign uuid) returns json
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); st jsonb := public.va__clinic(sid); cid uuid := p_client; nm text; t va_tickets;
+begin
+  if cid is null then
+    cid := public.va_client_save(null, p_new->>'first', p_new->>'last', p_new->>'phone', null, null);
+  elsif not exists (select 1 from va_clients where id = cid and school_id = sid) then raise exception 'Client not found';
+  end if;
+  select trim(first_name || ' ' || last_name) into nm from va_clients where id = cid;
+  if st->>'pay_when' = 'checkin' and p_method is null then raise exception 'Pick how they paid'; end if;
+  if p_method is not null and p_method not in ('card','cash','other') then raise exception 'Pick how they paid'; end if;
+  if p_requested is not null and not exists (select 1 from va_students where id = p_requested and school_id = sid) then raise exception 'Student not found'; end if;
+  if p_assign is not null and not exists (select 1 from va_students where id = p_assign and school_id = sid) then raise exception 'Student not found'; end if;
+  insert into va_tickets (school_id, client_id, client_name, status, requested_student_id, student_id, paid_method, paid_at, created_by_name, assigned_at)
+  values (sid, cid, nm, case when p_assign is null then 'waiting' else 'with' end, p_requested, p_assign, p_method,
+          case when p_method is null then null else now() end, public.va__my_name(), case when p_assign is null then null else now() end)
+  returning * into t;
+  perform public.va__ticket_items_set(t.id, p_services);
+  update va_clients set updated_at = now() where id = cid;
+  select * into t from va_tickets where id = t.id;
+  return public.va__ticket_json(t);
+end $$;
+
+create or replace function public.va_ticket_assign(p_ticket uuid, p_student uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); t va_tickets;
+begin
+  select * into t from va_tickets where id = p_ticket and school_id = sid for update;
+  if not found then raise exception 'Ticket not found'; end if;
+  if t.status not in ('waiting','with') then raise exception 'This client is already done'; end if;
+  if p_student is null then
+    update va_tickets set status = 'waiting', student_id = null, assigned_at = null where id = t.id;
+    return;
+  end if;
+  if not exists (select 1 from va_students where id = p_student and school_id = sid) then raise exception 'Student not found'; end if;
+  update va_tickets set status = 'with', student_id = p_student, assigned_at = case when t.student_id is distinct from p_student then now() else t.assigned_at end where id = t.id;
+end $$;
+
+create or replace function public.va_ticket_services(p_ticket uuid, p_services uuid[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  if not exists (select 1 from va_tickets where id = p_ticket and school_id = sid and status in ('waiting','with','checkout')) then raise exception 'Ticket not found'; end if;
+  perform public.va__ticket_items_set(p_ticket, p_services);
+end $$;
+
+-- Second student on one part of a ticket (when the school allows it)
+create or replace function public.va_ticket_item_student(p_item uuid, p_student uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  if not coalesce((public.va__clinic(sid)->>'multi_student')::boolean, false) then raise exception 'More than one student per ticket is turned off in Clinic settings'; end if;
+  if p_student is not null and not exists (select 1 from va_students where id = p_student and school_id = sid) then raise exception 'Student not found'; end if;
+  update va_ticket_items set student_id = p_student where id = p_item and school_id = sid
+     and ticket_id in (select id from va_tickets where status in ('waiting','with','checkout'));
+  if not found then raise exception 'Ticket not found'; end if;
+end $$;
+
+-- Finished with the client: from the desk, or the student's own phone
+create or replace function public.va__ticket_finish(t va_tickets, p_by text, p_by_label text) returns void
+language plpgsql security definer set search_path = public as $$
+declare st jsonb := public.va__clinic(t.school_id);
+begin
+  if t.status <> 'with' then raise exception 'This client isn''t with a student right now'; end if;
+  if st->>'pay_when' = 'checkout' and t.paid_at is null then
+    update va_tickets set status = 'checkout', done_at = now(), done_by = p_by where id = t.id;
+  else
+    update va_tickets set status = 'done', done_at = now(), done_by = p_by where id = t.id;
+    perform public.va__ticket_log(t.id, p_by_label);
+  end if;
+  -- A requested student keeps their spot; otherwise back of the line
+  if t.requested_student_id is distinct from t.student_id then perform public.va__rotation_back(t.school_id, t.student_id); end if;
+end $$;
+revoke execute on function public.va__ticket_finish(va_tickets, text, text) from public, anon, authenticated;
+
+create or replace function public.va_ticket_done(p_ticket uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); t va_tickets;
+begin
+  select * into t from va_tickets where id = p_ticket and school_id = sid for update;
+  if not found then raise exception 'Ticket not found'; end if;
+  perform public.va__ticket_finish(t, 'desk', 'Front desk (clinic)');
+end $$;
+
+-- Paid at the end (schools set to "At check-out")
+create or replace function public.va_ticket_checkout(p_ticket uuid, p_services uuid[], p_method text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); t va_tickets;
+begin
+  select * into t from va_tickets where id = p_ticket and school_id = sid for update;
+  if not found then raise exception 'Ticket not found'; end if;
+  if t.status not in ('checkout','with') then raise exception 'This client isn''t ready to check out'; end if;
+  if p_method not in ('card','cash','other') then raise exception 'Pick how they paid'; end if;
+  if p_services is not null then perform public.va__ticket_items_set(t.id, p_services); end if;
+  if t.status = 'with' then
+    if t.requested_student_id is distinct from t.student_id then perform public.va__rotation_back(sid, t.student_id); end if;
+  end if;
+  update va_tickets set status = 'done', paid_method = p_method, paid_at = now(), done_at = coalesce(done_at, now()), done_by = coalesce(done_by, 'desk') where id = t.id;
+  perform public.va__ticket_log(t.id, 'Front desk (clinic)');
+end $$;
+
+create or replace function public.va_ticket_cancel(p_ticket uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need();
+begin
+  update va_tickets set status = 'cancelled', cancel_reason = nullif(trim(coalesce(p_reason, '')), ''), done_at = now()
+   where id = p_ticket and school_id = sid and status in ('waiting','with','checkout');
+  if not found then raise exception 'Ticket not found'; end if;
+end $$;
+
+-- ---------- The student's phone ----------
+create or replace function public.va_my_ticket() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('id', t.id, 'client_name', t.client_name, 'assigned_at', t.assigned_at,
+    'requested', t.requested_student_id = t.student_id,
+    'services', (select coalesce(json_agg(i.name order by i.name), '[]'::json) from va_ticket_items i where i.ticket_id = t.id),
+    'notes', c.notes,
+    'visits', (select count(*) from va_tickets x where x.client_id = t.client_id and x.status = 'done'))
+    from va_tickets t left join va_clients c on c.id = t.client_id
+   where t.status = 'with' and t.student_id in (select id from va_students where user_id = auth.uid())
+   order by t.assigned_at desc nulls last limit 1;
+$$;
+
+create or replace function public.va_my_ticket_done(p_ticket uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t va_tickets; nm text;
+begin
+  select * into t from va_tickets where id = p_ticket and student_id in (select id from va_students where user_id = auth.uid()) for update;
+  if not found then raise exception 'This client isn''t assigned to you'; end if;
+  select first_name || ' ' || last_name into nm from va_students where id = t.student_id;
+  perform public.va__ticket_finish(t, 'student', nm || ' (Done with client)');
+end $$;
+
+-- ---------- TV board (read only, first names) ----------
+create or replace function public.va_clinic_tv() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public.va__clinic_need(); fc uuid := public.va__floor_class(sid);
+begin
+  return json_build_object('school', (select name from va_schools where id = sid), 'floor', (select name from va_classes where id = fc),
+    'line', coalesce((select json_agg(json_build_object('name', s.first_name || ' ' || left(s.last_name, 1) || '.',
+              'busy', exists (select 1 from va_tickets x where x.student_id = s.id and x.status = 'with'),
+              'requests', (select count(*) from va_tickets x where x.requested_student_id = s.id and x.status = 'waiting')) order by r.pos)
+             from public.va__clocked_in(sid) ci join va_students s on s.id = ci.student_id
+             join va_rotation r on r.class_id = ci.class_id and r.student_id = ci.student_id
+            where ci.class_id = fc and not r.off_floor), '[]'::json),
+    'waiting', (select count(*) from va_tickets where school_id = sid and status = 'waiting'),
+    'with', coalesce((select json_agg(json_build_object('student', s.first_name || ' ' || left(s.last_name, 1) || '.',
+              'client', split_part(t.client_name, ' ', 1), 'since', t.assigned_at) order by t.assigned_at)
+             from va_tickets t join va_students s on s.id = t.student_id where t.school_id = sid and t.status = 'with'), '[]'::json));
+end $$;
+
+-- ---------- Settings and the service menu (director) ----------
+create or replace function public.va_clinic_settings_save(p_settings jsonb, p_pin text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va_my_school(); s jsonb := coalesce(p_settings, '{}'::jsonb);
+begin
+  if not public.va_can('settings') then raise exception 'Your login doesn''t allow changing school settings'; end if;
+  if coalesce(s->>'pay_when', 'checkin') not in ('checkin','checkout') then raise exception 'Pick when clients pay'; end if;
+  if not (coalesce((s->>'card')::boolean, false) or coalesce((s->>'cash')::boolean, false) or coalesce((s->>'other')::boolean, false)) then
+    raise exception 'Turn on at least one way to pay';
+  end if;
+  if coalesce((s->>'history_months')::int, 15) not in (3, 6, 15, 24) then raise exception 'Pick how long to keep visit history'; end if;
+  if coalesce((s->>'check_minutes')::int, 45) not between 10 and 240 then raise exception 'The check-on time must be 10 to 240 minutes'; end if;
+  update va_schools set clinic = jsonb_build_object('pay_when', coalesce(s->>'pay_when', 'checkin'),
+      'card', coalesce((s->>'card')::boolean, false), 'cash', coalesce((s->>'cash')::boolean, false), 'other', coalesce((s->>'other')::boolean, false),
+      'multi_student', coalesce((s->>'multi_student')::boolean, false), 'history_months', coalesce((s->>'history_months')::int, 15),
+      'check_minutes', coalesce((s->>'check_minutes')::int, 45))
+   where id = sid;
+  if coalesce(p_pin, '') <> '' then
+    if p_pin !~ '^\d{4,8}$' then raise exception 'The instructor PIN must be 4 to 8 numbers'; end if;
+    update va_schools set clinic_pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf')) where id = sid;
+  end if;
+end $$;
+
+create or replace function public.va_clinic_settings() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public.va_my_school();
+begin
+  if not (public.va_can('settings') or public.va_can('clinic')) then raise exception 'Not allowed'; end if;
+  return json_build_object('settings', public.va__clinic(sid),
+    'menu', coalesce((select json_agg(json_build_object('id', c.id, 'name', c.name, 'price', c.price, 'service_type_id', c.service_type_id, 'active', c.active) order by c.sort, c.name)
+             from va_clinic_services c where c.school_id = sid), '[]'::json));
+end $$;
+
+-- The whole service menu at once: rows with an id are updated, new rows added, rows left out removed
+create or replace function public.va_clinic_services_save(p_rows jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public.va_my_school(); r jsonb; n int := 0; keep uuid[] := '{}'; id uuid;
+begin
+  if not (public.va_can('settings') or public.va_can('services_setup')) then raise exception 'Your login doesn''t allow changing the service menu'; end if;
+  for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
+    n := n + 1;
+    if coalesce(trim(r->>'name'), '') = '' then raise exception 'Every service needs a name'; end if;
+    if coalesce((r->>'price')::numeric, 0) < 0 then raise exception 'Prices can''t be negative'; end if;
+    if nullif(r->>'service_type_id', '') is not null and not exists (select 1 from va_service_types where va_service_types.id = (r->>'service_type_id')::uuid and school_id = sid) then
+      raise exception 'Pick a required service from your list';
+    end if;
+    if nullif(r->>'id', '') is not null and exists (select 1 from va_clinic_services where va_clinic_services.id = (r->>'id')::uuid and school_id = sid) then
+      update va_clinic_services set name = trim(r->>'name'), price = coalesce((r->>'price')::numeric, 0),
+        service_type_id = nullif(r->>'service_type_id', '')::uuid, active = coalesce((r->>'active')::boolean, true), sort = n
+       where va_clinic_services.id = (r->>'id')::uuid returning va_clinic_services.id into id;
+    else
+      insert into va_clinic_services (school_id, name, price, service_type_id, active, sort)
+      values (sid, trim(r->>'name'), coalesce((r->>'price')::numeric, 0), nullif(r->>'service_type_id', '')::uuid, coalesce((r->>'active')::boolean, true), n)
+      returning va_clinic_services.id into id;
+    end if;
+    keep := keep || id;
+  end loop;
+  delete from va_clinic_services where school_id = sid and not (va_clinic_services.id = any(keep));
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['va_clinic_board()','va_rotation_place(jsonb)','va_rotation_move(uuid, double precision, text)','va_rotation_off(uuid, boolean)',
+    'va_floor_set(uuid, text)','va_clinic_pin_check(text)','va_clients_search(text)','va_client_detail(uuid)','va_client_save(uuid, text, text, text, text, text)',
+    'va_ticket_create(uuid, jsonb, uuid[], text, uuid, uuid)','va_ticket_assign(uuid, uuid)','va_ticket_services(uuid, uuid[])','va_ticket_item_student(uuid, uuid)',
+    'va_ticket_done(uuid)','va_ticket_checkout(uuid, uuid[], text)','va_ticket_cancel(uuid, text)','va_my_ticket()','va_my_ticket_done(uuid)','va_clinic_tv()',
+    'va_clinic_settings_save(jsonb, text)','va_clinic_settings()','va_clinic_services_save(jsonb)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
