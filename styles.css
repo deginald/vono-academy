@@ -48,6 +48,8 @@ a:hover { color: var(--teal-dark); }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--field); }
 .btn.secondary:hover { background: #F0F2F6; color: var(--ink); }
+.btn.picked { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
+.btn.picked:hover { background: var(--ink); color: #fff; }
 .btn.danger { background: #fff; color: var(--red); border: 1px solid #F3C4C4; }
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
 .btn.block { width: 100%; }
