@@ -400,7 +400,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         '<td class="num">' + C.hrs(m.totalHours * 60, 0) + '</td>' +
         '<td class="num">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</td>' +
         '<td class="num">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) : '—') + '</td>' +
-        '<td class="num">' + (S.svc[s.id].pct == null ? '—' : S.svc[s.id].pct + '%') + '</td>' +
+        '<td class="num">' + ((S.svc[s.id] || {}).pct == null ? '—' : S.svc[s.id].pct + '%') + '</td>' +
         '<td>' + chip(m.level) + (clockedInNow(s.id) ? ' <span class="chip ok">In now</span>' : '') + '</td></tr>';
     }).join('');
   }
