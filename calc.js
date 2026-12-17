@@ -374,6 +374,12 @@
     return Number(s).toLocaleString('en-US', { maximumFractionDigits: dgt });
   }
 
+  // Total hours, shown exactly to the hundredth: 1533.95 -> "1,533.95", 18.5 -> "18.50"
+  function hx(hours) {
+    var h = Math.round((Number(hours) || 0) * 100) / 100;
+    return h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function fmtTime(date, tz) {
     return new Date(date).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
   }
@@ -466,7 +472,7 @@
     addDays: addDays, dow: dow, timeToMin: timeToMin, isClassDay: isClassDay, isClosed: isClosed, onlineHours: onlineHours,
     requiredMinutes: requiredMinutes, dayWorked: dayWorked, dayAbsence: dayAbsence,
     groupByDay: groupByDay, studentSummary: studentSummary, gradProjection: gradProjection, isPaused: isPaused, servicesSummary: servicesSummary, warningLevel: warningLevel,
-    hrs: hrs, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, empShiftFor: empShiftFor, fmtMD: fmtMD
+    hrs: hrs, hx: hx, fmtTime: fmtTime, fmtDate: fmtDate, empHours: empHours, empShiftFor: empShiftFor, fmtMD: fmtMD
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VACalc = api;

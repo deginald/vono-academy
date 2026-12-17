@@ -307,8 +307,8 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
         if (cls && cls.lunch_mode === 'auto' && mins > (C.timeToMin(cls.end_time) - C.timeToMin(cls.start_time)) / 2) mins = Math.max(0, mins - (Number(cls.lunch_minutes) || 0));
         todayLine = '<div style="font-size:15px;font-weight:600;color:var(--ink)">' + C.hrs(mins) + ' hrs today</div>';
       }
-      return '<div class="hrsbox">' + todayLine + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span><span class="hbig">' + C.hrs(tot * 60, 0) + '</span> <span class="muted">of ' + C.hrs(req * 60, 0) + ' hours</span></span>' +
-        '<span class="muted">' + (left ? C.hrs(left * 60, 0) + ' hours to go' : 'All hours done') + '</span></div><div class="hbar"><div style="width:' + pct.toFixed(1) + '%"></div></div></div>';
+      return '<div class="hrsbox">' + todayLine + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span><span class="hbig">' + C.hx(tot) + '</span> <span class="muted">of ' + C.hrs(req * 60, 0) + ' hours</span></span>' +
+        '<span class="muted">' + (left > 0.004 ? C.hx(left) + ' hours to go' : 'All hours done') + '</span></div><div class="hbar"><div style="width:' + pct.toFixed(1) + '%"></div></div></div>';
     } catch (e) { return ''; }
   }
 

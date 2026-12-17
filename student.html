@@ -110,7 +110,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
       var pct = d.required_hours ? Math.min(100, d.total_hours * 100 / d.required_hours) : 0;
       var tile = function (k, v, sub, color) { return '<div style="background:var(--bg);border-radius:12px;padding:10px 12px"><div class="label-caps" style="font-size:11px">' + k + '</div><div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;margin-top:2px' + (color ? ';color:' + color : '') + '">' + v + '</div><div class="muted" style="font-size:12px">' + sub + '</div></div>'; };
       var bar = function (done, req) { var p = req ? Math.min(100, Math.round(done * 100 / req)) : 0; var col = p >= 50 ? 'var(--teal)' : p >= 25 ? '#D9AE5E' : '#C9D0DC'; return '<div style="width:64px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:0 0 auto"><div style="width:' + p + '%;height:100%;background:' + col + '"></div></div>'; };
-      return '<div><div class="line" style="font-size:14px"><b>Total hours</b><span><b>' + C.hrs(d.total_hours * 60) + '</b> of ' + C.hrs(d.required_hours * 60, 0) + '</span></div><div class="bar" style="margin-top:6px"><div style="width:' + pct.toFixed(1) + '%"></div></div></div>' +
+      return '<div><div class="line" style="font-size:14px"><b>Total hours</b><span><b>' + C.hx(d.total_hours) + '</b> of ' + C.hrs(d.required_hours * 60, 0) + '</span></div><div class="bar" style="margin-top:6px"><div style="width:' + pct.toFixed(1) + '%"></div></div></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + tile('This month', d.month_hours + ' hrs', e(String(d.month || '').split(' ')[0])) + tile('Schedule', sched, schedSub, behind ? 'var(--red)' : ahead ? 'var(--teal)' : '') +
         tile('Absences', d.absence_hours + (d.absence_limit ? ' of ' + d.absence_limit : ''), 'hours used') + tile('Services', d.services_pct === null || d.services_pct === undefined ? '—' : d.services_pct + '%', 'of required') + '</div>' +
         ((d.services || []).length ? '<div class="label-caps">Services</div><div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px">' + d.services.map(function (x) {
@@ -370,7 +370,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
     return '<div class="card gcard"><div style="display:flex;align-items:center;gap:16px">' + gradRing(gp.pct) +
       '<div style="flex:1;min-width:0"><div class="label-caps">Projected graduation</div>' + (gp.date ? '<div class="gdate">' + longDate(gp.date) + '</div>' + gradChip(gp)
         : '<div class="gdate" style="font-size:20px">Not enough attendance to estimate</div>') + '</div></div>' +
-      '<div><div class="bar"><div style="width:' + gp.pct.toFixed(1) + '%"></div></div><div class="line" style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:6px"><span>' + C.hrs(s.totalHours * 60, 0) + ' / ' + C.hrs(s.requiredHours * 60, 0) + ' hrs</span><span>' + left.toLocaleString() + ' to go</span></div></div>' +
+      '<div><div class="bar"><div style="width:' + gp.pct.toFixed(1) + '%"></div></div><div class="line" style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:6px"><span>' + C.hx(s.totalHours) + ' / ' + C.hrs(s.requiredHours * 60, 0) + ' hrs</span><span>' + C.hx(gp.leftMinutes / 60) + ' to go</span></div></div>' +
       ((gp.status === 'behind' || !gp.date) && gp.perfect ? '<div style="font-size:13px;color:var(--muted)">With perfect attendance from today: <b style="color:var(--ink)">' + shortDate(gp.perfect) + '</b></div>' : '') +
       '<button type="button" class="glink" id="ghow">How this is figured ›</button></div>';
   }
@@ -433,9 +433,9 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var gp = (me.status === 'enrolled' || !me.status) ? C.gradProjection(me, cls, school, punches, s, new Date()) : null;
     var hoursCard = gp && (gp.date || gp.perfect) ? gradCard(gp, s) :
       '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Total hours</div>' +
-      '<div style="display:flex;align-items:baseline;gap:6px"><span class="big">' + C.hrs(s.totalHours * 60, 0) + '</span><span class="muted" style="font-size:16px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
+      '<div style="display:flex;align-items:baseline;gap:6px"><span class="big">' + C.hx(s.totalHours) + '</span><span class="muted" style="font-size:16px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
       '<div class="bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hrs(toGo * 60, 0) + ' hours to go</span>' + pace + '</div></div>';
+      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hx(toGo) + ' hours to go</span>' + pace + '</div></div>';
     document.getElementById('home').innerHTML = banner + hoursCard +
       '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
       '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +

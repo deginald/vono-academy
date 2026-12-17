@@ -125,9 +125,9 @@
             '</td><td class="r">' + num(r.absence, 1) + '</td><td class="r">' + (r.final == null ? '—' : num(r.final, 1) + '% ' + letter(r.final)) + '</td><td>' + esc(r.result || '—') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div style="color:#6B7385">No semesters on record yet.</div>') +
       '<div class="sec">PROGRAM TOTALS</div><div class="kv">' +
-      '<div><span>Hours completed:</span> <b>' + num(t.total, 1) + ' of ' + num(t.required) + ' (' + pct + '%)</b></div><div><span>Overall average:</span> <b>' + (t.overall == null ? '—' : num(t.overall, 1) + '% (' + letter(t.overall) + ')') + '</b></div>' +
+      '<div><span>Hours completed:</span> <b>' + num(Math.round(t.total * 100) / 100, 2) + ' of ' + num(t.required) + ' (' + pct + '%)</b></div><div><span>Overall average:</span> <b>' + (t.overall == null ? '—' : num(t.overall, 1) + '% (' + letter(t.overall) + ')') + '</b></div>' +
       '<div><span>Online hours credited:</span> <b>' + num(t.online, 1) + '</b></div><div><span>Required services completed:</span> <b>' + (t.services_pct == null ? '—' : t.services_pct + '%') + '</b></div>' +
-      '<div><span>Hours before Vono Academy:</span> <b>' + num(t.before, 1) + '</b></div>' + (t.expected ? '<div><span>Expected completion:</span> <b>' + esc(t.expected) + '</b></div>' : '<div></div>') + '</div>' +
+      '<div><span>Hours before Vono Academy:</span> <b>' + num(t.before, 2) + '</b></div>' + (t.expected ? '<div><span>Expected completion:</span> <b>' + esc(t.expected) + '</b></div>' : '<div></div>') + '</div>' +
       (t.events.length ? '<div class="sec">LEAVE OF ABSENCE AND CLASS CHANGES</div><div>' + t.events.map(esc).join('<br>') + '</div>' : '') +
       (svc.length ? '<div class="sec">SERVICES</div><table><thead><tr><th>Service</th><th class="r">Done</th><th class="r">Req.</th><th style="width:22px"></th><th>Service</th><th class="r">Done</th><th class="r">Req.</th></tr></thead><tbody>' + svcRows + '</tbody></table>' : '') +
       '<div style="margin-top:18px;font-size:8pt;color:#6B7385;line-height:1.5"><div>Grading scale: A 90–100 · B 80–89 · C 70–79 · D 60–69 · F below 60 · Passing grade ' + t.pass + '% · Overall average is weighted by hours attended.' + (t.expected ? ' Expected completion is an estimate from the last 8 weeks’ attendance.' : '') + '</div>' +
