@@ -114,6 +114,9 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.lnks { display: flex; gap: 14px; flex-wrap: wrap; }
+.aflist { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
+.afrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
 .sorth { all: unset; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; border-radius: 6px; }
 .sorth span { color: #9AA3B5; font-size: 12px; }
 .sorth.on, .sorth.on span { color: var(--teal); }
@@ -3008,6 +3011,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="cpw" value="checkin"' + (st.pay_when !== 'checkout' ? ' checked' : '') + ' style="width:18px;height:18px">At check-in (they walk out when done)</label>' +
       '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="cpw" value="checkout"' + (st.pay_when === 'checkout' ? ' checked' : '') + ' style="width:18px;height:18px">At check-out (the desk takes payment at the end)</label></fieldset>' +
       '<fieldset style="border:0;padding:0;margin:0"><legend class="label-caps" style="padding:0;margin-bottom:4px">Ways to pay</legend>' + chk('cpc', st.card, 'Card (run on your card machine)') + chk('cph', st.cash, 'Cash') + chk('cpo', st.other, 'Other') + '</fieldset>' +
+      '<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend class="label-caps" style="padding:0;margin-bottom:6px">Who’s in the rotation</legend>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="crb" value="clock"' + (st.rotation_by !== 'desk' ? ' checked' : '') + ' style="width:18px;height:18px">Clocked-in students (they show up when they clock in)</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="radio" name="crb" value="desk"' + (st.rotation_by === 'desk' ? ' checked' : '') + ' style="width:18px;height:18px">Front desk checks them in (use this before you start the time clock; it never adds hours)</label></fieldset>' +
       chk('cms', st.multi_student, 'Allow a second student on part of a ticket (for example, one shampoos and another cuts)') +
       '<div class="row"><div class="field"><label for="chm">Keep client visit history</label><select id="chm">' + [[3, '3 months'], [6, '6 months'], [15, '15 months'], [24, '2 years']].map(function (o) { return '<option value="' + o[0] + '"' + (Number(st.history_months) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span class="hint">Older visits are removed. Services logged for students stay.</span></div>' +
       '<div class="field"><label for="ccm">Check on a student after (minutes)</label><input id="ccm" type="number" min="10" max="240" value="' + (st.check_minutes || 45) + '"></div>' +
@@ -3037,7 +3043,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     document.getElementById('css').onclick = async function () {
       var e = document.getElementById('cse');
       var body = { pay_when: document.querySelector('input[name=cpw]:checked').value, card: document.getElementById('cpc').checked, cash: document.getElementById('cph').checked,
-        other: document.getElementById('cpo').checked, multi_student: document.getElementById('cms').checked, history_months: Number(document.getElementById('chm').value), check_minutes: Number(document.getElementById('ccm').value) };
+        other: document.getElementById('cpo').checked, multi_student: document.getElementById('cms').checked, history_months: Number(document.getElementById('chm').value), check_minutes: Number(document.getElementById('ccm').value),
+        rotation_by: (box.querySelector('input[name=crb]:checked') || {}).value || 'clock' };
       var r2 = await sb.rpc('va_clinic_settings_save', { p_settings: body, p_pin: document.getElementById('cpin').value });
       if (r2.error) { e.textContent = VA.errText(r2.error); e.hidden = false; return; }
       e.hidden = true; VA.toast('Clinic settings saved'); clinicSettings();
@@ -3142,6 +3149,33 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     drawDesk(b);
   }
 
+  // Desk check-in: add students in the class on the floor (no time clock)
+  async function addToFloor(b) {
+    var m = VA.modal('<h2 style="margin:0">Add to floor</h2><div class="muted" style="font-size:14px">' + esc(b.floor.name || '') + ' · tap students as they arrive</div><div id="afl" class="aflist"><div class="muted">Loading…</div></div>' +
+      '<div class="row"><button class="btn secondary" id="afall" type="button">Add everyone</button><button class="btn" id="afdone" type="button">Done</button></div>');
+    m.el.querySelector('#afdone').onclick = function () { m.close(); deskRefresh(true); };
+    var roster = [];
+    async function load() {
+      var r = await sb.rpc('va_floor_roster');
+      if (r.error) { m.el.querySelector('#afl').innerHTML = '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+      roster = r.data || [];
+      m.el.querySelector('#afl').innerHTML = roster.length ? roster.map(function (x) {
+        return '<div class="afrow"><span>' + esc(x.name) + '</span>' + (x.on ? '<span class="d">On the floor</span>'
+          : '<button class="btn secondary small" type="button" data-afadd="' + x.student_id + '">' + (x.left ? 'Add back' : 'Add') + '</button>') + '</div>';
+      }).join('') : '<div class="muted">No enrolled students in this class.</div>';
+      m.el.querySelectorAll('[data-afadd]').forEach(function (bt) { bt.onclick = function () { add([bt.dataset.afadd]); }; });
+      m.el.querySelector('#afall').disabled = !roster.some(function (x) { return !x.on && !x.left; });
+    }
+    async function add(ids) {
+      if (!ids.length) return;
+      var r = await sb.rpc('va_floor_checkin', { p_students: ids });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      load(); deskRefresh(true);
+    }
+    m.el.querySelector('#afall').onclick = function () { add(roster.filter(function (x) { return !x.on && !x.left; }).map(function (x) { return x.student_id; })); };
+    load();
+  }
+
   function drawDesk(b) {
     var st = b.settings, line = lineOf(b), byStatus = { waiting: [], with: [], checkout: [], done: [], cancelled: [] };
     b.tickets.forEach(function (t) { byStatus[t.status].push(t); });
@@ -3151,9 +3185,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var grand = Object.keys(totals).reduce(function (n, k) { return n + totals[k]; }, 0);
     var today = new Date(b.today + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
+    var desk = st.rotation_by === 'desk';
     var rot = '<div class="dcol rot"><div class="dch">Rotation <span class="cnt">' + line.filter(function (p) { return !p.off_floor; }).length + '</span></div>' +
-      '<label class="floorsel"><span>On the floor</span><select id="floorsel">' + (b.floor.class_id ? '' : '<option value="">No class clocked in</option>') +
-      b.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === b.floor.class_id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.clocked_in + ' in</option>'; }).join('') +
+      '<label class="floorsel"><span>On the floor</span><select id="floorsel">' + (b.floor.class_id ? '' : '<option value="">' + (desk ? 'No class yet' : 'No class clocked in') + '</option>') +
+      b.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === b.floor.class_id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.clocked_in + (desk ? ' on' : ' in') + '</option>'; }).join('') +
       (b.floor.manual ? '<option value="__auto">Back to automatic</option>' : '') + '</select></label>' +
       (line.length ? line.filter(function (p) { return !p.off_floor; }).map(function (p, i) {
         var bz = busy[p.student_id];
@@ -3161,12 +3196,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           '<span class="arrows"><button type="button" class="ar" data-up="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' up">▲</button><button type="button" class="ar" data-dn="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' down">▼</button></span></div>' +
           '<span class="d">' + (bz ? 'With ' + esc(bz.client_name) : next && next.student_id === p.student_id ? 'Up next' : 'Waiting for a client') +
           (p.requests ? ' · <b>' + p.requests + ' request' + (p.requests === 1 ? '' : 's') + ' waiting</b>' : '') + '</span>' +
-          '<button type="button" class="lnk" data-off="' + p.student_id + '">Off the floor</button></div>';
-      }).join('') : '<div class="d" style="color:#C9D0E4">No one from this class is clocked in.</div>') +
+          '<span class="lnks"><button type="button" class="lnk" data-off="' + p.student_id + '">Off the floor</button>' +
+          (desk ? '<button type="button" class="lnk" data-left="' + p.student_id + '" data-nm="' + esc(p.name) + '">Left for the day</button>' : '') + '</span></div>';
+      }).join('') : '<div class="d" style="color:#C9D0E4">' + (desk ? 'No one on the floor yet.' : 'No one from this class is clocked in.') + '</div>') +
       line.filter(function (p) { return p.off_floor; }).map(function (p) {
         return '<div class="dtk dim"><b>' + esc(p.name) + '</b><span class="d">Off the floor</span><button type="button" class="btn secondary small" data-on="' + p.student_id + '">Back on the floor</button></div>';
       }).join('') +
-      '<div class="d" style="color:#C9D0E4">Only students who are clocked in. Changing the order or the class needs the instructor PIN.</div></div>';
+      (desk && b.floor.class_id ? '<button type="button" class="btn" id="addfloor" style="width:100%">+ Add to floor</button>' : '') +
+      '<div class="d" style="color:#C9D0E4">' + (desk ? 'The desk adds students as they arrive. Everyone comes off overnight.' : 'Only students who are clocked in.') + ' Changing the order or the class needs the instructor PIN.</div></div>';
 
     function ticketCard(t) {
       var svc = t.items.map(function (i) { return esc(i.name); }).join(', ') || '—';
@@ -3226,6 +3263,15 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
           if (r.error) { VA.toast(VA.errText(r.error), true); return; }
           deskRefresh(true);
         });
+      };
+    });
+    var af = document.getElementById('addfloor'); if (af) af.onclick = function () { addToFloor(b); };
+    main.querySelectorAll('[data-left]').forEach(function (btn) {
+      btn.onclick = async function () {
+        if (!confirm(btn.dataset.nm + ' left for the day? They keep their spot for tomorrow.')) return;
+        var r = await sb.rpc('va_floor_left', { p_student: btn.dataset.left });
+        if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+        deskRefresh(true);
       };
     });
     main.querySelectorAll('[data-off],[data-on]').forEach(function (btn) {
@@ -3829,7 +3875,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters'], liveRefresh);
   // The front desk refreshes on its own changes right away, and every 20 seconds for the minute counters
   if (can('clinic') && !support) {
-    VA.live(['va_tickets', 'va_rotation', 'va_floor'], function () { return deskRefresh(); });
+    VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_floor_checkin'], function () { return deskRefresh(); });
     setInterval(function () { if (!document.hidden) deskRefresh(); }, 20000);
   }
   var upd = document.createElement('div');

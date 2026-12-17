@@ -62,7 +62,7 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
     last = r.data; draw();
   }
   await load();
-  VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches'], load);
+  VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
   setInterval(load, 15000);
   setInterval(draw, 30000);
 })();
