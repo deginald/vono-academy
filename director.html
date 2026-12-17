@@ -114,6 +114,11 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.sorth { all: unset; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; border-radius: 6px; }
+.sorth span { color: #9AA3B5; font-size: 12px; }
+.sorth.on, .sorth.on span { color: var(--teal); }
+.sorth:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+th.num .sorth { display: inline-block; }
 .hairnote { background: #FFF8E6; border: 1px solid #F2C46D; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .dsearch { position: relative; width: 300px; max-width: 100%; }
 .dsearch input { width: 100%; }
@@ -363,6 +368,35 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Helpers ----------
   function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
+  function listName(s) { return s ? (s.last_name ? s.last_name + ', ' + s.first_name : s.first_name) : 'Unknown student'; }
+  // ---------- Sortable table headers (tap a title; tap again to flip). The choice is kept on this computer. ----------
+  function sortGet(key, def) { try { var v = JSON.parse(localStorage.getItem('va_sort_' + key)); if (v && v.k) return v; } catch (e) {} return def; }
+  function sortSet(key, v) { try { localStorage.setItem('va_sort_' + key, JSON.stringify(v)); } catch (e) {} }
+  function sortHead(cols, st) {
+    return '<thead><tr>' + cols.map(function (c) {
+      var on = st.k === c[0];
+      return '<th scope="col"' + (c[2] ? ' class="num"' : '') + ' aria-sort="' + (on ? (st.d > 0 ? 'ascending' : 'descending') : 'none') + '"><button type="button" class="sorth' + (on ? ' on' : '') + '" data-sk="' + c[0] + '">' +
+        esc(c[1]) + '<span aria-hidden="true">' + (on ? (st.d > 0 ? ' ▲' : ' ▼') : ' ⇅') + '</span></button></th>';
+    }).join('') + '</tr></thead>';
+  }
+  function sortBy(list, val, st) {
+    var out = list.map(function (x, i) { return { x: x, v: val(x, st.k), i: i }; });
+    out.sort(function (a, b) {
+      var A = a.v, B = b.v, an = A == null || A === '', bn = B == null || B === '';
+      if (an || bn) return an && bn ? a.i - b.i : an ? 1 : -1;   // blanks always last
+      var c = typeof A === 'number' && typeof B === 'number' ? A - B : String(A).localeCompare(String(B), 'en', { numeric: true, sensitivity: 'base' });
+      return c ? c * st.d : a.i - b.i;
+    });
+    return out.map(function (o) { return o.x; });
+  }
+  function bindSort(root, st, key, redraw) {
+    root.querySelectorAll('[data-sk]').forEach(function (b) {
+      b.onclick = function () {
+        if (st.k === b.dataset.sk) st.d = -st.d; else { st.k = b.dataset.sk; st.d = b.dataset.sk === 'hrs' || b.dataset.sk === 'visits' || b.dataset.sk === 'last' ? -1 : 1; }
+        sortSet(key, st); redraw();
+      };
+    });
+  }
   function chip(level) {
     if (!level) return '<span class="chip ok">OK</span>';
     return '<span class="chip ' + level + '">' + { headsup: 'Heads-up', serious: 'Serious', alert: 'Director alert' }[level] + '</span>';
@@ -391,11 +425,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     return list.map(function (s) {
       var m = (S.sum || {})[s.id] || {}, cls = S.classById[s.class_id], sv = (S.svc || {})[s.id] || {};
       if (statusOf(s) === 'prospective') {
-        return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(fullName(s)) + statusChip(s) + '</th>' +
+        return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(listName(s)) + statusChip(s) + '</th>' +
           '<td>' + esc(s.student_code) + '</td><td>' + esc(cls ? cls.name : '—') + '</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>' +
           '<td style="white-space:nowrap">Starts ' + C.fmtDate(s.start_date) + (can('students_edit') ? ' <button class="btn small" type="button" data-activate="' + s.id + '">Make active</button>' : '') + '</td></tr>';
       }
-      return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(fullName(s)) + statusChip(s) + (s.locked_at ? ' <span class="chip serious">Locked</span>' : '') + '</th>' +
+      return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(listName(s)) + statusChip(s) + (s.locked_at ? ' <span class="chip serious">Locked</span>' : '') + '</th>' +
         '<td>' + esc(s.student_code) + '</td><td>' + esc(cls ? cls.name : '—') + '</td>' +
         '<td class="num">' + C.hx(m.totalHours) + '</td>' +
         '<td class="num">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</td>' +
@@ -541,6 +575,21 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Students list ----------
   var filt = { q: '', cls: '', st: 'enrolled' };
+  var STU_COLS = [['name', 'Student'], ['id', 'ID'], ['cls', 'Class'], ['hrs', 'Total hrs', 1], ['abs', 'Absence hrs used', 1], ['behind', 'Hrs behind', 1], ['svc', 'Services', 1], ['status', 'Status']];
+  var ssort = sortGet('students', { k: 'name', d: 1 });
+  var LEVEL_RANK = { alert: 3, serious: 2, headsup: 1 };
+  function stuVal(s, k) {
+    var m = (S.sum || {})[s.id] || {};
+    if (k === 'name') return (s.last_name + ' ' + s.first_name).toLowerCase();
+    if (k === 'id') return String(s.student_code || '');
+    if (k === 'cls') { var c = S.classById[s.class_id]; return c ? c.name : ''; }
+    if (k === 'hrs') return statusOf(s) === 'prospective' ? null : Number(m.totalHours) || 0;
+    if (k === 'abs') return statusOf(s) === 'prospective' ? null : Number(m.absenceMinutes) || 0;
+    if (k === 'behind') return m.behindMinutes > 30 ? m.behindMinutes : 0;
+    if (k === 'svc') { var v = ((S.svc || {})[s.id] || {}).pct; return v == null ? null : v; }
+    if (k === 'status') return (LEVEL_RANK[m.level] || 0) * 10 + (clockedInNow(s.id) ? 1 : 0);
+    return '';
+  }
   function viewStudents() {
     main.innerHTML = head('Students', activeStudents().length + ' active', '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (can('notices_send') ? '<button class="btn secondary" id="bulkpr" type="button">Send progress reports</button>' : '') + (can('students_edit') ? '<button class="btn" id="add" type="button">Add student</button>' : '') + '</div>') +
       '<div class="toolbar"><div class="field"><label for="q">Search</label><input id="q" placeholder="Name or ID" value="' + esc(filt.q) + '"></div>' +
@@ -550,14 +599,17 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
         var n = S.students.filter(function (x) { return stMatch(x, o[0]); }).length;
         return '<option value="' + o[0] + '"' + (filt.st === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + n + ')</option>';
       }).join('') + '</select></div></div>' +
-      '<section class="card"><div class="table-wrap"><table class="t">' + TABLE_HEAD + '<tbody id="rows"></tbody></table></div><div id="empty" class="muted" hidden style="padding:12px 0">No students match.</div></section>';
+      '<section class="card"><div class="table-wrap"><table class="t" id="stable"><thead></thead><tbody id="rows"></tbody></table></div><div id="empty" class="muted" hidden style="padding:12px 0">No students match.</div></section>';
     function draw() {
       var q = filt.q.toLowerCase();
       var list = S.students.filter(function (s) {
         if (!stMatch(s, filt.st)) return false;
         if (filt.cls && s.class_id !== filt.cls) return false;
-        return !q || fullName(s).toLowerCase().indexOf(q) !== -1 || String(s.student_code).toLowerCase().indexOf(q) !== -1;
+        return !q || fullName(s).toLowerCase().indexOf(q) !== -1 || listName(s).toLowerCase().indexOf(q) !== -1 || String(s.student_code).toLowerCase().indexOf(q) !== -1;
       });
+      list = sortBy(list, stuVal, ssort);
+      var th = document.querySelector('#stable thead'); th.outerHTML = sortHead(STU_COLS, ssort);
+      bindSort(document.getElementById('stable'), ssort, 'students', draw);
       document.getElementById('rows').innerHTML = studentRows(list);
       document.getElementById('empty').hidden = list.length > 0;
       bindRows();
@@ -3399,11 +3451,23 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     if (!DB) { try { await fetchBoard(); } catch (e) { /* settings only needed for check-in */ } }
     var q = document.getElementById('cq'), timer = null;
     async function list() {
-      var r = await sb.rpc('va_clients_search', { p_q: q.value }), rows = r.data || [];
-      document.getElementById('crows').innerHTML = rows.length ? '<table class="t"><thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Last visit</th><th scope="col" class="num">Visits</th></tr></thead><tbody>' +
-        rows.map(function (c) { return '<tr class="clickable" data-cid="' + c.id + '"><th scope="row" style="font-weight:600">' + esc(c.first_name + ' ' + c.last_name) + '</th><td>' + esc(c.phone || '—') + '</td><td>' + (c.last_visit ? esc(C.fmtDate(C.localDate(new Date(c.last_visit), tz()))) : 'New') + '</td><td class="num">' + c.visits + '</td></tr>'; }).join('') + '</tbody></table>'
+      var r = await sb.rpc('va_clients_search', { p_q: q.value });
+      crows = r.data || []; drawList();
+    }
+    var crows = [], csort = sortGet('clients', { k: 'name', d: 1 });
+    function cVal(c, k) {
+      if (k === 'name') return (c.last_name + ' ' + c.first_name).toLowerCase();
+      if (k === 'phone') return String(c.phone || '').replace(/\D/g, '') || null;
+      if (k === 'last') return c.last_visit ? Date.parse(c.last_visit) : null;
+      if (k === 'visits') return Number(c.visits) || 0;
+    }
+    function drawList() {
+      var rows = sortBy(crows, cVal, csort);
+      document.getElementById('crows').innerHTML = rows.length ? '<table class="t">' + sortHead([['name', 'Client'], ['phone', 'Phone'], ['last', 'Last visit'], ['visits', 'Visits', 1]], csort) + '<tbody>' +
+        rows.map(function (c) { return '<tr class="clickable" data-cid="' + c.id + '"><th scope="row" style="font-weight:600">' + esc(listName(c)) + '</th><td>' + esc(c.phone || '—') + '</td><td>' + (c.last_visit ? esc(C.fmtDate(C.localDate(new Date(c.last_visit), tz()))) : 'New') + '</td><td class="num">' + c.visits + '</td></tr>'; }).join('') + '</tbody></table>'
         : '<div class="muted" style="padding:10px 2px">' + (q.value ? 'No clients match.' : 'No clients yet. They’re added when you check in a walk-in, or with + Add client.') + '</div>';
       document.querySelectorAll('[data-cid]').forEach(function (tr) { tr.onclick = function () { detail(tr.dataset.cid); }; });
+      bindSort(document.getElementById('crows'), csort, 'clients', drawList);
     }
     async function detail(id) {
       var box = document.getElementById('cdet');
