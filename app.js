@@ -288,7 +288,23 @@
     return m < 1 ? 'Updated just now' : 'Updated ' + m + ' min ago';
   }
 
+  // Haircut photos: a row of thumbnails; tap one to see it full size
+  function photoRow(list, size) {
+    return '<div class="cutphotos">' + (list || []).map(function (src, i) {
+      return '<button type="button" class="cutpic" data-pic="' + i + '" style="width:' + (size || 96) + 'px" aria-label="See photo ' + (i + 1) + ' full size"><img src="' + esc(src) + '" alt="Haircut photo ' + (i + 1) + '"></button>';
+    }).join('') + '</div>';
+  }
+  function bindPhotoRow(root, list) {
+    root.querySelectorAll('[data-pic]').forEach(function (b) {
+      b.onclick = function () {
+        var m = modal('<img src="' + esc(list[+b.dataset.pic]) + '" alt="Haircut photo" style="width:100%;border-radius:12px;display:block"><div class="row"><button class="btn secondary" type="button" id="picx">Close</button></div>');
+        m.el.querySelector('#picx').onclick = m.close;
+      };
+    });
+  }
+
   window.VA = {
+    photoRow: photoRow, bindPhotoRow: bindPhotoRow,
     live: live, updatedText: updatedText, notify: notify, openPdf: openPdf, openPdfWith: openPdfWith,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,

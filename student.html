@@ -278,7 +278,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools', 'va_notices', 'va_absence_excuses'], loadAll);
 
   // ---------- Clinic: the client the front desk just gave me ----------
-  var myTicketId = null, ticketOff = false;
+  var myTicketId = null, ticketOff = false, picsFor = null, pics = null;
   async function loadTicket() {
     if (ticketOff || document.hidden) return;
     var r = await sb.rpc('va_my_ticket');
@@ -294,10 +294,26 @@ nav button.on { font-weight: 700; color: var(--teal); }
     box.innerHTML = '<div class="label-caps" style="color:var(--teal)">Your client</div>' +
       '<div class="mcname">' + VA.esc(t.client_name) + '</div><div style="font-size:16px">' + VA.esc(svc) + '</div>' +
       (t.notes ? '<div class="muted" style="font-size:14px"><b style="color:var(--ink)">Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') + consent + hair +
+      '<div id="mcpics"></div>' +
       '<div class="muted" style="font-size:13px">' + (t.requested ? 'Asked for you · ' : '') + (t.assigned_at ? 'Assigned ' + VA.esc(C.fmtTime(t.assigned_at, lastSchool ? lastSchool.timezone : 'America/New_York')) : '') +
       (t.visits ? ' · ' + t.visits + ' visit' + (t.visits === 1 ? '' : 's') + ' before' : ' · First visit') + '</div>' +
+      (t.has_client !== false ? '<button class="btn secondary" id="mcpic" type="button">\ud83d\udcf7 Add photos of today\u2019s cut</button>' : '') +
       '<button class="btn" id="mcdone" type="button" style="min-height:52px;font-size:17px">Done with client</button>';
     box.hidden = false;
+    // Last visit's photos (fetched once per client visit, then kept)
+    var drawPics = function () {
+      var el = document.getElementById('mcpics'); if (!el) return;
+      if (!pics || !pics.photos || !pics.photos.length) { el.innerHTML = ''; return; }
+      el.innerHTML = '<div class="label-caps" style="margin-bottom:6px">' + (pics.today ? 'Today\u2019s photos' : 'Last cut photos') + (pics.by ? ' · ' + VA.esc(pics.by) : '') +
+        (pics.at && !pics.today ? ' · ' + new Date(pics.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }) : '') + '</div>' + VA.photoRow(pics.photos, 92);
+      VA.bindPhotoRow(el, pics.photos);
+    };
+    if (picsFor !== t.id) {
+      picsFor = t.id; pics = null;
+      sb.rpc('va_my_ticket_photos', { p_ticket: t.id }).then(function (pr) { if (picsFor === t.id && !pr.error) { pics = pr.data; drawPics(); } });
+    } else drawPics();
+    var pb = document.getElementById('mcpic');
+    if (pb) pb.onclick = function () { photoForm(t, pics, function (saved) { pics = { photos: saved, today: true, by: 'You' }; drawPics(); }); };
     if (myTicketId !== t.id) {
       var isNew = myTicketId !== null || !sessionStorage.getItem('va_seen_' + t.id);
       myTicketId = t.id;
@@ -330,6 +346,59 @@ nav button.on { font-weight: 700; color: var(--teal); }
       };
     };
   }
+  // Shrink a camera photo to a small JPEG (longest side 1000px)
+  function shrinkPhoto(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        var q = 0.72, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 450000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        ok(out);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('That photo couldn\u2019t be read. Try again.')); };
+      img.src = url;
+    });
+  }
+  function photoForm(t, old, done) {
+    var first = (t.client_name || '').split(' ')[0], shots = [];
+    var hadOld = old && old.photos && old.photos.length && !old.today;
+    var m = VA.modal('<h2 style="margin:0">Photos of today\u2019s cut</h2>' +
+      '<label class="okbox"><input type="checkbox" id="pok"><span><b>' + VA.esc(first) + ' OK\u2019d photos</b><br><span class="muted" style="font-size:13px">Ask before you take any pictures.</span></span></label>' +
+      '<div class="picslots" id="pslots"></div><div class="muted" id="pcount" style="font-size:13px"></div>' +
+      '<input type="file" id="pfile" accept="image/*" capture="environment" hidden>' +
+      '<button class="btn secondary" id="ptake" type="button" disabled>\ud83d\udcf7 Take photo</button>' +
+      (hadOld ? '<div class="cnot" style="background:#FFF8E6;border-color:#F2C46D;color:#5C3D00">Saving these replaces the ' + old.photos.length + ' photo' + (old.photos.length === 1 ? '' : 's') + ' from last time.</div>' : '') +
+      '<div class="error-box" id="perr" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="pno" type="button">Cancel</button><button class="btn" id="psave" type="button" disabled>Save photos</button></div>');
+    var el = m.el, ok = el.querySelector('#pok'), take = el.querySelector('#ptake'), file = el.querySelector('#pfile'), save = el.querySelector('#psave'), err = el.querySelector('#perr');
+    function draw() {
+      var h = ''; for (var i = 0; i < 3; i++) h += shots[i] ? '<div class="picslot"><img src="' + shots[i] + '" alt="Photo ' + (i + 1) + '"><button type="button" class="x" data-del="' + i + '" aria-label="Take off photo ' + (i + 1) + '">\u00d7</button></div>' : '<div class="picslot empty">+</div>';
+      el.querySelector('#pslots').innerHTML = h;
+      el.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { shots.splice(+b.dataset.del, 1); draw(); }; });
+      el.querySelector('#pcount').textContent = shots.length + ' of 3 · Front, side and back work best.';
+      take.disabled = !ok.checked || shots.length >= 3; save.disabled = !ok.checked || !shots.length;
+    }
+    ok.onchange = draw;
+    take.onclick = function () { file.value = ''; file.click(); };
+    file.onchange = async function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      err.hidden = true; take.disabled = true; take.textContent = 'Saving photo\u2026';
+      try { shots.push(await shrinkPhoto(f)); } catch (e) { err.textContent = e.message; err.hidden = false; }
+      take.textContent = '\ud83d\udcf7 Take photo'; draw();
+    };
+    el.querySelector('#pno').onclick = m.close;
+    save.onclick = async function () {
+      save.disabled = true; save.textContent = 'Saving\u2026';
+      var r = await sb.rpc('va_my_ticket_photos_save', { p_ticket: t.id, p_photos: shots, p_ok: ok.checked });
+      if (r.error) { err.textContent = VA.errText(r.error); err.hidden = false; save.textContent = 'Save photos'; draw(); return; }
+      m.close(); VA.toast('Photos saved'); done(shots.slice());
+    };
+    draw();
+  }
+
   loadTicket();
   VA.live(['va_tickets'], loadTicket);
   setInterval(loadTicket, 10000);

@@ -3291,6 +3291,23 @@ body.kiosk main { padding: 20px 22px; }
     return line.find(function (p) { return !p.off_floor && !busy[p.student_id] && !p.requests; }) || line.find(function (p) { return !p.off_floor && !busy[p.student_id]; }) || null;
   }
 
+  // Haircut photos for a client (front desk and directors)
+  async function loadPhotos(clientId, box, clearable) {
+    if (!box || !clientId) return;
+    var r = await sb.rpc('va_client_photos', { p_client: clientId });
+    if (r.error || !r.data || !(r.data.photos || []).length) { box.innerHTML = ''; return; }
+    var d = r.data;
+    box.innerHTML = '<div class="line" style="margin-bottom:6px"><span class="label-caps">Photos' + (d.at ? ' · ' + esc(C.fmtDate(C.localDate(new Date(d.at), tz()))) : '') + (d.by ? ' · ' + esc(d.by) : '') + (d.ok_by ? ' · client OK\u2019d' : '') + '</span>' +
+      (clearable ? '<button class="btn secondary small" id="phclr" type="button">Clear photos</button>' : '') + '</div>' + VA.photoRow(d.photos, 110);
+    VA.bindPhotoRow(box, d.photos);
+    var cl = box.querySelector('#phclr');
+    if (cl) cl.onclick = async function () {
+      if (!confirm('Erase these photos? This can\u2019t be undone.')) return;
+      var x = await sb.rpc('va_client_photos_clear', { p_client: clientId });
+      if (x.error) { VA.toast(VA.errText(x.error), true); return; }
+      VA.toast('Photos cleared'); box.innerHTML = '';
+    };
+  }
   function hairHtml(c, clearable) {
     if (!c || !c.hair_note) return '';
     return '<div class="hairnote"><div class="line"><span class="label-caps" style="color:#8A5A00">Last haircut</span>' + (clearable ? '<button class="btn secondary small" id="hnclr" type="button">Clear</button>' : '') + '</div>' +
@@ -3713,6 +3730,7 @@ body.kiosk main { padding: 20px 22px; }
     var present = b.present.slice().sort(function (a, c) { return a.name < c.name ? -1 : 1; });
     var opts = function (cur, blank) { return '<option value="">' + blank + '</option>' + present.map(function (p) { return '<option value="' + p.student_id + '"' + (cur === p.student_id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); };
     var m = VA.modal('<h2>' + esc(t.client_name) + '</h2>' + (t.client_notes ? '<div class="muted" style="font-size:14px">Notes: ' + esc(t.client_notes) + '</div>' : '') +
+      '<div id="tphotos"></div>' +
       '<div class="field"><span class="label-caps">Services</span>' + chipsHtml(b.menu, picked) + '</div>' +
       '<div class="rtot"><span>Total</span><span class="big rbig" style="font-size:28px"></span></div>' +
       (t.status !== 'checkout' ? '<div class="field"><label for="tst">Student</label><select id="tst">' + opts(t.student_id, 'Not assigned (waiting)') + '</select></div>' : '') +
@@ -3720,7 +3738,7 @@ body.kiosk main { padding: 20px 22px; }
         return '<div class="row" style="align-items:center"><span style="flex:1">' + esc(i.name) + '</span><select data-item="' + i.id + '" style="flex:1">' + opts(i.student_id, 'Same student') + '</select></div>'; }).join('') + '</div>' : '') +
       '<div class="error-box" id="te" hidden></div>' +
       '<div class="row"><button class="btn danger" id="tc" type="button">Left without a service</button><button class="btn secondary" id="tx" type="button">Close</button><button class="btn" id="ts" type="button">Save</button></div>');
-    var el = m.el; bindChips(el);
+    var el = m.el; bindChips(el); loadPhotos(t.client_id, el.querySelector('#tphotos'), false);
     el.onChipChange = function () { drawRcpt(el); }; drawRcpt(el);
     el.querySelector('#tx').onclick = m.close;
     el.querySelector('#tc').onclick = async function () {
@@ -3805,7 +3823,7 @@ body.kiosk main { padding: 20px 22px; }
       var c = r.data.client, v = r.data.visits;
       box.innerHTML = '<div class="line"><b style="font-size:19px">' + esc(c.first_name + ' ' + c.last_name) + '</b><button class="btn secondary small" id="ced" type="button">Edit</button></div>' +
         '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
-        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cconsents"></div><div id="cappts"></div>' +
+        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cphotos"></div><div id="cconsents"></div><div id="cappts"></div>' +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
         (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
         (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '') +
@@ -3813,6 +3831,7 @@ body.kiosk main { padding: 20px 22px; }
       var cdel = document.getElementById('cdel');
       if (cdel) cdel.onclick = function () { deleteClient(c, function () { box.innerHTML = '<div class="muted">Client deleted.</div>'; list(); }); };
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
+      loadPhotos(c.id, document.getElementById('cphotos'), can('clinic_setup'));
       VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
       VAAppts.clientList(apptEnv(), c, document.getElementById('cappts'));
       var hc = document.getElementById('hnclr');
