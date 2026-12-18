@@ -40,8 +40,9 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
 <script>
 (async function () {
   // Read-only board for the school's screens. Sign in on this screen once with the front desk login.
-  var who = await VA.requireRole(['director', 'instructor']);
-  if (!who) return;
+  // A private TV link (…/clinic-tv?k=CODE) opens the board with no sign-in, for Appspace and similar screens.
+  var key = new URLSearchParams(location.search).get('k');
+  if (!key) { var who = await VA.requireRole(['director', 'instructor']); if (!who) return; }
   var sb = VA.sb, el = document.getElementById('tv'), last = null;
 
   // Keep the monitor from going to sleep (same as the Clinic Rotation screen)
@@ -85,13 +86,13 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
       }).join('') : '<div class="empty">No one is with a client.</div>') + '</div></div>';
   }
   async function load() {
-    var r = await sb.rpc('va_clinic_tv');
+    var r = key ? await sb.rpc('va_clinic_tv_public', { p_token: key }) : await sb.rpc('va_clinic_tv');
     if (r.error) { el.innerHTML = '<div class="err">' + VA.esc(VA.errText(r.error)) + '</div>'; return; }
     last = r.data; draw();
   }
   await load();
-  VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
-  setInterval(load, 15000);
+  if (!key) VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
+  setInterval(load, key ? 8000 : 15000);
   setInterval(draw, 30000);
 })();
 </script>

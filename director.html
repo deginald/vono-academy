@@ -243,15 +243,6 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   main { padding: 18px 14px; }
   #clockbar { padding: 14px 14px 0; }
 }
-.fsbtn { display: inline-flex; align-items: center; gap: 6px; }
-body.kiosk .shell { flex-direction: column; flex-wrap: nowrap; }
-body.kiosk .side { max-width: none; flex: 0 0 auto; padding: 10px 18px; position: sticky; top: 0; z-index: 30; }
-body.kiosk .side .menubtn { display: flex; }
-body.kiosk .side .mbody { display: none; padding: 8px 0 6px; max-height: calc(100dvh - 70px); overflow: auto; }
-body.kiosk .side.open .mbody { display: flex; }
-body.kiosk .side .foot { display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px; }
-body.kiosk .side .foot .clockbtn, body.kiosk .side .foot .who { grid-column: 1 / -1; }
-body.kiosk main { padding: 20px 22px; }
 @media (max-width: 900px) { .logwrap { flex-direction: column; align-items: stretch; } .logwrap .logmain, .logwrap .logside { flex: 0 0 auto; width: 100%; } .logwrap .logside { order: -1; } }
 @media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
 </style>
@@ -265,8 +256,6 @@ body.kiosk main { padding: 20px 22px; }
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
-    <a class="nav kio" href="#appts" data-v="appts" id="navappts" hidden>Appointments</a>
-    <a class="nav kio" href="#closeout" data-v="closeout" hidden>Close out the day</a>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
     <a class="nav" href="#log" data-v="log" data-p="services_log" hidden>Log services</a>
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
@@ -323,40 +312,8 @@ body.kiosk main { padding: 20px 22px; }
   menubtn.onclick = function () { setMenu(!side.classList.contains('open')); };
   window.addEventListener('hashchange', function () { setMenu(false); });
   document.getElementById('mbody').addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-  // A front desk login (clinic only, no student records) needs the instructor PIN to sign out or open My account,
-  // so students running the desk can't sign it out or change its password.
-  function deskLocked() { return can('clinic') && !can('clinic_setup') && !can('students_view'); }
-  async function pinGate(fn) {
-    if (!deskLocked()) return fn();
-    var st = (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings : (((await sb.rpc('va_clinic_settings')).data || {}).settings || {});
-    if (!st.has_pin) return fn();
-    withPin(function () { fn(); }, st);
-  }
-  document.getElementById('out').onclick = function () { pinGate(VA.signOut); };
-  // Kiosk look: the front desk login gets a slim top bar with a menu instead of the side menu
-  if (deskLocked()) {
-    document.body.classList.add('kiosk');
-    document.querySelectorAll('.nav.kio').forEach(function (a) { a.hidden = false; });
-  }
-  // Full screen + keep the monitor awake (Front desk page). Esc leaves full screen; the button comes back.
-  var wake = null;
-  async function keepAwake() {
-    if (wake || document.hidden || !('wakeLock' in navigator)) return;
-    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', function () { wake = null; }); } catch (e) {}
-  }
-  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  function fsSync() { var b = document.getElementById('deskfs'); if (b) b.hidden = isFs(); }
-  async function goFull() {
-    keepAwake();
-    var d = document.documentElement;
-    try { if (d.requestFullscreen) await d.requestFullscreen(); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); }
-    catch (e) { var b = document.getElementById('deskfs'); if (b) b.textContent = 'Press F11 for full screen'; }
-  }
-  document.addEventListener('fullscreenchange', fsSync);
-  document.addEventListener('webkitfullscreenchange', fsSync);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && (isFs() || deskLocked())) keepAwake(); });
-  if (deskLocked()) { document.addEventListener('click', keepAwake); keepAwake(); }
-  document.getElementById('acct').onclick = function () { pinGate(function () { VA.accountModal(who); }); };
+  document.getElementById('out').onclick = VA.signOut;
+  document.getElementById('acct').onclick = function () { VA.accountModal(who); };
 
   var S = {};   // everything loaded from the database
   var main = document.getElementById('main');
@@ -3194,10 +3151,10 @@ body.kiosk main { padding: 20px 22px; }
   function payWays() { var st = DB.settings; return ['card', 'cash', 'other'].filter(function (k) { return st[k]; }); }
 
   // Instructor PIN: only needed when the login doesn't have Clinic setup access
-  function withPin(fn, stIn) {
+  function withPin(fn) {
     if (can('clinic_setup')) return fn(null);
     if (pinVal && Date.now() < pinUntil) return fn(pinVal);
-    if (!(stIn || DB.settings).has_pin) { VA.toast('Ask your director to set an instructor PIN in School settings → Clinic.', true); return; }
+    if (!DB.settings.has_pin) { VA.toast('Ask your director to set an instructor PIN in School settings → Clinic.', true); return; }
     var m = VA.modal('<h2>Instructor PIN</h2><div class="field"><label for="pinv">PIN</label><input id="pinv" type="password" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="error-box" id="pine" hidden></div><div class="row"><button class="btn secondary" id="pinx" type="button">Cancel</button><button class="btn" id="pins" type="button">OK</button></div>');
     var inp = m.el.querySelector('#pinv'); inp.focus();
@@ -3442,7 +3399,7 @@ body.kiosk main { padding: 20px 22px; }
 
     main.innerHTML = '<div class="head"><div><h1>Front desk</h1><div class="sub">' + esc(today) + (b.floor.name ? ' · ' + esc(b.floor.name) + ' on the floor' : '') + '</div></div>' +
       '<div class="deskact"><div class="dsearch"><input id="dq" type="search" placeholder="Find a client (name or phone)" aria-label="Find a client" autocomplete="off"><div id="dqr" class="dqr" hidden></div></div>' +
-      (apptsOn() ? '<a class="btn secondary" href="#appts">Appointments</a>' : '') + '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn secondary fsbtn" id="deskfs" type="button"' + (isFs() ? ' hidden' : '') + '>⛶ Full screen</button><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
+      (apptsOn() ? '<a class="btn secondary" href="#appts">Appointments</a>' : '') + '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
       (!b.menu.length ? '<div class="error-box">Add your services and prices first: School settings → Clinic.</div>' : '') +
       '<div class="dboard">' + rot + col('Waiting', byStatus.waiting, apptsOn() ? VAAppts.comingUp(b.appts) : '') + col('With student', byStatus.with) +
       (st.pay_when === 'checkout' ? col('Check out', byStatus.checkout) : '') +
@@ -3452,8 +3409,6 @@ body.kiosk main { padding: 20px 22px; }
 
     // ---- wiring
     document.getElementById('walkin').onclick = function () { walkinForm(null); };
-    document.getElementById('deskfs').onclick = goFull;
-    var na = document.getElementById('navappts'); if (na && deskLocked()) na.hidden = !apptsOn();
     deskSearch();
     var fs = document.getElementById('floorsel');
     fs.onchange = function () {
