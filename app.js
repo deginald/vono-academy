@@ -116,13 +116,14 @@
     { group: 'Pages', items: [['dashboard', 'Dashboard'], ['students_view', 'Students (see hours, absences and services)'], ['flags_view', 'Flags to review'], ['reports', 'Reports'], ['clock', 'Open the time clock']] },
     { group: 'Actions', items: [['students_edit', 'Add and edit students'], ['students_inactive', 'Mark students inactive'], ['time_fix', 'Fix and add time records'], ['online_credit', 'Remove or restore online credit'],
       ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags'], ['notices_send', 'Send write-ups and progress reports']] },
-    { group: 'Clinic', items: [['clinic', 'Front desk and clients'], ['clinic_setup', 'Change the rotation order and class on the floor without the instructor PIN']] },
+    { group: 'Clinic', items: [['clinic', 'Front desk and clients'], ['clinic_setup', 'Change the rotation order and class on the floor without the instructor PIN'],
+      ['inventory', 'Inventory (take out products, receive deliveries)'], ['inventory_setup', 'Inventory setup (add and edit products, count the shelf, mark orders)']] },
     { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins'], ['tuition', 'Tuition and payments (balances, payments, receipts)']] }
   ];
   var ALL_PERMS = [];
   PERMS.forEach(function (g) { g.items.forEach(function (i) { ALL_PERMS.push(i[0]); }); });
   var PRESETS = {
-    Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review', 'notices_send'],
+    Instructor: ['dashboard', 'students_view', 'flags_view', 'clock', 'time_fix', 'online_credit', 'services_log', 'services_fix', 'flags_review', 'notices_send', 'inventory'],
     Assistant: ['dashboard', 'students_view', 'clock', 'services_log'],
     'Front desk': ['clinic'],
     'Full access': ALL_PERMS.slice()

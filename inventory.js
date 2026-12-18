@@ -1,0 +1,269 @@
+// Vono Academy: product inventory and reordering (clinic phase 3).
+// Instructors (Inventory access) take products out and receive deliveries; who did it is recorded.
+// Directors (Inventory setup) add and edit products, count the shelf and mark orders.
+// Nothing is erased: every change goes in the product's history; products are retired, not deleted.
+(function () {
+  'use strict';
+  var KIND = { added: 'Added', out: 'Took out', 'in': 'Received', count: 'Count', ordered: 'Ordered', edited: 'Edited', retired: 'Retired', restored: 'Back on the list' };
+
+  function view(env) {
+    var sb = env.sb, esc = env.esc, main = env.main, manage = env.can('inventory_setup');
+    var data = null, tab = 'all', q = '', showRetired = false, mode = 'list', usage = null;
+    var money = function (v) { return '$' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var err = function (e) { return env.errText(e); };
+    function low(p) { return p.on_hand <= p.reorder_at; }
+    function label(p) { return p.name + (p.size ? ' · ' + p.size : ''); }
+    function active() { return data.products.filter(function (p) { return p.active; }); }
+    function toOrder(p) { return Math.max(p.order_qty || 1, p.reorder_at - p.on_hand + 1) ; }
+
+    async function load() {
+      var r = await sb.rpc('va_inventory');
+      if (r.error) { main.innerHTML = env.head('Inventory', '') + '<div class="error-box">' + esc(err(r.error)) + '</div>'; return false; }
+      data = r.data; return true;
+    }
+    async function refresh() { if (await load()) draw(); }
+
+    function draw() {
+      if (!main.querySelector('#invwrap') && mode === 'list') { /* first paint */ }
+      var act = active(), lows = act.filter(low), onord = act.filter(function (p) { return p.on_order > 0; });
+      var cats = []; act.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); }); cats.sort();
+      var right = '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+        '<button class="btn secondary" type="button" id="ivtake">Take out</button><button class="btn secondary" type="button" id="ivrecv">Receive delivery</button>' +
+        (manage ? '<button class="btn secondary" type="button" id="ivcount">Count shelf</button><button class="btn" type="button" id="ivadd">+ Add product</button>' : '') + '</div>';
+      var html = env.head('Inventory', 'Products the school uses: take them out as they’re used, add deliveries, and reorder when they run low.', right) +
+        '<div class="stats">' +
+        '<div class="stat"><div class="k">Products</div><div class="v">' + act.length + '</div></div>' +
+        '<div class="stat red"><div class="k">Low, need to reorder</div><div class="v">' + lows.length + '</div><div class="s"><a href="#" id="ivreo">See the reorder list</a></div></div>' +
+        '<div class="stat"><div class="k">On order</div><div class="v">' + onord.length + '</div></div>' +
+        '<div class="stat"><div class="k">Used this month</div><div class="v">' + data.used_month + '</div><div class="s">' + (data.cost_known ? 'items · about ' + money(data.used_month_cost) : 'items') + ' · <a href="#" id="ivuse">Usage by month</a></div></div></div>';
+      if (mode === 'reorder') html += reorderHtml(lows);
+      else if (mode === 'usage') html += '<section class="card" id="ivusage"><div class="muted">Loading…</div></section>';
+      else {
+        html += '<div class="toolbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:16px 0 10px">' +
+          '<div class="seg2">' + [['all', 'All'], ['low', 'Low (' + lows.length + ')']].concat(cats.map(function (c) { return [c, c]; })).map(function (t) {
+            return '<button type="button" class="btn secondary small' + (tab === t[0] ? ' picked' : '') + '" data-ivtab="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
+          '<input type="search" class="ivin" id="ivq" placeholder="Search products" value="' + esc(q) + '" style="width:240px"></div>';
+        var list = data.products.filter(function (p) {
+          if (!showRetired && !p.active) return false;
+          if (tab === 'low' && !(p.active && low(p))) return false;
+          if (tab !== 'all' && tab !== 'low' && p.category !== tab) return false;
+          if (q && (p.name + ' ' + (p.supplier || '') + ' ' + (p.category || '')).toLowerCase().indexOf(q.toLowerCase()) === -1) return false;
+          return true;
+        });
+        html += '<section class="card" style="padding:6px 16px">' + (list.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Product</th><th>Category</th><th>Size</th><th class="num">On hand</th><th class="num">Reorder at</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>' +
+          list.map(function (p) {
+            var chip = !p.active ? '<span class="chip grey">Retired</span>' : p.on_hand <= 0 ? '<span class="chip alert">Out</span>' : low(p) ? '<span class="chip alert">Low</span>' : '<span class="chip ok">OK</span>';
+            if (p.active && p.on_order > 0) chip += ' <span class="chip headsup">On order · ' + p.on_order + '</span>';
+            return '<tr class="clickable" data-ivp="' + p.id + '"><td><b>' + esc(p.name) + '</b></td><td>' + esc(p.category || '') + '</td><td>' + esc(p.size || '') + '</td><td class="num"><b>' + p.on_hand + '</b></td><td class="num">' + p.reorder_at + '</td><td>' + esc(p.supplier || '') + '</td><td>' + chip + '</td>' +
+              '<td style="text-align:right">' + (p.active ? '<button class="btn secondary small" type="button" data-ivt="' + p.id + '">Take out</button>' : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+          : '<div class="muted" style="padding:14px 0">' + (data.products.length ? 'No products match.' : (manage ? 'No products yet. Tap “+ Add product” to start your list.' : 'No products yet. A director adds them.')) + '</div>') + '</section>' +
+          (data.products.some(function (p) { return !p.active; }) ? '<div style="margin-top:8px"><label style="font-size:14px"><input type="checkbox" id="ivret"' + (showRetired ? ' checked' : '') + '> Show retired products</label></div>' : '');
+      }
+      main.innerHTML = html;
+      bind();
+      if (mode === 'usage') drawUsage();
+    }
+
+    function reorderHtml(lows) {
+      var by = {};
+      lows.forEach(function (p) { var k = p.supplier || 'No supplier listed'; (by[k] = by[k] || []).push(p); });
+      var sup = Object.keys(by).sort();
+      return '<section class="card" id="ivreolist" style="margin-top:16px"><div class="line"><h2 style="margin:0">Reorder list</h2><div class="row noprint"><button class="btn secondary small" type="button" id="ivprint">Print</button><button class="btn secondary small" type="button" id="ivback">Back to the list</button></div></div>' +
+        '<div class="muted" style="font-size:14px">Everything at or below its reorder point, by supplier. Change how many to order if you need to.</div>' +
+        (lows.length ? sup.map(function (s) {
+          return '<h3 style="margin:16px 0 4px">' + esc(s) + '</h3><table class="t"><tbody>' + by[s].map(function (p) {
+            return '<tr><td><b>' + esc(label(p)) + '</b><div class="muted" style="font-size:13px">' + p.on_hand + ' on hand · reorder at ' + p.reorder_at + (p.on_order ? ' · <b>' + p.on_order + ' already on order</b>' : '') + '</div></td>' +
+              '<td class="num" style="width:140px">Order <input type="number" class="ivin" min="0" step="1" data-ord="' + p.id + '" value="' + (p.on_order ? 0 : toOrder(p)) + '" style="width:70px;display:inline-block" aria-label="How many ' + esc(p.name) + ' to order"' + (manage ? '' : ' disabled') + '></td></tr>';
+          }).join('') + '</tbody></table>';
+        }).join('') + (manage ? '<div class="row noprint" style="margin-top:14px"><button class="btn" type="button" id="ivordered">Mark as ordered</button></div><div class="muted noprint" style="font-size:13px;margin-top:6px">Marked products show “On order” until the delivery is received.</div>' : '')
+          : '<div class="muted" style="padding:14px 0">Nothing is low right now.</div>') + '</section>';
+    }
+
+    async function drawUsage() {
+      var box = document.getElementById('ivusage'); if (!box) return;
+      var now = new Date(), ym = usage || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+      usage = ym;
+      var y = +ym.slice(0, 4), mo = +ym.slice(5, 7), from = ym + '-01', last = new Date(y, mo, 0).getDate(), to = ym + '-' + String(last).padStart(2, '0');
+      var r = await sb.rpc('va_inventory_usage', { p_from: from, p_to: to });
+      if (!document.getElementById('ivusage')) return;
+      var rows = r.data || [], tot = rows.reduce(function (n, x) { return n + (x.used || 0); }, 0), cost = rows.reduce(function (n, x) { return n + Number(x.cost || 0); }, 0);
+      box.innerHTML = '<div class="line"><h2 style="margin:0">Products used</h2><div class="row noprint"><input type="month" class="ivin" id="ivmon" value="' + ym + '" style="width:180px"><button class="btn secondary small" type="button" id="ivprint2">Print</button><button class="btn secondary small" type="button" id="ivback2">Back to the list</button></div></div>' +
+        (r.error ? '<div class="error-box">' + esc(err(r.error)) + '</div>' : rows.length ? '<table class="t"><thead><tr><th>Product</th><th>Category</th><th class="num">Used</th>' + (data.cost_known ? '<th class="num">Cost</th>' : '') + '</tr></thead><tbody>' +
+          rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b>' + (x.size ? ' · ' + esc(x.size) : '') + '</td><td>' + esc(x.category || '') + '</td><td class="num">' + x.used + '</td>' + (data.cost_known ? '<td class="num">' + (x.cost == null ? '—' : money(x.cost)) + '</td>' : '') + '</tr>'; }).join('') +
+          '<tr><td colspan="2"><b>Total</b></td><td class="num"><b>' + tot + '</b></td>' + (data.cost_known ? '<td class="num"><b>' + money(cost) + '</b></td>' : '') + '</tr></tbody></table>'
+          : '<div class="muted" style="padding:14px 0">Nothing was taken out that month.</div>');
+      var mi = document.getElementById('ivmon'); if (mi) mi.onchange = function () { if (mi.value) { usage = mi.value; drawUsage(); } };
+      var b2 = document.getElementById('ivback2'); if (b2) b2.onclick = function () { mode = 'list'; draw(); };
+      var p2 = document.getElementById('ivprint2'); if (p2) p2.onclick = function () { window.print(); };
+    }
+
+    function bind() {
+      var $ = function (id) { return document.getElementById(id); };
+      if ($('ivtake')) $('ivtake').onclick = function () { takeForm(null); };
+      if ($('ivrecv')) $('ivrecv').onclick = receiveForm;
+      if ($('ivcount')) $('ivcount').onclick = function () { countForm(null); };
+      if ($('ivadd')) $('ivadd').onclick = function () { productForm(null); };
+      if ($('ivreo')) $('ivreo').onclick = function (e) { e.preventDefault(); mode = 'reorder'; draw(); };
+      if ($('ivuse')) $('ivuse').onclick = function (e) { e.preventDefault(); mode = 'usage'; draw(); };
+      if ($('ivback')) $('ivback').onclick = function () { mode = 'list'; draw(); };
+      if ($('ivprint')) $('ivprint').onclick = function () { window.print(); };
+      if ($('ivret')) $('ivret').onchange = function () { showRetired = this.checked; draw(); };
+      if ($('ivq')) $('ivq').oninput = function () { q = this.value; var pos = this.selectionStart; draw(); var n = $('ivq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+      main.querySelectorAll('[data-ivtab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.ivtab; draw(); }; });
+      main.querySelectorAll('[data-ivt]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); takeForm(b.dataset.ivt); }; });
+      main.querySelectorAll('[data-ivp]').forEach(function (tr) { tr.onclick = function () { productCard(tr.dataset.ivp); }; });
+      if ($('ivordered')) $('ivordered').onclick = async function () {
+        var items = []; main.querySelectorAll('[data-ord]').forEach(function (i) { var n = parseInt(i.value, 10); if (n > 0) items.push({ id: i.dataset.ord, qty: n }); });
+        if (!items.length) { env.toast('Enter how many to order', true); return; }
+        this.disabled = true;
+        var r = await sb.rpc('va_inventory_ordered', { p_items: items });
+        if (r.error) { env.toast(err(r.error), true); this.disabled = false; return; }
+        env.toast(items.length + ' product' + (items.length === 1 ? '' : 's') + ' marked as ordered'); mode = 'list'; refresh();
+      };
+    }
+
+    function pickHtml(id, sel) {
+      return '<select id="' + id + '"><option value="">Pick a product</option>' + active().map(function (p) {
+        return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(label(p)) + ' (' + p.on_hand + ' on hand)</option>'; }).join('') + '</select>';
+    }
+    function byId(id) { return data.products.find(function (p) { return p.id === id; }); }
+
+    function takeForm(pid) {
+      if (!active().length) { env.toast('No products yet', true); return; }
+      var m = VA.modal('<h2>Take out</h2><div class="field"><label for="tkp">Product</label>' + pickHtml('tkp', pid) + '</div>' +
+        '<div class="field"><span class="label-caps">How many</span><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button class="btn secondary" type="button" id="tkm" aria-label="One less">−</button><b id="tkn" style="font-size:28px;min-width:40px;text-align:center">1</b><button class="btn secondary" type="button" id="tkpl" aria-label="One more">+</button></div><div class="muted" id="tkleft" style="font-size:13px;margin-top:6px"></div></div>' +
+        '<div class="field"><label for="tknote">Note (optional)</label><input id="tknote" maxlength="300"></div>' +
+        '<div class="error-box" id="tke" hidden></div><div class="row"><button class="btn secondary" type="button" id="tkx">Cancel</button><button class="btn" type="button" id="tks">Take out 1</button></div>'), el = m.el, n = 1;
+      function upd() {
+        var p = byId(el.querySelector('#tkp').value), left = el.querySelector('#tkleft');
+        if (p && n > p.on_hand) n = Math.max(1, p.on_hand);
+        el.querySelector('#tkn').textContent = n; el.querySelector('#tks').textContent = 'Take out ' + n;
+        if (!p) { left.textContent = ''; return; }
+        var after = p.on_hand - n;
+        left.innerHTML = p.on_hand <= 0 ? '<span style="color:#B91C1C">None on the shelf.' + (manage ? ' If there are some, count the shelf first.' : '') + '</span>'
+          : after + ' left on the shelf after this.' + (after <= p.reorder_at ? ' <span style="color:#B91C1C">That’s at or below the reorder point, so it goes on the reorder list.</span>' : '');
+        el.querySelector('#tks').disabled = p.on_hand <= 0;
+      }
+      el.querySelector('#tkp').onchange = upd;
+      el.querySelector('#tkm').onclick = function () { if (n > 1) n--; upd(); };
+      el.querySelector('#tkpl').onclick = function () { n++; upd(); };
+      el.querySelector('#tkx').onclick = m.close;
+      el.querySelector('#tks').onclick = async function () {
+        var p = byId(el.querySelector('#tkp').value), e = el.querySelector('#tke');
+        if (!p) { e.textContent = 'Pick a product.'; e.hidden = false; return; }
+        this.disabled = true;
+        var r = await sb.rpc('va_inventory_take', { p_id: p.id, p_qty: n, p_note: el.querySelector('#tknote').value });
+        if (r.error) { e.textContent = err(r.error); e.hidden = false; this.disabled = false; return; }
+        m.close(); env.toast('Took out ' + n + ' ' + p.name); refresh();
+      };
+      upd();
+    }
+
+    function receiveForm() {
+      var act = active(); if (!act.length) { env.toast('No products yet', true); return; }
+      var ord = act.filter(function (p) { return p.on_order > 0; }), rest = act.filter(function (p) { return !(p.on_order > 0); });
+      var row = function (p) { return '<tr><td>' + esc(label(p)) + (p.on_order ? '<div class="muted" style="font-size:13px">ordered ' + p.on_order + '</div>' : '') + '</td><td class="num" style="width:90px"><input type="number" class="ivin" min="0" step="1" data-rc="' + p.id + '" value="' + (p.on_order || '') + '" style="width:80px" aria-label="How many ' + esc(p.name) + ' came in"></td></tr>'; };
+      var m = VA.modal('<h2>Receive delivery</h2><div class="muted" style="font-size:14px;margin-top:-6px">Enter how many of each came in. Leave the rest blank.</div>' +
+        (ord.length ? '<div class="label-caps">On order</div><table class="t"><tbody>' + ord.map(row).join('') + '</tbody></table>' : '') +
+        '<details' + (ord.length ? '' : ' open') + '><summary style="cursor:pointer;font-weight:600;margin:6px 0">' + (ord.length ? 'Something else came in' : 'Products') + '</summary><table class="t"><tbody>' + rest.map(row).join('') + '</tbody></table></details>' +
+        '<div class="error-box" id="rce" hidden></div><div class="row"><button class="btn secondary" type="button" id="rcx">Cancel</button><button class="btn" type="button" id="rcs">Add to shelf</button></div>'), el = m.el;
+      el.querySelector('#rcx').onclick = m.close;
+      el.querySelector('#rcs').onclick = async function () {
+        var items = [], e = el.querySelector('#rce');
+        el.querySelectorAll('[data-rc]').forEach(function (i) { var n = parseInt(i.value, 10); if (n > 0) items.push({ id: i.dataset.rc, qty: n }); });
+        if (!items.length) { e.textContent = 'Enter how many came in.'; e.hidden = false; return; }
+        this.disabled = true;
+        var r = await sb.rpc('va_inventory_receive', { p_items: items });
+        if (r.error) { e.textContent = err(r.error); e.hidden = false; this.disabled = false; return; }
+        m.close(); env.toast('Delivery added'); refresh();
+      };
+    }
+
+    function countForm(pid) {
+      var m = VA.modal('<h2>Count shelf</h2><div class="muted" style="font-size:14px;margin-top:-6px">Type how many are really there. Vono fixes the number and notes the difference.</div>' +
+        '<div class="field"><label for="cnp">Product</label>' + pickHtml('cnp', pid) + '</div>' +
+        '<div class="field"><label for="cnq">On the shelf now</label><input id="cnq" type="number" min="0" step="1" inputmode="numeric"><div class="muted" id="cnh" style="font-size:13px;margin-top:4px"></div></div>' +
+        '<div class="field"><label for="cnn">Note (optional)</label><input id="cnn" maxlength="300" placeholder="For example: found a box in the back"></div>' +
+        '<div class="error-box" id="cne" hidden></div><div class="row"><button class="btn secondary" type="button" id="cnx">Cancel</button><button class="btn" type="button" id="cns">Save count</button></div>'), el = m.el;
+      function upd() { var p = byId(el.querySelector('#cnp').value), v = el.querySelector('#cnq').value; el.querySelector('#cnh').textContent = p ? 'Vono has ' + p.on_hand + '.' + (v !== '' ? ' Difference: ' + ((+v - p.on_hand) > 0 ? '+' : '') + (+v - p.on_hand) + '.' : '') : ''; }
+      el.querySelector('#cnp').onchange = upd; el.querySelector('#cnq').oninput = upd;
+      el.querySelector('#cnx').onclick = m.close;
+      el.querySelector('#cns').onclick = async function () {
+        var p = byId(el.querySelector('#cnp').value), v = el.querySelector('#cnq').value, e = el.querySelector('#cne');
+        if (!p) { e.textContent = 'Pick a product.'; e.hidden = false; return; }
+        if (v === '' || +v < 0 || Math.floor(+v) !== +v) { e.textContent = 'Enter how many are on the shelf (a whole number).'; e.hidden = false; return; }
+        this.disabled = true;
+        var r = await sb.rpc('va_inventory_count', { p_id: p.id, p_qty: +v, p_note: el.querySelector('#cnn').value });
+        if (r.error) { e.textContent = err(r.error); e.hidden = false; this.disabled = false; return; }
+        m.close(); env.toast('Count saved'); refresh();
+      };
+      upd();
+    }
+
+    function productForm(pid) {
+      var p = pid ? byId(pid) : null, cats = [], sups = [];
+      data.products.forEach(function (x) { if (x.category && cats.indexOf(x.category) === -1) cats.push(x.category); if (x.supplier && sups.indexOf(x.supplier) === -1) sups.push(x.supplier); });
+      var f = function (k, lab, attrs, val) { return '<div class="field"><label for="pf_' + k + '">' + lab + '</label><input id="pf_' + k + '" data-pf="' + k + '" ' + (attrs || '') + ' value="' + esc(val == null ? '' : val) + '"></div>'; };
+      var m = VA.modal('<h2>' + (p ? 'Edit product' : 'Add product') + '</h2>' +
+        f('name', 'Product name', 'maxlength="120"', p && p.name) +
+        '<div class="row">' + f('category', 'Category', 'list="pfcats" maxlength="60" placeholder="For example: Disinfectant"', p && p.category) + f('size', 'Size', 'maxlength="60" placeholder="For example: 64 oz"', p && p.size) + '</div>' +
+        '<div class="row">' + f('supplier', 'Supplier', 'list="pfsups" maxlength="80"', p && p.supplier) + f('cost', 'Cost each (optional)', 'inputmode="decimal" placeholder="0.00"', p && p.cost != null ? Number(p.cost).toFixed(2) : '') + '</div>' +
+        '<div class="row">' + (p ? '<div class="field"><label>On hand</label><div style="padding:10px 0;font-weight:700">' + p.on_hand + ' <span class="muted" style="font-weight:400;font-size:13px">(change with Take out, Receive or Count)</span></div></div>' : f('on_hand', 'On hand now', 'type="number" min="0" step="1"', '0')) +
+          f('reorder_at', 'Reorder at', 'type="number" min="0" step="1"', p ? p.reorder_at : 1) + f('order_qty', 'How many to order', 'type="number" min="1" step="1"', p ? p.order_qty : 1) + '</div>' +
+        '<datalist id="pfcats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist><datalist id="pfsups">' + sups.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+        '<div class="muted" style="font-size:13px">It goes on the reorder list when on hand is at or below “Reorder at.”</div>' +
+        '<div class="error-box" id="pfe" hidden></div><div class="row"><button class="btn secondary" type="button" id="pfx">Cancel</button><button class="btn" type="button" id="pfs">' + (p ? 'Save' : 'Add product') + '</button></div>'), el = m.el;
+      el.querySelector('#pfx').onclick = m.close;
+      el.querySelector('#pfs').onclick = async function () {
+        var rec = {}; el.querySelectorAll('[data-pf]').forEach(function (i) { rec[i.dataset.pf] = i.value; });
+        var e = el.querySelector('#pfe');
+        if (!(rec.name || '').trim()) { e.textContent = 'Enter the product name.'; e.hidden = false; return; }
+        this.disabled = true;
+        var r = await sb.rpc('va_product_save', { p_id: p ? p.id : null, p: rec });
+        if (r.error) { e.textContent = err(r.error); e.hidden = false; this.disabled = false; return; }
+        m.close(); env.toast(p ? 'Saved' : 'Product added'); refresh();
+      };
+      el.querySelector('#pf_name').focus();
+    }
+
+    async function productCard(pid) {
+      var p = byId(pid); if (!p) return;
+      var m = VA.modal('<div class="line"><h2 style="margin:0">' + esc(p.name) + '</h2>' + (p.size ? '<span class="muted">' + esc(p.size) + '</span>' : '') + '</div>' +
+        '<div class="muted" style="font-size:14px">' + [p.category, p.supplier, p.cost != null ? money(p.cost) + ' each' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+        '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="k">On hand</div><div class="v">' + p.on_hand + '</div></div><div class="stat"><div class="k">Reorder at</div><div class="v">' + p.reorder_at + '</div></div><div class="stat"><div class="k">On order</div><div class="v">' + p.on_order + '</div></div></div>' +
+        '<div class="row" style="flex-wrap:wrap">' + (p.active ? '<button class="btn secondary" type="button" id="pctk">Take out</button>' : '') +
+          (manage ? (p.active ? '<button class="btn secondary" type="button" id="pccn">Count shelf</button>' : '') + '<button class="btn secondary" type="button" id="pced">Edit</button><button class="btn secondary" type="button" id="pcrt">' + (p.active ? 'Retire' : 'Put back on the list') + '</button>' : '') + '</div>' +
+        '<div class="label-caps">History</div><div id="pch" class="muted">Loading…</div>' +
+        '<div class="row"><button class="btn secondary" type="button" id="pcx">Close</button></div>'), el = m.el;
+      el.querySelector('#pcx').onclick = m.close;
+      var on = function (id, fn) { var b = el.querySelector(id); if (b) b.onclick = function () { m.close(); fn(); }; };
+      on('#pctk', function () { takeForm(p.id); }); on('#pccn', function () { countForm(p.id); }); on('#pced', function () { productForm(p.id); });
+      var rt = el.querySelector('#pcrt');
+      if (rt) rt.onclick = async function () {
+        if (p.active && !confirm('Retire ' + p.name + '? It leaves the list and the reorder list. Its history is kept, and you can put it back.')) return;
+        var r = await sb.rpc('va_product_retire', { p_id: p.id, p_active: !p.active });
+        if (r.error) { env.toast(err(r.error), true); return; }
+        m.close(); env.toast(p.active ? 'Retired' : 'Back on the list'); refresh();
+      };
+      var r = await sb.rpc('va_product_history', { p_id: p.id }), box = el.querySelector('#pch');
+      if (!box) return;
+      if (r.error) { box.textContent = err(r.error); return; }
+      box.innerHTML = (r.data || []).length ? '<table class="t"><tbody>' + r.data.map(function (h) {
+        var what = KIND[h.kind] || h.kind;
+        if (h.kind === 'out') what = 'Took out ' + (-h.change); else if (h.kind === 'in') what = 'Received ' + h.change; else if (h.kind === 'added') what = 'Added with ' + h.after + ' on hand';
+        else if (h.kind === 'count') what = 'Count: ' + h.after + ' on the shelf (' + (h.change > 0 ? '+' : '') + h.change + ')';
+        return '<tr><td style="white-space:nowrap;font-size:13px">' + esc(new Date(h.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</td><td style="font-size:14px"><b>' + esc(what) + '</b>' + (h.note && h.kind !== 'count' ? ' · ' + esc(h.note) : h.note && h.kind === 'count' && h.note.indexOf('Shelf count:') !== 0 ? ' · ' + esc(h.note) : '') + '</td><td style="font-size:13px" class="muted">' + esc(h.by || '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : 'No history yet.';
+    }
+
+    main.innerHTML = env.head('Inventory', '') + '<div class="muted">Loading…</div>';
+    load().then(function (ok) { if (ok) draw(); });
+  }
+
+  var css = document.createElement('style');
+  css.textContent = '.ivin{min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid var(--field,#C9D0DC);padding:0 10px;font:500 15px Inter,sans-serif;color:var(--ink,#14213D);background:#fff}' +
+    '@media print{.noprint,.side,nav{display:none!important}}';
+  document.head.appendChild(css);
+  window.VAInv = { view: view };
+})();

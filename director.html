@@ -20,6 +20,7 @@
 <script src="consent.js"></script>
 <script src="tuition.js"></script>
 <script src="appts.js"></script>
+<script src="inventory.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -293,6 +294,7 @@ body.kiosk main { padding: 20px 22px; }
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
+    <a class="nav" href="#inventory" data-v="inventory" data-p="inventory" hidden>Inventory</a>
     <a class="nav kio" href="#appts" data-v="appts" id="navappts" hidden>Appointments</a>
     <a class="nav kio" href="#closeout" data-v="closeout" hidden>Close out the day</a>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
@@ -4382,7 +4384,7 @@ body.kiosk main { padding: 20px 22px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -4418,6 +4420,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
+    else if (top === 'inventory') VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText });
     else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });
