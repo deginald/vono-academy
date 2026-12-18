@@ -16,6 +16,7 @@
 <script src="notices.js"></script>
 <script src="transcript.js"></script>
 <script src="app.js"></script>
+<script src="import.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -114,6 +115,24 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.imp { display: flex; flex-direction: column; gap: 16px; }
+.impkinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.impkind { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; }
+.impkind.on { border: 2px solid var(--teal); background: #F0FAF8; }
+.impkind input { width: 18px; height: 18px; margin-top: 2px; }
+.impkind .d, .impdrop .d { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+.impdrop { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px dashed #B6C0D6; border-radius: 12px; padding: 22px; cursor: pointer; text-align: center; }
+.impdrop:hover { border-color: var(--teal); }
+.impmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; }
+.impradio { border: 0; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.impradio label, .impchk { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.impradio input[type=radio], .impchk input { width: 18px; height: 18px; flex: 0 0 auto; }
+.impchk { margin-top: 10px; }
+.impcounts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.impcounts .chip.ok { background: #DCFCE7; } .impcounts .chip.warn { background: #FEF3C7; } .impcounts .chip.skip { background: #FEE2E2; }
+.impprev { max-height: 520px; overflow: auto; }
+.impprev tr.warn td { background: #FFFBEB; } .impprev tr.skip td { background: #FEF2F2; color: #6B7280; }
+.impst { font-size: 13px; } .impst.ok { color: #15803D; } .impst.warn { color: #B45309; } .impst.skip { color: #B91C1C; }
 .lnks { display: flex; gap: 14px; flex-wrap: wrap; }
 .aflist { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
 .afrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
@@ -371,6 +390,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Helpers ----------
   function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
+  // A start date in the future means attendance isn't tracked yet (imported for the front desk before the time clock)
+  function notTracking(s) { return !!(s && s.start_date && s.start_date > today()); }
   function listName(s) { return s ? (s.last_name ? s.last_name + ', ' + s.first_name : s.first_name) : 'Unknown student'; }
   // ---------- Sortable table headers (tap a title; tap again to flip). The choice is kept on this computer. ----------
   function sortGet(key, def) { try { var v = JSON.parse(localStorage.getItem('va_sort_' + key)); if (v && v.k) return v; } catch (e) {} return def; }
@@ -594,7 +615,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     return '';
   }
   function viewStudents() {
-    main.innerHTML = head('Students', activeStudents().length + ' active', '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (can('notices_send') ? '<button class="btn secondary" id="bulkpr" type="button">Send progress reports</button>' : '') + (can('students_edit') ? '<button class="btn" id="add" type="button">Add student</button>' : '') + '</div>') +
+    main.innerHTML = head('Students', activeStudents().length + ' active', '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (can('notices_send') ? '<button class="btn secondary" id="bulkpr" type="button">Send progress reports</button>' : '') + (can('students_edit') ? '<a class="btn secondary" href="#import/current">Import</a><button class="btn" id="add" type="button">Add student</button>' : '') + '</div>') +
       '<div class="toolbar"><div class="field"><label for="q">Search</label><input id="q" placeholder="Name or ID" value="' + esc(filt.q) + '"></div>' +
       '<div class="field"><label for="fc">Class</label><select id="fc"><option value="">All classes</option>' +
       S.classes.map(function (c) { return '<option value="' + c.id + '"' + (filt.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
@@ -708,7 +729,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // Projected graduation date (same estimate the student sees)
   function gradKV(s, cls, m) {
-    if (statusOf(s) !== 'enrolled') return '';
+    if (statusOf(s) !== 'enrolled' || notTracking(s)) return '';
     var gp = C.gradProjection(s, cls, S.school, S.punchesBy[s.id] || [], m, new Date());
     if (!gp || !(gp.date || gp.perfect)) return '';
     var f = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—'; };
@@ -739,7 +760,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div><div class="k">Schedule</div><div class="v">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind' : m.behindMinutes < -30 ? C.hrs(-m.behindMinutes) + ' hrs ahead' : 'On schedule') + '</div></div>' +
       '<div><div class="k">Warning</div><div class="v">' + chip(m.level) + '</div></div>' +
       gradKV(s, cls, m) +
-      '<div><div class="k">Tracking since</div><div class="v">' + C.fmtDate(s.start_date) + '</div></div>' +
+      '<div><div class="k">Tracking since</div><div class="v">' + (notTracking(s) ? 'Not yet <span class="muted" style="font-size:13px">(front desk only)</span>' : C.fmtDate(s.start_date)) + '</div></div>' +
       '<div><div class="k">Carried over</div><div class="v">' + C.hx(s.starting_hours) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
       '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +
       '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? (s.locked_at ? '<span style="color:var(--red)">Locked</span>' : 'Connected') + (s.username ? ' · ' + esc(s.username) : '') : s.account_moved_at ? '<span style="color:#B45309">Moved to another school</span>' : 'Not yet') + '</div></div>' +
@@ -3493,7 +3514,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
   // ---------- Clients page ----------
   async function viewClients(openId) {
-    main.innerHTML = head('Clients', '') + '<div class="cwrap"><section class="card cl-list"><div class="row"><input id="cq" type="search" placeholder="Search name or phone" aria-label="Search clients" style="flex:1"><button class="btn" id="cadd" type="button" style="flex:0 0 auto">+ Add client</button></div><div id="crows" class="table-wrap"></div></section><section class="card cl-detail" id="cdet"><div class="muted">Pick a client to see their visits.</div></section></div>';
+    main.innerHTML = head('Clients', '') + '<div class="cwrap"><section class="card cl-list"><div class="row"><input id="cq" type="search" placeholder="Search name or phone" aria-label="Search clients" style="flex:1"><a class="btn secondary" href="#import/clients" style="flex:0 0 auto">Import</a><button class="btn" id="cadd" type="button" style="flex:0 0 auto">+ Add client</button></div><div id="crows" class="table-wrap"></div></section><section class="card cl-detail" id="cdet"><div class="muted">Pick a client to see their visits.</div></section></div>';
     if (!DB) { try { await fetchBoard(); } catch (e) { /* settings only needed for check-in */ } }
     var q = document.getElementById('cq'), timer = null;
     async function list() {
@@ -3508,6 +3529,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (k === 'visits') return Number(c.visits) || 0;
     }
     function drawList() {
+      if (!document.getElementById('crows')) return;   // left the page before the list came back
       var rows = sortBy(crows, cVal, csort);
       document.getElementById('crows').innerHTML = rows.length ? '<table class="t">' + sortHead([['name', 'Client'], ['phone', 'Phone'], ['last', 'Last visit'], ['visits', 'Visits', 1]], csort) + '<tbody>' +
         rows.map(function (c) { return '<tr class="clickable" data-cid="' + c.id + '"><th scope="row" style="font-weight:600">' + esc(listName(c)) + '</th><td>' + esc(c.phone || '—') + '</td><td>' + (c.last_visit ? esc(C.fmtDate(C.localDate(new Date(c.last_visit), tz()))) : 'New') + '</td><td class="num">' + c.visits + '</td></tr>'; }).join('') + '</tbody></table>'
@@ -3815,6 +3837,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
+    if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
     if (need && !can(need)) {
       if (myEmp && !Array.prototype.some.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); })) { location.replace('#myhours'); return; }
@@ -3822,7 +3845,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
-    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
     if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
@@ -3847,6 +3870,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'schedule') viewSchedule();
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
+    else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
+      reload: async function () { await load(); } });
     else viewDashboard();
   }
   window.addEventListener('hashchange', function () { route(); });
