@@ -116,6 +116,11 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.otiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.otile { background: #F5F6F8; border-radius: 12px; padding: 14px; } .otile.ok { background: #F0FAF8; } .otile.low { background: #FEF2F2; }
+.onum { font: 700 34px 'Space Grotesk', sans-serif; }
+.oitems { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin: 12px 0; }
+.seg2 { display: flex; gap: 6px; flex-wrap: wrap; } .seg2 .btn.picked { background: var(--teal); border-color: var(--teal); color: #fff; }
 .cogrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
 @media (max-width: 900px) { .cogrid { grid-template-columns: 1fr; } }
 .cotable td, .cotable th { font-size: 15px; vertical-align: middle; }
@@ -786,7 +791,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       (S.semesters.length ? '<select id="semsel" style="max-width:260px"><option value="">' + esc(curSemName()) + ' (current)</option>' + S.semesters.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div class="muted" id="semline" style="font-size:14px;margin-bottom:6px">' + esc(curSemName()) + ': ' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + ' hrs used</div>' +
       '<div id="absrows">' + absenceRows(m, s) + '</div></section>' + noticesSection(s) + transcriptSection(s) +
+      (statusOf(s) !== 'prospective' ? '<section class="card" id="ocard"><h2 style="margin:0">Outcomes</h2><div class="muted">Loading…</div></section>' : '') +
       '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>';
+    if (statusOf(s) !== 'prospective') outcomeCard(s);
 
     if (can('students_edit')) {
       document.getElementById('ed').onclick = function () { studentForm(s); };
@@ -2672,11 +2679,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="outcomes" class="' + (rep.tab === 'outcomes' ? 'on' : '') + '">Outcomes</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
     if (rep.tab === 'forms') { setPageOrient('portrait'); await viewStateForms(body); return; }
+    if (rep.tab === 'outcomes') { setPageOrient('landscape'); await viewOutcomes(body); return; }
     if (rep.tab === 'employees') { setPageOrient('portrait'); await viewEmpHours(body, null); return; }
     function tools(extra) {
       var paper = rep.tab !== 'services' ? '' : '<div class="field" style="flex:0 0 auto"><label>Paper</label><div class="seg" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait" class="' + (rep.orient === 'portrait' ? 'on' : '') + '">Portrait</button><button type="button" data-or="landscape" class="' + (rep.orient === 'landscape' ? 'on' : '') + '">Landscape</button></div></div>';
@@ -3682,6 +3690,154 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var r = await sb.rpc('va_client_save', { p_client: c ? c.id : null, p_first: v('#k1'), p_last: v('#k2'), p_phone: v('#k3'), p_email: v('#k4'), p_notes: v('#k5') });
       if (r.error) { var e = m.el.querySelector('#ke'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
       m.close(); VA.toast('Client saved'); done(r.data);
+    };
+  }
+
+  // =====================================================================
+  // Outcomes: scheduled graduation, exemptions, state board, placement (NACCAS-style yearly report)
+  // =====================================================================
+  var OUT = { map: null, year: null, weekly: 30, only: false };
+  try { OUT.weekly = Number(localStorage.getItem('va_out_weekly')) || 30; } catch (e) {}
+  var EXEMPT = ['Deceased', 'Deployed for military service', 'Incarcerated', 'Permanent disability or serious illness', 'Other approved exemption'];
+  var NOTELIG = ['Continuing education at a school with the same owner', 'Deployed for military service', 'Deceased', 'Health or disability', 'International student not allowed to work in the U.S.', 'Other approved reason'];
+  async function loadOutcomes() {
+    var rows = await VA.fetchAll(function () { return sb.from('va_student_outcomes').select('*'); });
+    OUT.map = {}; rows.forEach(function (o) { OUT.map[o.student_id] = o; });
+  }
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function schedOf(s) {
+    var o = (OUT.map || {})[s.id];
+    if (o && o.scheduled_grad) return { date: o.scheduled_grad, est: false };
+    var st = statusOf(s);
+    if (st !== 'graduated' && st !== 'left' && !notTracking(s)) {
+      var cls = S.classById[s.class_id], m = (S.sum || {})[s.id];
+      var gp = cls && m ? C.gradProjection(s, cls, S.school, S.punchesBy[s.id] || [], m, new Date()) : null;
+      if (gp && gp.original) return { date: gp.original, est: true, how: 'from their class schedule' };
+    }
+    if (st === 'graduated' && s.status_date) return { date: s.status_date, est: true, how: 'graduation date used' };
+    var req = Number(S.school.required_hours) || 0;
+    if (s.start_date && req && !notTracking(s)) return { date: addDays(s.start_date, Math.ceil(req / OUT.weekly * 7)), est: true, how: 'estimated at ' + OUT.weekly + ' hrs a week' };
+    return null;
+  }
+  function fmtShort(d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—'; }
+  function examText(o) { return !o || !o.exam_status ? '' : o.exam_status === 'passed' ? 'Passed' + (o.exam_date ? ' ' + fmtShort(o.exam_date) : '') + (o.license_no ? ' · ' + o.license_no : '') : o.exam_status === 'not_passed' ? 'Didn’t pass yet' : 'Hasn’t taken it'; }
+  function jobText(o) { return !o || !o.job_status ? '' : o.job_status === 'placed' ? 'Working' + (o.employer ? ' · ' + o.employer : '') : o.job_status === 'not_placed' ? 'Not working in the field' : o.job_status === 'unknown' ? 'Unknown' : 'Not eligible · ' + (o.job_reason || ''); }
+
+  function outcomeForm(s, after) {
+    var o = Object.assign({}, (OUT.map || {})[s.id] || {}), grad = statusOf(s) === 'graduated', sc = schedOf(s);
+    var seg = function (key, opts) { return '<div class="seg2" role="group">' + opts.map(function (x) { return '<button type="button" class="btn secondary small' + (o[key] === x[0] ? ' picked' : '') + '" data-v="' + x[0] + '" data-k="' + key + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
+    var m = VA.modal('<h2 style="margin:0">' + esc(fullName(s)) + '</h2><div class="muted" style="font-size:14px">' + esc(statusOf(s) === 'graduated' ? 'Graduated ' + fmtShort(s.status_date) : statusOf(s) === 'left' ? 'Left ' + fmtShort(s.status_date) : 'Enrolled') + '</div>' +
+      '<div class="row"><div class="field"><label for="osg">Scheduled graduation (contract end date)</label><input type="date" id="osg" value="' + esc(o.scheduled_grad || '') + '"><span class="hint">' + (!o.scheduled_grad && sc ? 'Blank uses ' + fmtShort(sc.date) + ' (' + esc(sc.how) + ')' : 'The date on their enrollment agreement') + '</span></div>' +
+      '<div class="field"><label for="oex">Leave off the report entirely</label><select id="oex"><option value="">No</option>' + EXEMPT.map(function (x) { return '<option' + (o.exempt_reason === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>' +
+      (grad ? '<div class="label-caps">State board exam</div>' + seg('exam_status', [['passed', 'Passed'], ['not_passed', 'Didn’t pass yet'], ['not_taken', 'Hasn’t taken it']]) +
+        '<div class="row" id="oexr"><div class="field"><label for="oed">Date passed</label><input type="date" id="oed" value="' + esc(o.exam_date || '') + '"></div><div class="field"><label for="oln">License number (optional)</label><input id="oln" value="' + esc(o.license_no || '') + '"></div></div>' +
+        '<div class="label-caps">Job</div>' + seg('job_status', [['placed', 'Working in the field'], ['not_placed', 'Not working in the field'], ['unknown', 'Unknown'], ['not_eligible', 'Not eligible']]) +
+        '<div class="row" id="ojr"><div class="field"><label for="oem">Where</label><input id="oem" value="' + esc(o.employer || '') + '" placeholder="Shop name, city"></div><div class="field"><label for="ojs">Started</label><input type="date" id="ojs" value="' + esc(o.job_start || '') + '"></div></div>' +
+        '<div class="field" id="ojn"><label for="ojw">Why not eligible</label><select id="ojw"><option value="">Pick one</option>' + NOTELIG.map(function (x) { return '<option' + (o.job_reason === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' : '') +
+      (o.updated_at ? '<div class="d">Last updated by ' + esc(o.updated_by_name || '') + ' · ' + fmtDT(o.updated_at) + '</div>' : '') +
+      '<div class="error-box" id="oer" hidden></div><div class="row"><button class="btn secondary" id="ocx" type="button">Cancel</button><button class="btn" id="osv" type="button">Save</button></div>');
+    function vis() {
+      if (!grad) return;
+      m.el.querySelector('#oexr').hidden = o.exam_status !== 'passed';
+      m.el.querySelector('#ojr').hidden = o.job_status !== 'placed';
+      m.el.querySelector('#ojn').hidden = o.job_status !== 'not_eligible';
+    }
+    m.el.querySelectorAll('[data-k]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k; o[k] = o[k] === b.dataset.v ? null : b.dataset.v;
+        m.el.querySelectorAll('[data-k="' + k + '"]').forEach(function (x) { x.classList.toggle('picked', x.dataset.v === o[k]); });
+        vis();
+      };
+    });
+    vis();
+    m.el.querySelector('#ocx').onclick = m.close;
+    m.el.querySelector('#osv').onclick = async function () {
+      var d = { scheduled_grad: m.el.querySelector('#osg').value, exempt_reason: m.el.querySelector('#oex').value };
+      if (grad) Object.assign(d, { exam_status: o.exam_status || '', exam_date: m.el.querySelector('#oed').value, license_no: m.el.querySelector('#oln').value,
+        job_status: o.job_status || '', employer: m.el.querySelector('#oem').value, job_start: m.el.querySelector('#ojs').value, job_reason: m.el.querySelector('#ojw').value });
+      this.disabled = true;
+      var r = await sb.rpc('va_outcome_save', { p_student: s.id, p_data: d });
+      if (r.error) { this.disabled = false; var e = m.el.querySelector('#oer'); e.hidden = false; e.textContent = VA.errText(r.error); return; }
+      m.close(); VA.toast('Saved'); await loadOutcomes(); if (after) after();
+    };
+  }
+
+  async function outcomeCard(s) {
+    var box = document.getElementById('ocard'); if (!box) return;
+    try { await loadOutcomes(); } catch (e) { box.innerHTML = '<h2 style="margin:0">Outcomes</h2><div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    box = document.getElementById('ocard'); if (!box) return;
+    var o = OUT.map[s.id] || {}, sc = schedOf(s), grad = statusOf(s) === 'graduated';
+    box.innerHTML = '<div class="head" style="margin:0 0 8px"><h2 style="margin:0">' + (grad ? 'After graduation' : 'Outcomes') + '</h2>' + (can('students_edit') ? '<button class="btn secondary small" id="oedit" type="button">Edit</button>' : '') + '</div><div class="kv">' +
+      '<div><div class="k">Scheduled graduation</div><div class="v">' + (sc ? fmtShort(sc.date) + (sc.est ? ' <span class="muted" style="font-size:13px">(' + esc(sc.how) + ')</span>' : '') : '—') + '</div></div>' +
+      (o.exempt_reason ? '<div><div class="k">Left off the report</div><div class="v">' + esc(o.exempt_reason) + '</div></div>' : '') +
+      (grad ? '<div><div class="k">State board exam</div><div class="v">' + (esc(examText(o)) || '<span style="color:#B45309">Not entered</span>') + '</div></div>' +
+        '<div><div class="k">Job</div><div class="v">' + (esc(jobText(o)) || '<span style="color:#B45309">Not entered</span>') + '</div></div>' : '') + '</div>';
+    var b = document.getElementById('oedit'); if (b) b.onclick = function () { outcomeForm(s, function () { outcomeCard(s); }); };
+  }
+
+  async function viewOutcomes(body) {
+    try { await loadOutcomes(); } catch (e) { body.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    var thisYear = Number(today().slice(0, 4));
+    if (!OUT.year) OUT.year = thisYear - 1;
+    var Y = OUT.year, deadline = (Y + 1) + '-11-30';
+    var inCohort = [], exempted = [], noDate = [];
+    S.students.forEach(function (s) {
+      var st = statusOf(s); if (st === 'prospective') return;
+      var sc = schedOf(s), o = OUT.map[s.id] || {};
+      if (!sc) { if (st !== 'enrolled' && st !== 'leave') noDate.push(s); return; }
+      if (Number(sc.date.slice(0, 4)) !== Y) return;
+      if (o.exempt_reason) exempted.push(s); else inCohort.push(s);
+    });
+    var gradOk = function (s) { return statusOf(s) === 'graduated' && s.status_date && s.status_date <= deadline; };
+    var o = function (s) { return OUT.map[s.id] || {}; };
+    var I1 = inCohort.length, grads = inCohort.filter(gradOk), I2 = grads.length;
+    var elig = grads.filter(function (s) { return o(s).job_status !== 'not_eligible'; }), I3 = elig.length;
+    var I4 = elig.filter(function (s) { return o(s).job_status === 'placed' && (!o(s).job_start || o(s).job_start <= deadline); }).length;
+    var took = grads.filter(function (s) { return (o(s).exam_status === 'passed' || o(s).exam_status === 'not_passed') && (!o(s).exam_date || o(s).exam_date <= deadline); }), I5 = took.length;
+    var I6 = took.filter(function (s) { return o(s).exam_status === 'passed'; }).length;
+    var unknownJob = elig.filter(function (s) { return !o(s).job_status || o(s).job_status === 'unknown'; }).length;
+    var noExam = grads.filter(function (s) { return !o(s).exam_status; }).length;
+    var est = inCohort.filter(function (s) { return schedOf(s).est; }).length;
+    var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : null; };
+    var tile = function (title, a, b, bench, sub) {
+      var p = pct(a, b), ok = p != null && p >= bench;
+      return '<div class="otile ' + (p == null ? '' : ok ? 'ok' : 'low') + '"><div class="label-caps">' + title + '</div><div class="onum">' + (p == null ? '—' : p + '%') + '</div><div class="d">' + a + ' of ' + b + ' ' + sub + '</div><div class="d">Minimum ' + bench + '% · ' + (p == null ? 'nothing to count yet' : ok ? 'meets' : 'below') + '</div></div>';
+    };
+    var years = []; for (var y = thisYear; y >= thisYear - 6; y--) years.push(y);
+    var rows = inCohort.concat(exempted);
+    if (OUT.only) rows = rows.filter(function (s) { var x = o(s); return schedOf(s).est || (statusOf(s) === 'graduated' && (!x.exam_status || !x.job_status || x.job_status === 'unknown')); });
+    rows.sort(function (a, b) { return (a.last_name + ' ' + a.first_name).localeCompare(b.last_name + ' ' + b.first_name); });
+    var stText = function (s) { var st = statusOf(s); return st === 'graduated' ? 'Graduated ' + fmtShort(s.status_date) + (gradOk(s) ? '' : ' (after deadline)') : st === 'left' ? 'Left ' + fmtShort(s.status_date) : st === 'leave' ? 'On leave' : 'Still enrolled'; };
+    body.innerHTML = '<div class="toolbar noprint" style="align-items:flex-end"><div class="field" style="max-width:200px"><label for="oy">Scheduled to finish in</label><select id="oy">' + years.map(function (y) { return '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field" style="max-width:230px"><label for="ow">Hours a week (for estimates)</label><input id="ow" type="number" min="5" max="60" value="' + OUT.weekly + '"></div>' +
+      '<label class="impchk" style="margin:0 0 10px"><input type="checkbox" id="oonly"' + (OUT.only ? ' checked' : '') + '> Show only students missing information</label>' +
+      '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="ocsv" type="button">Download spreadsheet</button><button class="btn" id="oprint" type="button">Print / PDF</button></div></div>' +
+      '<h2 style="margin:0">Outcomes for students scheduled to finish in ' + Y + '</h2><div class="muted" style="font-size:14px;margin-bottom:12px">Counted the NACCAS way: graduation, state board and jobs count through Nov 30, ' + (Y + 1) + '. Check these against your annual report instructions before filing.</div>' +
+      '<div class="otiles">' + tile('Graduation', I2, I1, 50, 'graduated') + tile('Placement', I4, I3, 60, 'eligible graduates working') + tile('Licensure', I6, I5, 70, 'who took the exam passed') + '</div>' +
+      '<div class="oitems"><span>Item 1 · Scheduled to graduate: <b>' + I1 + '</b></span><span>Item 2 · Graduated: <b>' + I2 + '</b></span><span>Item 3 · Eligible for placement: <b>' + I3 + '</b></span><span>Item 4 · Placed: <b>' + I4 + '</b></span><span>Item 5 · Took the exam: <b>' + I5 + '</b></span><span>Item 6 · Passed: <b>' + I6 + '</b></span><span>Left off (exempt): <b>' + exempted.length + '</b></span></div>' +
+      ((noExam || unknownJob || est) ? '<div class="flag" style="margin:10px 0"><div><div class="t">Missing information</div><div class="d">' + [noExam ? noExam + ' graduate' + (noExam === 1 ? '' : 's') + ' with no state board result' : '', unknownJob ? unknownJob + ' with no job information' : '', est ? est + ' with an estimated scheduled graduation date (enter the contract end date for the real one)' : ''].filter(Boolean).join(' · ') + '</div></div></div>' : '') +
+      '<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>Scheduled to finish</th><th>Status</th><th>State board</th><th>Job</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (s) {
+        var x = o(s), sc = schedOf(s), g = statusOf(s) === 'graduated';
+        return '<tr class="' + (can('students_edit') ? 'clickable' : '') + '" data-os="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(listName(s)) + (x.exempt_reason ? ' <span class="chip">Exempt: ' + esc(x.exempt_reason) + '</span>' : '') + '</th>' +
+          '<td>' + fmtShort(sc.date) + (sc.est ? ' <span class="d" title="' + esc(sc.how) + '">est.</span>' : '') + '</td><td>' + esc(stText(s)) + '</td>' +
+          '<td>' + (g ? (esc(examText(x)) || '<span style="color:#B45309">Not entered</span>') : '—') + '</td><td>' + (g ? (esc(jobText(x)) || '<span style="color:#B45309">Not entered</span>') : '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="muted">' + (OUT.only ? 'Nothing missing.' : 'No students scheduled to finish in ' + Y + '.') + '</td></tr>') + '</tbody></table></div>' +
+      (noDate.length ? '<div class="muted" style="font-size:13px;margin-top:10px">' + noDate.length + ' former student' + (noDate.length === 1 ? '' : 's') + ' have no start or scheduled date, so they can’t be placed in a year. Open them to add a scheduled graduation date.</div>' : '');
+    body.querySelector('#oy').onchange = function () { OUT.year = Number(this.value); viewOutcomes(body); };
+    body.querySelector('#ow').onchange = function () { var v = Number(this.value); if (v >= 5 && v <= 60) { OUT.weekly = v; try { localStorage.setItem('va_out_weekly', v); } catch (e) {} } viewOutcomes(body); };
+    body.querySelector('#oonly').onchange = function () { OUT.only = this.checked; viewOutcomes(body); };
+    if (can('students_edit')) body.querySelectorAll('[data-os]').forEach(function (tr) { tr.onclick = function () { outcomeForm(S.studentById[tr.dataset.os], function () { viewOutcomes(body); }); }; });
+    body.querySelector('#oprint').onclick = function () { window.print(); };
+    body.querySelector('#ocsv').onclick = function () {
+      var all = inCohort.concat(exempted);
+      var lines = [['Student', 'Student ID', 'Scheduled to finish', 'Estimated?', 'Status', 'Graduated by Nov 30 ' + (Y + 1), 'Exempt', 'Eligible for placement', 'Placed', 'Employer', 'Took state board', 'Passed', 'License number']].concat(all.map(function (s) {
+        var x = o(s), sc = schedOf(s), g = gradOk(s);
+        return [listName(s), s.student_code, sc.date, sc.est ? 'Yes' : '', stText(s), g ? 'Y' : 'N', x.exempt_reason || '', g ? (x.job_status === 'not_eligible' ? 'N: ' + (x.job_reason || '') : 'Y') : '', g ? (x.job_status === 'placed' ? 'Y' : 'N') : '', x.employer || '',
+          g ? (x.exam_status === 'passed' || x.exam_status === 'not_passed' ? 'Y' : 'N') : '', g ? (x.exam_status === 'passed' ? 'Y' : 'N') : '', x.license_no || ''];
+      }));
+      var csv = lines.map(function (l) { return l.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Outcomes ' + Y + '.csv'; document.body.appendChild(a); a.click(); a.remove();
     };
   }
 

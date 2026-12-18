@@ -14,14 +14,14 @@
   // Fields each kind can use: [key, label, required]
   var FIELDS = {
     students: [['name', 'Name (both names in one column)'], ['first', 'First name'], ['last', 'Last name'], ['code', 'Student ID', 1], ['start', 'Start / entry date', 1],
-      ['end', 'Graduation or drop date'], ['hours', 'Hours they already have'], ['program', 'Program or class'], ['status', 'Status'], ['email', 'Email']],
+      ['end', 'Graduation or drop date'], ['sched', 'Scheduled graduation (contract end)'], ['hours', 'Hours they already have'], ['program', 'Program or class'], ['status', 'Status'], ['email', 'Email']],
     clients: [['name', 'Name (both names in one column)'], ['first', 'First name'], ['last', 'Last name'], ['phone', 'Phone'], ['email', 'Email'], ['notes', 'Notes']]
   };
   var GUESS = {
     name: /^(student|client|customer)?\s*(full\s*)?name$|^name\b|student name|client name/i,
     first: /first/i, last: /^last\s*name$|^last$|surname/i,
     code: /student\s*(id|#|no|number)|^id$|^id\s*(#|no|number)/i,
-    start: /entry|^start|enroll|begin/i,
+    start: /entry|^start|enroll|begin|contract\s*start/i, sched: /contract\s*(end|grad|comp)|expected|sched|anticipat|projected|^contract$/i,
     end_graduated: /grad|complet/i, end_dropped: /withdr|drop|termin|^lda$|last\s*day/i,
     hours: /hours|hrs/i, program: /program|class|course|shift/i, status: /status/i,
     email: /e-?mail/i, phone: /phone|cell|mobile|tel/i, notes: /note|comment/i
@@ -252,7 +252,7 @@
         if (nm.odd) { r.state = 'warn'; r.notes.push('Check how the name was split'); }
         if (isStudents()) {
           r.code = txt(g('code')); r.start = toDate(g('start')); r.end = toDate(g('end')); r.hours = toHours(g('hours'));
-          r.program = txt(g('program')); r.email = txt(g('email'));
+          r.program = txt(g('program')); r.email = txt(g('email')); r.sched = toDate(g('sched'));
           var sk = statusKind(g('status'));
           if (st.map.status != null && sk && sk !== st.kind) { r.state = 'skip'; r.reason = 'Status in the file is “' + txt(g('status')) + '”'; }
           else if (!r.first) { r.state = 'skip'; r.reason = 'No first name'; }
@@ -396,6 +396,8 @@
             if (x.error) throw x.error;
             res.added += x.data.added; res.updated += x.data.updated; res.skipped = res.skipped.concat(x.data.skipped || []);
           }
+          var sch = rows.filter(function (r) { return r.sched; }).map(function (r) { return { code: r.code, sched: r.sched }; });
+          for (var k = 0; k < sch.length; k += 400) { var z = await sb.rpc('va_import_sched', { p_rows: sch.slice(k, k + 400) }); if (z.error) throw z.error; }
         } else {
           var cp = rows.map(function (r) { return { row: r.row, first: r.first, last: r.last, phone: r.phone, email: r.email, notes: r.notesText }; });
           for (var j = 0; j < cp.length; j += 400) {
