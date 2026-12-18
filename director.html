@@ -189,6 +189,29 @@ th.num .sorth { display: inline-block; }
 .payrow { display: flex; gap: 10px; margin-top: 4px; }
 .paybtn { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: 700 15px Inter, sans-serif; color: var(--ink); cursor: pointer; }
 .paybtn.on { border: 2px solid var(--teal); background: #F0FAF8; color: var(--teal); }
+/* Register-style service tiles and running ticket */
+.svctiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
+.svctile { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 86px; padding: 12px 14px; border: 1px solid #D5DBE5; border-radius: 14px; background: #fff; font: 600 15px Inter, sans-serif; color: var(--ink); text-align: left; cursor: pointer; }
+.svctile:hover { border-color: var(--teal); }
+.svctile .p { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; font-weight: 700; }
+.svctile .m { position: absolute; right: 12px; bottom: 14px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.svctile.on { border: 2px solid var(--teal); background: #F0FAF8; padding: 11px 13px; }
+.svctile.on::after { content: '✓'; position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.svctile.on .m { right: 11px; bottom: 13px; }
+.modal.regmodal { max-width: 1040px; width: calc(100vw - 24px); padding: 0; gap: 0; flex-direction: row; }
+.regmodal .regl { flex: 1 1 auto; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.regmodal .regr { flex: 0 0 360px; background: #F7F8FA; border-left: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.regmodal .regr .row { flex-direction: column; }
+.regmodal .regr .row .btn { width: 100%; flex: 0 0 auto; }
+.rlines .li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; padding: 9px 0; border-bottom: 1px dashed #D5DBE5; }
+.rlines .li .x { border: 0; background: none; color: #9AA3B5; font-size: 18px; cursor: pointer; padding: 0 2px 0 8px; }
+.rlines .li .x:hover { color: #B91C1C; }
+.rlines .empty { font-size: 14px; color: var(--muted); padding: 8px 0; }
+.rtot { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 2px solid var(--ink); }
+.rtot span:first-child { font-weight: 700; font-size: 16px; }
+.rtot .big { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 36px; font-weight: 700; }
+.dtk .tktot { float: right; font-weight: 700; }
+@media (max-width: 760px) { .modal.regmodal { flex-direction: column; } .regmodal .regr { flex: 0 0 auto; border-left: 0; border-top: 1px solid var(--line); } }
 .cwrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .cl-list { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .cl-detail { flex: 0 1 420px; min-width: 280px; display: flex; flex-direction: column; gap: 10px; }
@@ -243,6 +266,15 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   main { padding: 18px 14px; }
   #clockbar { padding: 14px 14px 0; }
 }
+.fsbtn { display: inline-flex; align-items: center; gap: 6px; }
+body.kiosk .shell { flex-direction: column; flex-wrap: nowrap; }
+body.kiosk .side { max-width: none; flex: 0 0 auto; padding: 10px 18px; position: sticky; top: 0; z-index: 30; }
+body.kiosk .side .menubtn { display: flex; }
+body.kiosk .side .mbody { display: none; padding: 8px 0 6px; max-height: calc(100dvh - 70px); overflow: auto; }
+body.kiosk .side.open .mbody { display: flex; }
+body.kiosk .side .foot { display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px; }
+body.kiosk .side .foot .clockbtn, body.kiosk .side .foot .who { grid-column: 1 / -1; }
+body.kiosk main { padding: 20px 22px; }
 @media (max-width: 900px) { .logwrap { flex-direction: column; align-items: stretch; } .logwrap .logmain, .logwrap .logside { flex: 0 0 auto; width: 100%; } .logwrap .logside { order: -1; } }
 @media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
 </style>
@@ -256,6 +288,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
+    <a class="nav kio" href="#appts" data-v="appts" id="navappts" hidden>Appointments</a>
+    <a class="nav kio" href="#closeout" data-v="closeout" hidden>Close out the day</a>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
     <a class="nav" href="#log" data-v="log" data-p="services_log" hidden>Log services</a>
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
@@ -312,8 +346,40 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   menubtn.onclick = function () { setMenu(!side.classList.contains('open')); };
   window.addEventListener('hashchange', function () { setMenu(false); });
   document.getElementById('mbody').addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-  document.getElementById('out').onclick = VA.signOut;
-  document.getElementById('acct').onclick = function () { VA.accountModal(who); };
+  // A front desk login (clinic only, no student records) needs the instructor PIN to sign out or open My account,
+  // so students running the desk can't sign it out or change its password.
+  function deskLocked() { return can('clinic') && !can('clinic_setup') && !can('students_view'); }
+  async function pinGate(fn) {
+    if (!deskLocked()) return fn();
+    var st = (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings : (((await sb.rpc('va_clinic_settings')).data || {}).settings || {});
+    if (!st.has_pin) return fn();
+    withPin(function () { fn(); }, st);
+  }
+  document.getElementById('out').onclick = function () { pinGate(VA.signOut); };
+  // Kiosk look: the front desk login gets a slim top bar with a menu instead of the side menu
+  if (deskLocked()) {
+    document.body.classList.add('kiosk');
+    document.querySelectorAll('.nav.kio').forEach(function (a) { a.hidden = false; });
+  }
+  // Full screen + keep the monitor awake (Front desk page). Esc leaves full screen; the button comes back.
+  var wake = null;
+  async function keepAwake() {
+    if (wake || document.hidden || !('wakeLock' in navigator)) return;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', function () { wake = null; }); } catch (e) {}
+  }
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function fsSync() { var b = document.getElementById('deskfs'); if (b) b.hidden = isFs(); }
+  async function goFull() {
+    keepAwake();
+    var d = document.documentElement;
+    try { if (d.requestFullscreen) await d.requestFullscreen(); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); }
+    catch (e) { var b = document.getElementById('deskfs'); if (b) b.textContent = 'Press F11 for full screen'; }
+  }
+  document.addEventListener('fullscreenchange', fsSync);
+  document.addEventListener('webkitfullscreenchange', fsSync);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (isFs() || deskLocked())) keepAwake(); });
+  if (deskLocked()) { document.addEventListener('click', keepAwake); keepAwake(); }
+  document.getElementById('acct').onclick = function () { pinGate(function () { VA.accountModal(who); }); };
 
   var S = {};   // everything loaded from the database
   var main = document.getElementById('main');
@@ -3151,10 +3217,10 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   function payWays() { var st = DB.settings; return ['card', 'cash', 'other'].filter(function (k) { return st[k]; }); }
 
   // Instructor PIN: only needed when the login doesn't have Clinic setup access
-  function withPin(fn) {
+  function withPin(fn, stIn) {
     if (can('clinic_setup')) return fn(null);
     if (pinVal && Date.now() < pinUntil) return fn(pinVal);
-    if (!DB.settings.has_pin) { VA.toast('Ask your director to set an instructor PIN in School settings → Clinic.', true); return; }
+    if (!(stIn || DB.settings).has_pin) { VA.toast('Ask your director to set an instructor PIN in School settings → Clinic.', true); return; }
     var m = VA.modal('<h2>Instructor PIN</h2><div class="field"><label for="pinv">PIN</label><input id="pinv" type="password" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="error-box" id="pine" hidden></div><div class="row"><button class="btn secondary" id="pinx" type="button">Cancel</button><button class="btn" id="pins" type="button">OK</button></div>');
     var inp = m.el.querySelector('#pinv'); inp.focus();
@@ -3197,6 +3263,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var b = VA.must(await sb.rpc('va_clinic_board'));
     if (await placeNewcomers(b)) b = VA.must(await sb.rpc('va_clinic_board'));
     b.appts = [];
+    // Service times (for the tiles) come from the clinic settings; fetched once per page load
+    if (!fetchBoard.mins) { var cs = await sb.rpc('va_clinic_settings'); fetchBoard.mins = {}; ((cs.data || {}).menu || []).forEach(function (m) { fetchBoard.mins[m.id] = m.minutes; }); }
+    (b.menu || []).forEach(function (m) { if (m.minutes == null) m.minutes = fetchBoard.mins[m.id] || null; });
     if (apptsOn()) { var ar = await sb.rpc('va_appt_day', { p_day: null }); if (!ar.error) b.appts = ar.data.appts; }
     DB = b; return b;
   }
@@ -3373,23 +3442,24 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     function ticketCard(t) {
       var svc = t.items.map(function (i) { return esc(i.name); }).join(', ') || '—';
+      var tot = t.items.reduce(function (n, i) { return n + Number(i.price || 0); }, 0), tt = t.items.length ? '<span class="tktot">' + money(t.status === 'done' ? t.total : tot) + '</span>' : '';
       var paid = t.paid_method ? ' · <b class="paid">Paid · ' + payLabel(t.paid_method) + '</b>' : '';
       if (t.status === 'waiting') {
         var sg = suggestFor(t, b), rq = t.requested_student_id ? sname(t.requested_student_id) : null;
-        return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.kind === 'appointment' ? '<span class="chip appt">Appt</span> ' : 'Walk-in · ') + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
+        return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + tt + '</b><span class="d">' + (t.kind === 'appointment' ? '<span class="chip appt">Appt</span> ' : 'Walk-in · ') + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
           '<span>' + svc + paid + '</span>' + needLine(t) +
           (sg ? '<button type="button" class="btn small" data-asg="' + t.id + '" data-st="' + sg.student_id + '">Assign ' + esc(sg.name.split(' ')[0]) + '</button>'
               : '<span class="d">' + (rq ? esc(rq.split(' ')[0]) + ' isn’t free yet' : 'No one is free yet') + '</span>') + '</div>';
       }
       if (t.status === 'with') {
         var m = mins(t.assigned_at), late = m >= Number(st.check_minutes || 45);
-        return '<div class="dtk' + (late ? ' late' : '') + '" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">with <b>' + esc(sname(t.student_id)) + '</b> · ' + m + ' min</span>' +
+        return '<div class="dtk' + (late ? ' late' : '') + '" data-tk="' + t.id + '"><b>' + esc(t.client_name) + tt + '</b><span class="d">with <b>' + esc(sname(t.student_id)) + '</b> · ' + m + ' min</span>' +
           '<span>' + svc + paid + '</span>' + needLine(t) + (late ? '<span class="d" style="color:#B45309;font-weight:600">Past ' + st.check_minutes + ' minutes. Check on them?</span>' : '') +
           '<button type="button" class="btn secondary small" data-done="' + t.id + '">Done</button></div>';
       }
       if (t.status === 'checkout') {
-        return '<div class="dtk sel" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">by ' + esc(sname(t.student_id)) + ' · done ' + esc(C.fmtTime(t.done_at, tz())) + '</span>' +
-          '<span>' + svc + ' · ' + money(t.total) + '</span>' + needLine(t) + '<button type="button" class="btn small" data-co="' + t.id + '">Check out</button></div>';
+        return '<div class="dtk sel" data-tk="' + t.id + '"><b>' + esc(t.client_name) + tt + '</b><span class="d">by ' + esc(sname(t.student_id)) + ' · done ' + esc(C.fmtTime(t.done_at, tz())) + '</span>' +
+          '<span>' + svc + '</span>' + needLine(t) + '<button type="button" class="btn small" data-co="' + t.id + '">Check out</button></div>';
       }
       return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span></div>';
     }
@@ -3399,7 +3469,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     main.innerHTML = '<div class="head"><div><h1>Front desk</h1><div class="sub">' + esc(today) + (b.floor.name ? ' · ' + esc(b.floor.name) + ' on the floor' : '') + '</div></div>' +
       '<div class="deskact"><div class="dsearch"><input id="dq" type="search" placeholder="Find a client (name or phone)" aria-label="Find a client" autocomplete="off"><div id="dqr" class="dqr" hidden></div></div>' +
-      (apptsOn() ? '<a class="btn secondary" href="#appts">Appointments</a>' : '') + '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
+      (apptsOn() ? '<a class="btn secondary" href="#appts">Appointments</a>' : '') + '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn secondary fsbtn" id="deskfs" type="button"' + (isFs() ? ' hidden' : '') + '>⛶ Full screen</button><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
       (!b.menu.length ? '<div class="error-box">Add your services and prices first: School settings → Clinic.</div>' : '') +
       '<div class="dboard">' + rot + col('Waiting', byStatus.waiting, apptsOn() ? VAAppts.comingUp(b.appts) : '') + col('With student', byStatus.with) +
       (st.pay_when === 'checkout' ? col('Check out', byStatus.checkout) : '') +
@@ -3409,6 +3479,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     // ---- wiring
     document.getElementById('walkin').onclick = function () { walkinForm(null); };
+    document.getElementById('deskfs').onclick = goFull;
+    var na = document.getElementById('navappts'); if (na && deskLocked()) na.hidden = !apptsOn();
     deskSearch();
     var fs = document.getElementById('floorsel');
     fs.onchange = function () {
@@ -3517,7 +3589,22 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   }
 
   function chipsHtml(menu, picked) {
-    return '<div class="svcchips">' + menu.map(function (s) { return '<button type="button" class="svcchip' + (picked.indexOf(s.id) !== -1 ? ' on' : '') + '" data-svc="' + s.id + '" aria-pressed="' + (picked.indexOf(s.id) !== -1) + '">' + esc(s.name) + ' ' + money(s.price) + '</button>'; }).join('') + '</div>';
+    return '<div class="svctiles">' + menu.map(function (s) { var on = picked.indexOf(s.id) !== -1;
+      return '<button type="button" class="svctile' + (on ? ' on' : '') + '" data-svc="' + s.id + '" aria-pressed="' + on + '"><span>' + esc(s.name) + '</span><span class="p">' + money(s.price) + '</span>' +
+        (s.minutes ? '<span class="m">' + s.minutes + ' min</span>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  // Running ticket: each picked service with its price, × to take it off, and the total
+  function rcptTotal(root) { var ids = readChips(root); return DB.menu.filter(function (s) { return ids.indexOf(s.id) !== -1; }).reduce(function (n, s) { return n + Number(s.price || 0); }, 0); }
+  function drawRcpt(root) {
+    var box = root.querySelector('.rlines'), ids = readChips(root), list = DB.menu.filter(function (s) { return ids.indexOf(s.id) !== -1; });
+    if (box) {
+      box.innerHTML = list.length ? list.map(function (s) { return '<div class="li"><span>' + esc(s.name) + '</span><span>' + money(s.price) + '<button type="button" class="x" data-unsvc="' + s.id + '" aria-label="Take off ' + esc(s.name) + '">×</button></span></div>'; }).join('')
+        : '<div class="empty">Tap a service to add it.</div>';
+      box.querySelectorAll('[data-unsvc]').forEach(function (x) { x.onclick = function () { var c = root.querySelector('[data-svc="' + x.dataset.unsvc + '"]'); if (c) c.click(); }; });
+    }
+    var mins2 = list.reduce(function (n, s) { return n + Number(s.minutes || 0); }, 0), sm = root.querySelector('.rsum');
+    if (sm) sm.textContent = list.length ? list.length + ' service' + (list.length === 1 ? '' : 's') + (mins2 ? ' · about ' + (mins2 >= 60 ? Math.floor(mins2 / 60) + ' hr' + (mins2 % 60 ? ' ' + (mins2 % 60) + ' min' : '') : mins2 + ' min') : '') : '';
+    root.querySelectorAll('.rbig').forEach(function (x) { x.textContent = money(rcptTotal(root)); });
   }
   function bindChips(root) {
     root.querySelectorAll('[data-svc]').forEach(function (c) { c.onclick = function () { c.classList.toggle('on'); c.setAttribute('aria-pressed', c.classList.contains('on')); if (root.onChipChange) root.onChipChange(); }; });
@@ -3531,14 +3618,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   function walkinForm(client, typed) {
     var b = DB, st = b.settings, chosen = client, ways = payWays();
     var present = b.present.slice().sort(function (a, c) { return a.name < c.name ? -1 : 1; });
-    var m = VA.modal('<h2>' + (client ? 'Check in ' + esc(client.first_name + ' ' + client.last_name) : 'Walk-in') + '</h2>' +
+    var m = VA.modal('<div class="regl"><h2>' + (client ? 'Check in ' + esc(client.first_name + ' ' + client.last_name) : 'Walk-in') + '</h2>' +
       '<div id="wcl"></div>' +
-      '<div class="field"><span class="label-caps">Service</span>' + chipsHtml(b.menu, []) + '</div>' +
+      '<div class="field"><span class="label-caps">Tap services</span>' + chipsHtml(b.menu, []) + '</div></div>' +
+      '<div class="regr"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Ticket</b><span class="muted" style="font-size:13px">' + esc(new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span></div>' +
+      '<div class="rlines"></div><div class="muted rsum" style="font-size:13px"></div>' +
+      '<div class="rtot"><span>Total</span><span class="big rbig">$0.00</span></div>' +
       (st.pay_when === 'checkin' ? '<div class="field"><span class="label-caps">Paid with</span>' + payHtml(ways.length === 1 ? ways[0] : null) + '</div>' : '') +
       '<div class="field"><label for="wst">Student</label><select id="wst"></select></div>' +
-      '<div class="error-box" id="we" hidden></div>' +
-      '<div class="row"><button class="btn secondary" id="wx" type="button">Cancel</button><button class="btn secondary" id="ww" type="button">Add to waiting</button><button class="btn" id="wa" type="button">Assign</button></div>');
-    var el = m.el;
+      '<div class="error-box" id="we" hidden></div><div style="flex:1"></div>' +
+      '<div class="row"><button class="btn" id="wa" type="button">Assign</button><button class="btn secondary" id="ww" type="button">Add to waiting</button><button class="btn secondary" id="wx" type="button">Cancel</button></div></div>');
+    var el = m.el; el.classList.add('regmodal');
+    function addTot() { var bt = el.querySelector('#wa'), tot = rcptTotal(el); bt.textContent = bt.textContent.replace(/ · \$[\d.,]+$/, '') + (tot > 0 ? ' · ' + money(tot) : ''); }
+    el.onChipChange = function () { drawRcpt(el); addTot(); };
     function drawClient() {
       var box = el.querySelector('#wcl');
       if (chosen) {
@@ -3571,7 +3663,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       q.focus();
     }
     drawClient();
-    bindChips(el); if (st.pay_when === 'checkin') bindPay(el);
+    bindChips(el); drawRcpt(el); if (st.pay_when === 'checkin') bindPay(el);
     var sel = el.querySelector('#wst');
     function drawStudents() {
       var nx = suggestFor(null, DB), busy = {};
@@ -3581,9 +3673,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var who = sel.value ? present.find(function (p) { return p.student_id === sel.value; }) : nx;
       var btn = el.querySelector('#wa'), free = who && !busy[who.student_id] && !who.off_floor;
       btn.textContent = who ? 'Assign to ' + who.name.split(' ')[0] + ' now' : 'Assign';
-      btn.disabled = !free;
+      btn.disabled = !free; addTot();
     }
-    sel.onchange = function () { var v = sel.value; drawStudents(); sel.value = v; var who = v ? present.find(function (p) { return p.student_id === v; }) : suggestFor(null, DB); var btn = el.querySelector('#wa'); var busy = DB.tickets.some(function (x) { return x.status === 'with' && who && x.student_id === who.student_id; }); btn.textContent = who ? 'Assign to ' + who.name.split(' ')[0] + ' now' : 'Assign'; btn.disabled = !who || busy || who.off_floor; };
+    sel.onchange = function () { var v = sel.value; drawStudents(); sel.value = v; var who = v ? present.find(function (p) { return p.student_id === v; }) : suggestFor(null, DB); var btn = el.querySelector('#wa'); var busy = DB.tickets.some(function (x) { return x.status === 'with' && who && x.student_id === who.student_id; }); btn.textContent = who ? 'Assign to ' + who.name.split(' ')[0] + ' now' : 'Assign'; btn.disabled = !who || busy || who.off_floor; addTot(); };
     drawStudents();
     el.querySelector('#wx').onclick = m.close;
     async function save(assign) {
@@ -3615,12 +3707,14 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     var opts = function (cur, blank) { return '<option value="">' + blank + '</option>' + present.map(function (p) { return '<option value="' + p.student_id + '"' + (cur === p.student_id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); };
     var m = VA.modal('<h2>' + esc(t.client_name) + '</h2>' + (t.client_notes ? '<div class="muted" style="font-size:14px">Notes: ' + esc(t.client_notes) + '</div>' : '') +
       '<div class="field"><span class="label-caps">Services</span>' + chipsHtml(b.menu, picked) + '</div>' +
+      '<div class="rtot"><span>Total</span><span class="big rbig" style="font-size:28px"></span></div>' +
       (t.status !== 'checkout' ? '<div class="field"><label for="tst">Student</label><select id="tst">' + opts(t.student_id, 'Not assigned (waiting)') + '</select></div>' : '') +
       (st.multi_student && t.status === 'with' ? '<div class="field"><span class="label-caps">A second student on part of it</span>' + t.items.map(function (i) {
         return '<div class="row" style="align-items:center"><span style="flex:1">' + esc(i.name) + '</span><select data-item="' + i.id + '" style="flex:1">' + opts(i.student_id, 'Same student') + '</select></div>'; }).join('') + '</div>' : '') +
       '<div class="error-box" id="te" hidden></div>' +
       '<div class="row"><button class="btn danger" id="tc" type="button">Left without a service</button><button class="btn secondary" id="tx" type="button">Close</button><button class="btn" id="ts" type="button">Save</button></div>');
     var el = m.el; bindChips(el);
+    el.onChipChange = function () { drawRcpt(el); }; drawRcpt(el);
     el.querySelector('#tx').onclick = m.close;
     el.querySelector('#tc').onclick = async function () {
       if (!confirm(t.client_name + ' left without a service?')) return;
@@ -3648,15 +3742,18 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // Paid at the end (schools set to "At check-out")
   function checkoutForm(t) {
     var b = DB, picked = t.items.map(function (i) { return i.clinic_service_id; }).filter(Boolean), ways = payWays();
-    var m = VA.modal('<h2>Check out ' + esc(t.client_name) + '</h2><div class="muted" style="font-size:14px">Serviced by ' + esc(sname(t.student_id)) + '</div>' +
-      '<div class="field"><span class="label-caps">Services</span>' + chipsHtml(b.menu, picked) + '</div>' +
-      '<div class="line" style="font-size:20px;font-weight:700;border-top:1px solid var(--line);padding-top:10px"><span>Total</span><span id="cot"></span></div>' +
+    var m = VA.modal('<h2>Check out</h2><div class="muted" style="font-size:14px;margin-top:-8px">' + esc(t.client_name) + ' · served by ' + esc(sname(t.student_id)) + '</div>' +
+      '<div><div class="rlines"></div><button type="button" class="lnk" id="coadd" style="color:var(--teal);font-weight:600;padding:10px 0;border:0;background:none;cursor:pointer;font-size:15px">+ Add a service</button>' +
+      '<div id="cotiles" hidden>' + chipsHtml(b.menu, picked) + '</div></div>' +
+      '<div class="rtot"><span>Total due</span><span class="big rbig"></span></div>' +
       '<div class="field"><span class="label-caps">Paid with</span>' + payHtml(ways.length === 1 ? ways[0] : null) + '</div>' +
-      '<div class="muted" style="font-size:13px">Run the card on your card machine as usual. This just records it.</div>' +
+      '<div class="muted" id="conote" style="font-size:13px">Run the card on your card machine as usual. This just records it.</div>' +
       '<div class="error-box" id="coe" hidden></div><div class="row"><button class="btn secondary" id="cox" type="button">Cancel</button><button class="btn" id="cos" type="button">Paid · finish</button></div>');
     var el = m.el;
-    var total = function () { var ids = readChips(el); el.querySelector('#cot').textContent = money(b.menu.filter(function (s) { return ids.indexOf(s.id) !== -1; }).reduce(function (n, s) { return n + Number(s.price); }, 0)); };
-    el.onChipChange = total; bindChips(el); bindPay(el); total();
+    var note = function () { var p2 = readPay(el), tot = money(rcptTotal(el)); el.querySelector('#conote').textContent = p2 === 'card' ? 'Run ' + tot + ' on the card machine. This just records it.' : p2 === 'cash' ? 'Collect ' + tot + ' in cash.' : p2 ? 'Collect ' + tot + '.' : 'Pick how they paid.'; };
+    el.onChipChange = function () { drawRcpt(el); note(); }; bindChips(el); bindPay(el); drawRcpt(el); note();
+    el.querySelectorAll('[data-pay]').forEach(function (x) { var f = x.onclick; x.onclick = function () { f(); note(); }; });
+    el.querySelector('#coadd').onclick = function () { var tl = el.querySelector('#cotiles'); tl.hidden = !tl.hidden; this.textContent = tl.hidden ? '+ Add a service' : 'Hide services'; };
     el.querySelector('#cox').onclick = m.close;
     el.querySelector('#cos').onclick = async function () {
       var e = el.querySelector('#coe'), svc = readChips(el), pay = readPay(el);
