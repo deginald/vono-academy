@@ -174,7 +174,9 @@ th.num .sorth { display: inline-block; }
 .dtk { background: #fff; color: var(--ink); border-radius: 12px; padding: 12px; box-shadow: 0 1px 2px rgba(20,33,61,.08); display: flex; flex-direction: column; gap: 6px; font-size: 14px; cursor: pointer; }
 .dtk b { font-size: 15px; } .dtk .d { font-size: 13px; color: var(--muted); } .dtk .d b { font-size: 13px; color: var(--ink); }
 .dtk .paid { color: #15803D; font-size: 13px; }
-.dtk.up { border: 2px solid #E3B341; } .dtk.dim { opacity: .62; } .dtk.late { border: 2px solid #F59E0B; } .dtk.sel { border: 2px solid var(--teal); }
+.dtk.up { border: 2px solid #E3B341; } .dtk.dim { opacity: .62; } .dtk.late { border: 2px solid #DC2626; background: #FEF2F2; } .dtk.dim.late { opacity: 1; }
+.latechip { align-self: flex-start; display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 700; background: #B91C1C; color: #fff; animation: latepulse 2s ease-in-out infinite; }
+@keyframes latepulse { 50% { background: #DC2626; box-shadow: 0 0 0 4px rgba(220,38,38,.25); } } .dtk.sel { border: 2px solid var(--teal); }
 .dcol.rot .dtk { cursor: default; }
 .dcol.rot .dtk.up { background: #E3B341; color: #1F1300; border: 0; padding: 14px; box-shadow: 0 0 0 3px rgba(227,179,65,.35); }
 .dcol.rot .dtk.up b { font-size: 18px; } .dcol.rot .dtk.up .d, .dcol.rot .dtk.up .lnk, .dcol.rot .dtk.up .ar { color: #1F1300; }
@@ -3430,11 +3432,12 @@ body.kiosk main { padding: 20px 22px; }
       (b.floor.manual ? '<option value="__auto">Back to automatic</option>' : '') + '</select></label>' +
       (line.length ? line.filter(function (p) { return !p.off_floor; }).map(function (p, i) {
         var bz = busy[p.student_id];
-        var isUp = next && next.student_id === p.student_id;
-        return '<div class="dtk' + (isUp ? ' up' : '') + (bz ? ' dim' : '') + '">' + (isUp ? '<span class="upbadge">UP NEXT</span>' : '') + '<div class="dtop"><b>' + (i + 1) + ' · ' + esc(p.name) + '</b>' +
+        var isUp = next && next.student_id === p.student_id, bzm = bz ? mins(bz.assigned_at) : 0, bzLate = bz && bzm >= Number(st.check_minutes || 45);
+        return '<div class="dtk' + (isUp ? ' up' : '') + (bz ? ' dim' : '') + (bzLate ? ' late' : '') + '">' + (isUp ? '<span class="upbadge">UP NEXT</span>' : '') + '<div class="dtop"><b>' + (i + 1) + ' · ' + esc(p.name) + '</b>' +
           '<span class="arrows"><button type="button" class="ar" data-up="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' up">▲</button><button type="button" class="ar" data-dn="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' down">▼</button></span></div>' +
-          '<span class="d">' + (bz ? 'With ' + esc(bz.client_name) + ' · ' + mins(bz.assigned_at) + ' min' : 'Waiting for a client') +
-          (p.requests ? ' · <b>' + p.requests + ' request' + (p.requests === 1 ? '' : 's') + ' waiting</b>' : '') + '</span>' +
+          (bzLate ? '<span class="latechip">With ' + esc(bz.client_name) + ' · ' + bzm + ' min · check on them</span>' : '') +
+          '<span class="d">' + (bzLate ? '' : bz ? 'With ' + esc(bz.client_name) + ' · ' + bzm + ' min' : 'Waiting for a client') +
+          (p.requests ? (bzLate ? '' : ' · ') + '<b>' + p.requests + ' request' + (p.requests === 1 ? '' : 's') + ' waiting</b>' : '') + '</span>' +
           '<span class="lnks"><button type="button" class="lnk" data-off="' + p.student_id + '">Off the floor</button>' +
           (desk ? '<button type="button" class="lnk" data-left="' + p.student_id + '" data-nm="' + esc(p.name) + '">Left for the day</button>' : '') + '</span></div>';
       }).join('') : '<div class="d" style="color:#C9D0E4">' + (desk ? 'No one on the floor yet.' : 'No one from this class is clocked in.') + '</div>') +
@@ -3458,7 +3461,7 @@ body.kiosk main { padding: 20px 22px; }
       if (t.status === 'with') {
         var m = mins(t.assigned_at), late = m >= Number(st.check_minutes || 45);
         return '<div class="dtk' + (late ? ' late' : '') + '" data-tk="' + t.id + '"><b>' + esc(t.client_name) + tt + '</b><span class="d">with <b>' + esc(sname(t.student_id)) + '</b> · ' + m + ' min</span>' +
-          '<span>' + svc + paid + '</span>' + needLine(t) + (late ? '<span class="d" style="color:#B45309;font-weight:600">Past ' + st.check_minutes + ' minutes. Check on them?</span>' : '') +
+          '<span>' + svc + paid + '</span>' + needLine(t) + (late ? '<span class="latechip">' + m + ' min · check on them</span>' : '') +
           '<button type="button" class="btn secondary small" data-done="' + t.id + '">Done</button></div>';
       }
       if (t.status === 'checkout') {

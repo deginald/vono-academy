@@ -26,8 +26,13 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
 .row.next { background: #E3B341; color: #1F1300; font-size: 4vh; font-weight: 800; padding: 2.4vh 2vh; box-shadow: 0 0 0 .5vh rgba(227,179,65,.35); }
 .row.next .n, .row.next .s { color: #1F1300; font-weight: 800; letter-spacing: .06em; }
 .row .n { color: #B6C0D6; margin-right: 1.4vw; font-weight: 700; }
-.row .s { font-size: 2.2vh; color: #C9D0E4; font-weight: 500; }
+.row .s { font-size: 2.2vh; color: #C9D0E4; font-weight: 500; white-space: nowrap; }
 .row.busy { opacity: .55; }
+.row.busy.late { opacity: 1; }
+.chip { display: inline-block; border-radius: 999px; padding: .4vh 1.2vh; font-size: 2.2vh; font-weight: 700; background: #2a323b; color: #e5e9ee; white-space: nowrap; }
+.chip.bad { background: #7F1D1D; color: #FFE1E1; animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { background: #B91C1C; } }
+.row.late { box-shadow: inset 0 0 0 .4vh #DC2626; }
 .empty { font-size: 2.6vh; color: #8A93A6; }
 .err { font-size: 3vh; color: #FCA5A5; }
 .wake { position: fixed; left: 12px; bottom: 10px; font-size: 13px; color: #8d99a6; z-index: 5; }
@@ -73,17 +78,21 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
     var now = new Date();
     var time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     if (!last) return;
-    var d = last, firstFree = (d.line || []).findIndex(function (p) { return !p.busy; });
+    var d = last, T = d.check_minutes || 45;
+    var minsOf = function (t) { return t ? Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000)) : 0; };
+    var chip = function (m) { return '<span class="chip' + (m >= T ? ' bad' : '') + '">' + m + ' min' + (m >= T ? ' · check on them' : '') + '</span>'; };
+    var firstFree = (d.line || []).findIndex(function (p) { return !p.busy; });
     el.innerHTML = '<div class="tvh"><div><h1>' + VA.esc(d.school || 'Clinic') + '</h1><div class="sub">' + (d.floor ? VA.esc(d.floor) + ' on the floor' : 'No class clocked in') + ' · ' + d.waiting + ' waiting</div></div><div class="clock">' + time + '</div></div>' +
       '<div class="cols"><div class="col"><h2>Rotation</h2>' +
       ((d.line || []).length ? d.line.map(function (p, i) {
-        return '<div class="row' + (i === firstFree ? ' next' : '') + (p.busy ? ' busy' : '') + '"><span><span class="n">' + (i + 1) + '</span>' + VA.esc(p.name) + '</span><span class="s">' +
-          (p.busy ? 'With a client' : i === firstFree ? 'UP NEXT' : '') + (p.requests ? (p.busy || i === firstFree ? ' · ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's') : '') + '</span></div>';
+        var late = p.busy && minsOf(p.since) >= T;
+        return '<div class="row' + (i === firstFree ? ' next' : '') + (p.busy ? ' busy' : '') + (late ? ' late' : '') + '"><span><span class="n">' + (i + 1) + '</span>' + VA.esc(p.name) + '</span><span class="s">' +
+          (p.busy ? (late ? chip(minsOf(p.since)) : 'With a client') : i === firstFree ? 'UP NEXT' : '') + (p.requests ? (p.busy || i === firstFree ? ' · ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's') : '') + '</span></div>';
       }).join('') : '<div class="empty">No one is clocked in yet.</div>') + '</div>' +
       '<div class="col"><h2>With a client</h2>' +
       ((d.with || []).length ? d.with.map(function (w) {
-        var m = w.since ? Math.max(0, Math.floor((Date.now() - Date.parse(w.since)) / 60000)) : 0;
-        return '<div class="row"><span>' + VA.esc(w.student) + '</span><span class="s">' + VA.esc(w.client) + ' · ' + m + ' min</span></div>';
+        var m = minsOf(w.since);
+        return '<div class="row' + (m >= T ? ' late' : '') + '"><span>' + VA.esc(w.student) + '</span><span class="s">' + VA.esc(w.client) + ' ' + chip(m) + '</span></div>';
       }).join('') : '<div class="empty">No one is with a client.</div>') + '</div></div>';
   }
   async function load() {
