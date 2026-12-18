@@ -782,6 +782,31 @@ async function empHoursPdf(PDFLib, C, d, now) {
   return { bytes: await doc.save(), total: res.total };
 }
 
+// Clinic appointment reminders: the day before, at the hour the school picked (only clients with an email)
+async function apptReminders(deps) {
+  var due = await deps.admin.rpc('va_appt_reminders_due');
+  if (due.error || !due.data || !due.data.length) return 0;
+  var addr = (deps.env.EMAIL_FROM || 'Vono Academy <notices@vonoacademy.com>').match(/<([^>]+)>/);
+  var n = 0;
+  for (var i = 0; i < due.data.length; i++) {
+    var a = due.data[i];
+    var when = new Date(a.day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    var payload = {
+      from: (a.school || 'Vono Academy') + ' <' + (addr ? addr[1] : deps.env.EMAIL_FROM) + '>', to: [a.email],
+      subject: 'Reminder: your appointment tomorrow at ' + a.at,
+      html: '<div style="font-family:Arial,sans-serif;font-size:16px;color:#14213D;line-height:1.5"><p>Hi ' + escHtml(a.first || '') + ',</p>' +
+        '<p>This is a reminder of your appointment at <b>' + escHtml(a.school || '') + '</b>:</p>' +
+        '<p style="font-size:18px"><b>' + escHtml(when) + ' at ' + escHtml(a.at) + '</b><br>' + escHtml(a.services || '') + (a.student ? ' with ' + escHtml(a.student) : '') + '</p>' +
+        '<p>If you can\u2019t make it, please call us to cancel so someone else can have the time.</p><p>See you then!</p></div>'
+    };
+    var r;
+    try { r = await deps.sendEmail(payload); } catch (x) { r = { ok: false, error: String(x && x.message || x) }; }
+    await deps.admin.rpc('va_appt_reminder_mark', { p_id: a.id, p_ok: !!r.ok, p_error: r.ok ? null : r.error });
+    if (r.ok) n++;
+  }
+  return n;
+}
+
 async function handle(body, headers, deps) {
   var action = body && body.action;
   if (action === 'cron') {
@@ -798,7 +823,8 @@ async function handle(body, headers, deps) {
     var pend = await deps.admin.rpc('va_notify_pending', {});
     var sent = [];
     for (var i = 0; i < (pend.data || []).length; i++) sent.push(await emailOne(deps, pend.data[i]));
-    return { status: 200, body: { made: made, emailed: sent } };
+    var reminded = await apptReminders(deps);
+    return { status: 200, body: { made: made, emailed: sent, appt_reminders: reminded } };
   }
 
   // "Request a demo" form on the website (no sign-in)

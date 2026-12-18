@@ -144,3 +144,23 @@ table.t tbody tr.clickable:hover { background: #F8F9FB; }
 .tvoid td { color: #9AA3B5; } .tvoid td:nth-child(3), .tvoid td:nth-child(4) { text-decoration: line-through; }
 .paybtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .seg2 { display: flex; gap: 6px; flex-wrap: wrap; } .seg2 .btn.picked { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+/* ---------- Appointments ---------- */
+.ahours { display: flex; flex-direction: column; gap: 6px; }
+.ahday { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.ahr { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.ahrng input[type=time] { width: auto; height: 38px; }
+.modal.bmodal { max-width: 640px; width: calc(100vw - 24px); }
+.bsvcs { display: flex; gap: 6px; flex-wrap: wrap; }
+.bsvcs .btn.picked { background: var(--teal); border-color: var(--teal); color: #fff; } .bsvcs .btn.picked .d { color: #E0F2F1; }
+.btimes { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: 220px; overflow: auto; }
+.btimes .btn[disabled] { opacity: .35; }
+.bclient { display: flex; justify-content: space-between; align-items: center; background: #F5F6F8; border-radius: 10px; padding: 10px 12px; }
+.bqr { display: flex; flex-direction: column; gap: 4px; }
+.bqi { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; min-height: 44px; cursor: pointer; font: 15px Inter, sans-serif; }
+.bqi:hover { border-color: var(--teal); }
+table.appt td.at { width: 90px; white-space: nowrap; }
+table.appt tr.dimrow td { color: #9AA3B5; }
+.chip.ok { background: #DCFCE7; } .chip.bad { background: #FEE2E2; color: #991B1B; } .chip.appt { background: #E0E7FF; color: #3730A3; }
+.dcoming { display: flex; flex-direction: column; gap: 6px; border-bottom: 1px dashed #3A4A6B; padding-bottom: 8px; margin-bottom: 6px; }
+.dtk.appt { border-left: 4px solid #818CF8; }

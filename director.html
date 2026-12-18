@@ -19,6 +19,7 @@
 <script src="import.js"></script>
 <script src="consent.js"></script>
 <script src="tuition.js"></script>
+<script src="appts.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -403,6 +404,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // ---------- Helpers ----------
   function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
   // A start date in the future means attendance isn't tracked yet (imported for the front desk before the time clock)
+  function apptsOn() { return can('clinic') && S.school && S.school.appts && S.school.appts.on === true; }
+  function apptEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, main: main, head: head, today: today(), remindOn: !S.school.appts || S.school.appts.remind !== false, on: apptsOn(), after: after }; }
   function tuitionOn() { return can('tuition') && S.school && S.school.tuition && S.school.tuition.on === true; }
   function notTracking(s) { return !!(s && s.start_date && s.start_date > today()); }
   function listName(s) { return s ? (s.last_name ? s.last_name + ', ' + s.first_name : s.first_name) : 'Unknown student'; }
@@ -2882,6 +2885,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
       '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="consentset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Consent forms</h2><div class="muted">Loading…</div></section>' +
+      '<section class="card" id="apptset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Appointments</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="tuitionset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
 
@@ -3063,20 +3067,20 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="error-box" id="cse" hidden></div><div><button class="btn" id="css" type="button">Save clinic settings</button></div>' +
       '<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h3 style="margin:0">Services and prices</h3><button class="btn secondary small" id="cma" type="button">+ Add service</button></div>' +
       '<div class="muted" style="font-size:14px">“Counts toward” picks one of your Required services, so finishing a client logs it for the student.</div>' +
-      '<div class="table-wrap"><table class="t menued"><thead><tr><th scope="col">Service</th><th scope="col" style="width:120px">Price</th><th scope="col">Counts toward</th><th scope="col" style="width:80px">On menu</th><th scope="col" style="width:60px"><span class="sr-only">Remove</span></th></tr></thead><tbody id="cmb"></tbody></table></div>' +
+      '<div class="table-wrap"><table class="t menued"><thead><tr><th scope="col">Service</th><th scope="col" style="width:120px">Price</th><th scope="col" style="width:100px">Minutes</th><th scope="col">Counts toward</th><th scope="col" style="width:80px">On menu</th><th scope="col" style="width:60px"><span class="sr-only">Remove</span></th></tr></thead><tbody id="cmb"></tbody></table></div>' +
       '<div class="error-box" id="cme" hidden></div><div><button class="btn" id="cms2" type="button">Save services and prices</button></div></div>';
     function drawMenu() {
       document.getElementById('cmb').innerHTML = menu.map(function (m, i) {
-        return '<tr data-i="' + i + '"><td><input data-m="name" value="' + esc(m.name || '') + '" aria-label="Service name"></td><td><input data-m="price" type="number" min="0" step="0.01" value="' + (m.price != null ? Number(m.price).toFixed(2) : '') + '" aria-label="Price"></td>' +
+        return '<tr data-i="' + i + '"><td><input data-m="name" value="' + esc(m.name || '') + '" aria-label="Service name"></td><td><input data-m="price" type="number" min="0" step="0.01" value="' + (m.price != null ? Number(m.price).toFixed(2) : '') + '" aria-label="Price"></td><td><input data-m="minutes" type="number" min="5" max="480" step="5" value="' + (m.minutes || 30) + '" aria-label="Minutes it takes"></td>' +
           '<td><select data-m="service_type_id" aria-label="Counts toward">' + typeOpts(m.service_type_id) + '</select></td><td style="text-align:center"><input type="checkbox" data-m="active"' + (m.active !== false ? ' checked' : '') + ' style="width:20px;height:20px" aria-label="On the menu"></td>' +
           '<td><button class="btn danger small" type="button" data-rm="' + i + '" aria-label="Remove">✕</button></td></tr>';
-      }).join('') || '<tr><td colspan="5" class="muted">No services yet. Click + Add service.</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">No services yet. Click + Add service.</td></tr>';
       document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { read(); menu.splice(+b.dataset.rm, 1); drawMenu(); }; });
     }
     function read() {
       document.querySelectorAll('#cmb tr[data-i]').forEach(function (tr) {
         var m = menu[+tr.dataset.i];
-        m.name = tr.querySelector('[data-m=name]').value; m.price = tr.querySelector('[data-m=price]').value;
+        m.name = tr.querySelector('[data-m=name]').value; m.price = tr.querySelector('[data-m=price]').value; m.minutes = Number(tr.querySelector('[data-m=minutes]').value) || 30;
         m.service_type_id = tr.querySelector('[data-m=service_type_id]').value || null; m.active = tr.querySelector('[data-m=active]').checked;
       });
     }
@@ -3097,9 +3101,16 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (menu.some(function (m) { return !String(m.name || '').trim(); })) { e.textContent = 'Every service needs a name.'; e.hidden = false; return; }
       var r2 = await sb.rpc('va_clinic_services_save', { p_rows: menu.map(function (m) { return { id: m.id || null, name: m.name, price: Number(m.price || 0), service_type_id: m.service_type_id || null, active: m.active !== false }; }) });
       if (r2.error) { e.textContent = VA.errText(r2.error); e.hidden = false; return; }
+      var fresh = await sb.rpc('va_clinic_settings');
+      if (!fresh.error) {
+        var byName = {}; menu.forEach(function (m) { byName[String(m.name).trim().toLowerCase()] = m.minutes || 30; });
+        var r3 = await sb.rpc('va_clinic_services_minutes', { p_rows: (fresh.data.menu || []).map(function (m) { return { id: m.id, minutes: byName[String(m.name).trim().toLowerCase()] || m.minutes || 30 }; }) });
+        if (r3.error) { e.textContent = VA.errText(r3.error); e.hidden = false; return; }
+      }
       e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
     };
     VAConsent.settings({ sb: sb, toast: VA.toast, errText: VA.errText });
+    VAAppts.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
     VATuition.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
   }
   function consentEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school ? S.school.name : '', onDone: function () { if (after) after(); } }; }
@@ -3164,6 +3175,8 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   async function fetchBoard() {
     var b = VA.must(await sb.rpc('va_clinic_board'));
     if (await placeNewcomers(b)) b = VA.must(await sb.rpc('va_clinic_board'));
+    b.appts = [];
+    if (apptsOn()) { var ar = await sb.rpc('va_appt_day', { p_day: null }); if (!ar.error) b.appts = ar.data.appts; }
     DB = b; return b;
   }
 
@@ -3342,7 +3355,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var paid = t.paid_method ? ' · <b class="paid">Paid · ' + payLabel(t.paid_method) + '</b>' : '';
       if (t.status === 'waiting') {
         var sg = suggestFor(t, b), rq = t.requested_student_id ? sname(t.requested_student_id) : null;
-        return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">Walk-in · ' + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
+        return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.kind === 'appointment' ? '<span class="chip appt">Appt</span> ' : 'Walk-in · ') + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
           '<span>' + svc + paid + '</span>' + needLine(t) +
           (sg ? '<button type="button" class="btn small" data-asg="' + t.id + '" data-st="' + sg.student_id + '">Assign ' + esc(sg.name.split(' ')[0]) + '</button>'
               : '<span class="d">' + (rq ? esc(rq.split(' ')[0]) + ' isn’t free yet' : 'No one is free yet') + '</span>') + '</div>';
@@ -3359,14 +3372,15 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       }
       return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span></div>';
     }
+    byStatus.waiting.sort(function (a, c) { return (a.kind === 'appointment' ? 0 : 1) - (c.kind === 'appointment' ? 0 : 1) || Date.parse(a.created_at) - Date.parse(c.created_at); });
     var col = function (title, list, extra) { return '<div class="dcol"><div class="dch">' + title + ' <span class="cnt">' + list.length + '</span></div>' + (extra || '') + list.map(ticketCard).join('') + '</div>'; };
     var doneList = byStatus.done.concat(byStatus.cancelled).sort(function (a, c) { return Date.parse(c.done_at || c.created_at) - Date.parse(a.done_at || a.created_at); });
 
     main.innerHTML = '<div class="head"><div><h1>Front desk</h1><div class="sub">' + esc(today) + (b.floor.name ? ' · ' + esc(b.floor.name) + ' on the floor' : '') + '</div></div>' +
       '<div class="deskact"><div class="dsearch"><input id="dq" type="search" placeholder="Find a client (name or phone)" aria-label="Find a client" autocomplete="off"><div id="dqr" class="dqr" hidden></div></div>' +
-      '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
+      (apptsOn() ? '<a class="btn secondary" href="#appts">Appointments</a>' : '') + '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
       (!b.menu.length ? '<div class="error-box">Add your services and prices first: School settings → Clinic.</div>' : '') +
-      '<div class="dboard">' + rot + col('Waiting', byStatus.waiting) + col('With student', byStatus.with) +
+      '<div class="dboard">' + rot + col('Waiting', byStatus.waiting, apptsOn() ? VAAppts.comingUp(b.appts) : '') + col('With student', byStatus.with) +
       (st.pay_when === 'checkout' ? col('Check out', byStatus.checkout) : '') +
       '<div class="dcol done"><div class="dch">Done today <span class="cnt">' + byStatus.done.length + '</span></div>' + doneList.slice(0, 12).map(ticketCard).join('') +
       (doneList.length > 12 ? '<div class="d">and ' + (doneList.length - 12) + ' more</div>' : '') +
@@ -3434,6 +3448,9 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     });
     main.querySelectorAll('[data-co]').forEach(function (btn) {
       btn.onclick = function (e) { e.stopPropagation(); checkoutForm(b.tickets.find(function (x) { return x.id === btn.dataset.co; })); };
+    });
+    main.querySelectorAll('[data-dci]').forEach(function (bt) {
+      bt.onclick = function (e) { e.stopPropagation(); var a = b.appts.find(function (x) { return x.id === bt.dataset.dci; }); if (a) VAAppts.checkin(apptEnv(function () { deskRefresh(true); }), a); };
     });
     main.querySelectorAll('[data-sign]').forEach(function (bt) {
       bt.onclick = function (e) {
@@ -3663,12 +3680,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var c = r.data.client, v = r.data.visits;
       box.innerHTML = '<div class="line"><b style="font-size:19px">' + esc(c.first_name + ' ' + c.last_name) + '</b><button class="btn secondary small" id="ced" type="button">Edit</button></div>' +
         '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
-        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cconsents"></div>' +
+        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cconsents"></div><div id="cappts"></div>' +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
         (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
         (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '');
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
       VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
+      VAAppts.clientList(apptEnv(), c, document.getElementById('cappts'));
       var hc = document.getElementById('hnclr');
       if (hc) hc.onclick = async function () {
         if (!confirm('Clear the haircut note for ' + c.first_name + '?')) return;
@@ -4103,7 +4121,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -4113,7 +4131,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
-    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'closeout' ? 'desk' : top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'closeout' || top === 'appts' ? 'desk' : top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
     if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
@@ -4139,6 +4157,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
+    else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });
     else viewDashboard();
@@ -4169,7 +4188,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters'], liveRefresh);
   // The front desk refreshes on its own changes right away, and every 20 seconds for the minute counters
   if (can('clinic') && !support) {
-    VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_floor_checkin'], function () { return deskRefresh(); });
+    VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_floor_checkin', 'va_appointments'], function () { return deskRefresh(); });
     setInterval(function () { if (!document.hidden) deskRefresh(); }, 20000);
   }
   var upd = document.createElement('div');
