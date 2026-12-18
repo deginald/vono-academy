@@ -53,7 +53,7 @@
   async function requireRole(roles) {
     if (!sb) { location.replace('login.html'); return null; }
     var s = (await sb.auth.getSession()).data.session;
-    if (!s) { location.replace('login.html'); return null; }
+    if (!s) { location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.hash)); return null; }  // come back here after signing in
     var who;
     try { who = await link(); } catch (e) { toast(errText(e), true); return null; }
     if (who && !who.role && (who.locked || who.school_off || who.inactive || who.closed)) { await sb.auth.signOut(); location.replace('login.html'); return null; }

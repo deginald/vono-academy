@@ -109,7 +109,11 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
     if (recovering) { show('newpass'); return; }
     try {
       var who = await VA.link();
-      if (who && who.role) { location.replace(VA.homeFor(who.role)); return; }
+      if (who && who.role) {
+        // Go back to the page that asked for the sign-in (only pages on this site), else the usual home page
+        var nx = new URLSearchParams(location.search).get('next') || '';
+        location.replace(/^\/[A-Za-z0-9._-]+(#[A-Za-z0-9\/_-]*)?$/.test(nx) && !/^\/(login|index)(\.html)?$/.test(nx.split('#')[0]) ? nx : VA.homeFor(who.role)); return;
+      }
       var stop = who && (who.inactive ? 'This login has been turned off. Ask your director.'
         : who.closed ? (who.graduated ? 'Your 30 days of access after graduating have ended. Ask your school if you need a copy of your records.' : 'Your student account is closed. Ask your school if you need a copy of your records.')
         : who.school_off ? 'This school’s Vono Academy account is turned off. Contact Vono Academy support.'
