@@ -3808,7 +3808,10 @@ body.kiosk main { padding: 20px 22px; }
         (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cconsents"></div><div id="cappts"></div>' +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
         (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
-        (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '');
+        (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '') +
+        (can('clinic_setup') ? '<div style="text-align:right;margin-top:8px"><button class="lnk" id="cdel" type="button" style="color:#B91C1C;font-weight:600;border:0;background:none;cursor:pointer;font-size:14px">Delete client</button></div>' : '');
+      var cdel = document.getElementById('cdel');
+      if (cdel) cdel.onclick = function () { deleteClient(c, function () { box.innerHTML = '<div class="muted">Client deleted.</div>'; list(); }); };
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
       VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
       VAAppts.clientList(apptEnv(), c, document.getElementById('cappts'));
@@ -3821,6 +3824,32 @@ body.kiosk main { padding: 20px 22px; }
       };
       var ci = document.getElementById('cci'); if (ci) ci.onclick = function () { location.hash = '#desk'; setTimeout(function () { walkinForm(c); }, 600); };
       if (window.innerWidth < 900) box.scrollIntoView({ behavior: 'smooth' });
+    }
+    async function deleteClient(c, done) {
+      var nm = (c.first_name + ' ' + c.last_name).trim();
+      var r = await sb.rpc('va_client_delete_info', { p_client: c.id });
+      if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+      var n = r.data, pl = function (k, w) { return k + ' ' + w + (k === 1 ? '' : 's'); };
+      var m = VA.modal('<h2>Delete ' + esc(nm) + '?</h2>' +
+        (n.open ? '<div class="error-box">' + esc(c.first_name) + ' is on the floor right now. Finish or remove their visit on the Front desk first.</div>' : '') +
+        '<ul style="margin:0;padding-left:20px;line-height:1.7;font-size:15px"><li>Removed from the client list, search and walk-in lookup.</li><li>Contact info and haircut note are erased.</li>' +
+        (n.upcoming ? '<li>' + pl(n.upcoming, 'upcoming appointment') + ' will be canceled.</li>' : '') +
+        (n.visits ? '<li><b>' + pl(n.visits, 'past visit') + (n.visits === 1 ? ' stays' : ' stay') + '</b> under the name “' + esc(nm) + '”, so student services, close-outs and reports don’t change.</li>' : '') +
+        (n.consents ? '<li><b>' + pl(n.consents, 'signed consent form') + ' ' + (n.consents === 1 ? 'is' : 'are') + ' kept</b> on file.</li>' : '') + '</ul>' +
+        '<div class="field"><label for="cdx">Type DELETE to confirm</label><input id="cdx" autocomplete="off"></div>' +
+        '<div class="error-box" id="cde" hidden></div><div class="muted" style="font-size:13px">This can’t be undone.</div>' +
+        '<div class="row"><button class="btn secondary" id="cdn" type="button">Cancel</button><button class="btn danger" id="cdy" type="button" disabled>Delete client</button></div>');
+      var el = m.el, inp = el.querySelector('#cdx'), go = el.querySelector('#cdy');
+      go.style.background = '#B91C1C';
+      inp.oninput = function () { go.disabled = n.open > 0 || inp.value.trim().toUpperCase() !== 'DELETE'; };
+      el.querySelector('#cdn').onclick = m.close;
+      go.onclick = async function () {
+        go.disabled = true;
+        var x = await sb.rpc('va_client_delete', { p_client: c.id });
+        if (x.error) { var e = el.querySelector('#cde'); e.textContent = VA.errText(x.error); e.hidden = false; go.disabled = false; return; }
+        m.close(); VA.toast(nm + ' deleted'); done();
+      };
+      inp.focus();
     }
     q.oninput = function () { clearTimeout(timer); timer = setTimeout(list, 250); };
     document.getElementById('cadd').onclick = function () { clientForm(null, function (id) { list(); detail(id); }); };
