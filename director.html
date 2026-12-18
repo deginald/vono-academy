@@ -176,6 +176,9 @@ th.num .sorth { display: inline-block; }
 .dtk .paid { color: #15803D; font-size: 13px; }
 .dtk.up { border: 2px solid #E3B341; } .dtk.dim { opacity: .62; } .dtk.late { border: 2px solid #F59E0B; } .dtk.sel { border: 2px solid var(--teal); }
 .dcol.rot .dtk { cursor: default; }
+.dcol.rot .dtk.up { background: #E3B341; color: #1F1300; border: 0; padding: 14px; box-shadow: 0 0 0 3px rgba(227,179,65,.35); }
+.dcol.rot .dtk.up b { font-size: 18px; } .dcol.rot .dtk.up .d, .dcol.rot .dtk.up .lnk, .dcol.rot .dtk.up .ar { color: #1F1300; }
+.upbadge { align-self: flex-start; background: #14213D; color: #E3B341; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; }
 .dtop { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .arrows { display: flex; gap: 4px; }
 .ar { width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; font-size: 12px; }
@@ -3427,9 +3430,10 @@ body.kiosk main { padding: 20px 22px; }
       (b.floor.manual ? '<option value="__auto">Back to automatic</option>' : '') + '</select></label>' +
       (line.length ? line.filter(function (p) { return !p.off_floor; }).map(function (p, i) {
         var bz = busy[p.student_id];
-        return '<div class="dtk' + (next && next.student_id === p.student_id ? ' up' : '') + (bz ? ' dim' : '') + '"><div class="dtop"><b>' + (i + 1) + ' · ' + esc(p.name) + '</b>' +
+        var isUp = next && next.student_id === p.student_id;
+        return '<div class="dtk' + (isUp ? ' up' : '') + (bz ? ' dim' : '') + '">' + (isUp ? '<span class="upbadge">UP NEXT</span>' : '') + '<div class="dtop"><b>' + (i + 1) + ' · ' + esc(p.name) + '</b>' +
           '<span class="arrows"><button type="button" class="ar" data-up="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' up">▲</button><button type="button" class="ar" data-dn="' + p.student_id + '" aria-label="Move ' + esc(p.name) + ' down">▼</button></span></div>' +
-          '<span class="d">' + (bz ? 'With ' + esc(bz.client_name) : next && next.student_id === p.student_id ? 'Up next' : 'Waiting for a client') +
+          '<span class="d">' + (bz ? 'With ' + esc(bz.client_name) + ' · ' + mins(bz.assigned_at) + ' min' : 'Waiting for a client') +
           (p.requests ? ' · <b>' + p.requests + ' request' + (p.requests === 1 ? '' : 's') + ' waiting</b>' : '') + '</span>' +
           '<span class="lnks"><button type="button" class="lnk" data-off="' + p.student_id + '">Off the floor</button>' +
           (desk ? '<button type="button" class="lnk" data-left="' + p.student_id + '" data-nm="' + esc(p.name) + '">Left for the day</button>' : '') + '</span></div>';

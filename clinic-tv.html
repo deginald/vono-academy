@@ -23,7 +23,8 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
 .col { flex: 1; background: #14213D; border-radius: 2vh; padding: 2.4vh; display: flex; flex-direction: column; gap: 1.4vh; }
 .col h2 { margin: 0 0 .6vh; font-size: 2.6vh; letter-spacing: .08em; text-transform: uppercase; color: #E3B341; }
 .row { display: flex; justify-content: space-between; align-items: center; background: #22325A; border-radius: 1.4vh; padding: 1.6vh 2vh; font-size: 3.2vh; font-weight: 600; }
-.row.next { background: #0F766E; }
+.row.next { background: #E3B341; color: #1F1300; font-size: 4vh; font-weight: 800; padding: 2.4vh 2vh; box-shadow: 0 0 0 .5vh rgba(227,179,65,.35); }
+.row.next .n, .row.next .s { color: #1F1300; font-weight: 800; letter-spacing: .06em; }
 .row .n { color: #B6C0D6; margin-right: 1.4vw; font-weight: 700; }
 .row .s { font-size: 2.2vh; color: #C9D0E4; font-weight: 500; }
 .row.busy { opacity: .55; }
@@ -77,7 +78,7 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
       '<div class="cols"><div class="col"><h2>Rotation</h2>' +
       ((d.line || []).length ? d.line.map(function (p, i) {
         return '<div class="row' + (i === firstFree ? ' next' : '') + (p.busy ? ' busy' : '') + '"><span><span class="n">' + (i + 1) + '</span>' + VA.esc(p.name) + '</span><span class="s">' +
-          (p.busy ? 'With a client' : i === firstFree ? 'Up next' : '') + (p.requests ? (p.busy || i === firstFree ? ' · ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's') : '') + '</span></div>';
+          (p.busy ? 'With a client' : i === firstFree ? 'UP NEXT' : '') + (p.requests ? (p.busy || i === firstFree ? ' · ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's') : '') + '</span></div>';
       }).join('') : '<div class="empty">No one is clocked in yet.</div>') + '</div>' +
       '<div class="col"><h2>With a client</h2>' +
       ((d.with || []).length ? d.with.map(function (w) {
