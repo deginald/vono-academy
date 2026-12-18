@@ -85,6 +85,9 @@ body { min-height: 100dvh; }
 .side .progl { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin-bottom: 4px; }
 .side .progsw { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: 600 14px Inter, sans-serif; padding: 0 10px; }
 .side .progsw option { color: #14213D; }
+.side .navg { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #E3B341; padding: 16px 14px 4px; }
+.seg a { display: flex; align-items: center; padding: 10px 16px; min-height: 44px; box-sizing: border-box; background: #fff; color: #14213D; font: 600 14px Inter, sans-serif; text-decoration: none; }
+.seg a.on { background: #14213D; color: #fff; }
 .side a.nav { color: var(--soft); padding: 12px 14px; text-decoration: none; font-size: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
 .side a.nav.on { color: #fff; background: rgba(255,255,255,0.1); font-weight: 600; }
 .side a.nav .cnt { background: #F59E0B; color: #1F1300; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; }
@@ -292,20 +295,25 @@ body.kiosk main { padding: 20px 22px; }
     <div class="mbody" id="mbody">
     <div class="school" id="schoolname"></div>
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
+    <div class="navg">Clinic</div>
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
     <a class="nav" href="#inventory" data-v="inventory" data-p="inventory" hidden>Inventory</a>
     <a class="nav kio" href="#appts" data-v="appts" id="navappts" hidden>Appointments</a>
     <a class="nav kio" href="#closeout" data-v="closeout" hidden>Close out the day</a>
+    <div class="navg">Students</div>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
     <a class="nav" href="#log" data-v="log" data-p="services_log" hidden>Log services</a>
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
+    <div class="navg">Reports</div>
     <a class="nav" href="#reports" data-v="reports" data-p="reports" hidden>Reports</a>
     <a class="nav" href="#midterms" data-v="midterms" data-p="notices_send" id="navmt" hidden>Mid-term reports</a>
     <a class="nav" href="#reportcards" data-v="reportcards" data-p="notices_send" id="navrc" hidden>Report cards</a>
+    <div class="navg">Setup</div>
     <a class="nav" href="#settings" data-v="settings" data-p="settings" hidden>School settings</a>
-    <a class="nav" href="#services" data-v="services" data-p="services_setup" hidden>Required services</a>
+    <a class="nav" href="#services" data-v="services" data-p="services_setup" id="navsvc" hidden>Required services</a>
     <a class="nav" href="#staff" data-v="staff" data-p="staff" hidden>Staff</a>
+    <div class="navg">My work</div>
     <a class="nav" href="#schedule" data-v="schedule" id="navws" hidden>Work schedule</a>
     <a class="nav" href="#myhours" data-v="myhours" id="navmy" hidden>My hours</a>
     <div class="foot">
@@ -337,6 +345,26 @@ body.kiosk main { padding: 20px 22px; }
   function can(p) { return who.perms.indexOf(p) !== -1; }
   // Hide pages and buttons this login isn't allowed to use (the database also blocks them)
   document.querySelectorAll('[data-p]').forEach(function (a) { a.hidden = !can(a.dataset.p); });
+  // Menu sections: Required services sits inside School settings, Work schedule inside Staff (for logins that have those pages)
+  function navTidy() {
+    var sv = document.getElementById('navsvc'); if (sv && can('settings') && !sv.hidden) sv.hidden = true;
+    var ws = document.getElementById('navws'); if (ws && can('staff') && !ws.hidden) ws.hidden = true;
+    var g = null, any = false, kids = document.getElementById('mbody').children;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.classList.contains('navg')) { if (g && g.hidden !== !any) g.hidden = !any; g = k; any = false; }
+      else if (k.classList.contains('nav') && !k.hidden) any = true;
+      else if (k.classList.contains('foot')) break;
+    }
+    if (g && g.hidden !== !any) g.hidden = !any;
+  }
+  new MutationObserver(function () { navTidy(); }).observe(document.getElementById('mbody'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  navTidy();
+  function tabsHtml(list, cur) {
+    return '<div class="seg noprint" role="tablist" style="margin-bottom:16px;width:fit-content;max-width:100%">' + list.map(function (t) { return '<a href="' + t[0] + '" role="tab"' + (t[0] === cur ? ' class="on" aria-selected="true"' : '') + '>' + t[1] + '</a>'; }).join('') + '</div>';
+  }
+  function setupTabs(cur) { return can('settings') && can('services_setup') ? tabsHtml([['#settings', 'School settings'], ['#services', 'Required services']], cur) : ''; }
+  function staffTabs(cur) { return can('staff') && empOn() ? tabsHtml([['#staff', 'Logins'], ['#schedule', 'Work schedule']], cur) : ''; }
   var HIDE = {
     students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', notices_send: '#wu, #prs, #bulkpr, #mtb, #mtfill, #rcb, #rcfill',
     online_credit: '[data-remove], [data-restore]', services_log: 'a[href^="#log"]', services_fix: '[data-fixsvc]', flags_review: '[data-ok], [data-rev]'
@@ -2177,7 +2205,7 @@ body.kiosk main { padding: 20px 22px; }
       return { name: c.name, rows: c.items.map(function (i) { return { id: i.id, name: i.name, required: i.required }; }) };
     });
     var removed = [];
-    main.innerHTML = head('Required services', 'The services students must complete, and how many of each',
+    main.innerHTML = setupTabs('#services') + head('Required services', 'The services students must complete, and how many of each',
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="addcat" type="button">Add category</button><button class="btn" id="svsave" type="button">Save services</button></div>') +
       '<div class="error-box" id="sve" hidden></div><div id="svcats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px"></div>' +
       '<div class="muted" style="font-size:13px">Removing a service hides it from the list. Services already logged for students are kept.</div>';
@@ -2660,7 +2688,7 @@ body.kiosk main { padding: 20px 22px; }
   async function viewSchedule() {
     if (!wsState.start) wsState.start = weekStart(today());
     var start = wsState.start, end = C.addDays(start, 6), t = tz(), td = today();
-    main.innerHTML = '<div class="noprint">' + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4)) + '</div><section class="card" id="wsb"><div class="loading">Loading…</div></section>';
+    main.innerHTML = '<div class="noprint">' + staffTabs('#schedule') + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4)) + '</div><section class="card" id="wsb"><div class="loading">Loading…</div></section>';
     var data;
     try { data = VA.must(await sb.rpc('va_emp_schedule', { p_from: start, p_to: C.addDays(start, 34) })); }
     catch (x) { document.getElementById('wsb').innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
@@ -2947,7 +2975,7 @@ body.kiosk main { padding: 20px 22px; }
       .concat((sc.closed_dates || []).map(function (d) { return { name: 'Closed', start: d, end: d }; }))
       .sort(function (a, b) { return a.start < b.start ? -1 : 1; });
     var pct = function (x) { return Math.round(Number(x) * 100); };
-    main.innerHTML = head('School settings', 'These rules decide how hours and absences are counted') +
+    main.innerHTML = setupTabs('#settings') + head('School settings', 'These rules decide how hours and absences are counted') +
       '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h2 style="margin:0">Semesters</h2><button class="btn" id="newsem" type="button">Start a new semester</button></div>' +
       '<div class="muted" style="font-size:14px;line-height:1.5">Absences count only inside the current semester, and the absence limit applies per semester. Past semesters stay saved and can still be viewed on each student’s page. Schools that don’t use semesters can leave this alone.</div>' +
       (sc.semester_start ? '<div class="flag" style="border:1px solid var(--teal);border-radius:12px;padding:12px 14px;background:#F0FAF8"><div><div class="t">' + esc(curSemName()) + ' <span class="chip ok">Current</span></div><div class="d">' + C.fmtDate(sc.semester_start) + (sc.semester_end ? ' – ' + C.fmtDate(sc.semester_end) : '') + '</div></div></div>' : '<div class="muted">No semester set yet.</div>') +
@@ -4328,7 +4356,7 @@ body.kiosk main { padding: 20px 22px; }
   }
 
   async function viewStaff() {
-    var title = head('Staff', 'Simple logins: a username and password, no email', '<button class="btn" id="addl" type="button">Add login</button>');
+    var title = head('Staff', 'Simple logins: a username and password, no email', '<button class="btn" id="addl" type="button">Add login</button>'); title = staffTabs('#staff') + title;
     main.innerHTML = title + '<div class="loading">Loading…</div>';
     var staff;
     try { staff = VA.must(await sb.rpc('va_staff_list')) || []; }
@@ -4394,7 +4422,7 @@ body.kiosk main { padding: 20px 22px; }
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
-    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'closeout' || top === 'appts' ? 'desk' : top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'closeout' || top === 'appts' ? 'desk' : top === 'services' && can('settings') ? 'settings' : top === 'schedule' && can('staff') ? 'staff' : top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
     if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
