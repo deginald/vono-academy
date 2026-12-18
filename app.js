@@ -117,7 +117,7 @@
     { group: 'Actions', items: [['students_edit', 'Add and edit students'], ['students_inactive', 'Mark students inactive'], ['time_fix', 'Fix and add time records'], ['online_credit', 'Remove or restore online credit'],
       ['services_log', 'Log services'], ['services_fix', 'Fix logged services'], ['flags_review', 'Review flags'], ['notices_send', 'Send write-ups and progress reports']] },
     { group: 'Clinic', items: [['clinic', 'Front desk and clients'], ['clinic_setup', 'Change the rotation order and class on the floor without the instructor PIN']] },
-    { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins']] }
+    { group: 'Director pages', items: [['settings', 'School settings'], ['services_setup', 'Required services'], ['staff', 'Staff and logins'], ['tuition', 'Tuition and payments (balances, payments, receipts)']] }
   ];
   var ALL_PERMS = [];
   PERMS.forEach(function (g) { g.items.forEach(function (i) { ALL_PERMS.push(i[0]); }); });

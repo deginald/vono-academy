@@ -135,3 +135,12 @@ table.t tbody tr.clickable:hover { background: #F8F9FB; }
 .cfrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .cneed { display: block; color: #B91C1C; font-weight: 600; font-size: 13px; }
 .lnk { border: 0; background: none; padding: 0; text-align: left; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 24px; }
+
+/* ---------- Tuition ---------- */
+.ttiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .ttiles { grid-template-columns: 1fr; } }
+.ttile { background: #F5F6F8; border-radius: 12px; padding: 12px 14px; } .ttile.low { background: #FEF2F2; }
+.tnum { font: 700 28px 'Space Grotesk', sans-serif; }
+.tvoid td { color: #9AA3B5; } .tvoid td:nth-child(3), .tvoid td:nth-child(4) { text-decoration: line-through; }
+.paybtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg2 { display: flex; gap: 6px; flex-wrap: wrap; } .seg2 .btn.picked { background: var(--teal); border-color: var(--teal); color: #fff; }

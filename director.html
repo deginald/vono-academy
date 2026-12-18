@@ -18,6 +18,7 @@
 <script src="app.js"></script>
 <script src="import.js"></script>
 <script src="consent.js"></script>
+<script src="tuition.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -402,6 +403,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // ---------- Helpers ----------
   function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
   // A start date in the future means attendance isn't tracked yet (imported for the front desk before the time clock)
+  function tuitionOn() { return can('tuition') && S.school && S.school.tuition && S.school.tuition.on === true; }
   function notTracking(s) { return !!(s && s.start_date && s.start_date > today()); }
   function listName(s) { return s ? (s.last_name ? s.last_name + ', ' + s.first_name : s.first_name) : 'Unknown student'; }
   // ---------- Sortable table headers (tap a title; tap again to flip). The choice is kept on this computer. ----------
@@ -791,9 +793,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       (S.semesters.length ? '<select id="semsel" style="max-width:260px"><option value="">' + esc(curSemName()) + ' (current)</option>' + S.semesters.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div class="muted" id="semline" style="font-size:14px;margin-bottom:6px">' + esc(curSemName()) + ': ' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + ' hrs used</div>' +
       '<div id="absrows">' + absenceRows(m, s) + '</div></section>' + noticesSection(s) + transcriptSection(s) +
+      (tuitionOn() ? '<section class="card" id="tcard"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>' : '') +
       (statusOf(s) !== 'prospective' ? '<section class="card" id="ocard"><h2 style="margin:0">Outcomes</h2><div class="muted">Loading…</div></section>' : '') +
       '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>';
     if (statusOf(s) !== 'prospective') outcomeCard(s);
+    if (tuitionOn()) VATuition.studentCard({ sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school.name }, s, document.getElementById('tcard'));
 
     if (can('students_edit')) {
       document.getElementById('ed').onclick = function () { studentForm(s); };
@@ -2679,11 +2683,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
     var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="outcomes" class="' + (rep.tab === 'outcomes' ? 'on' : '') + '">Outcomes</button><button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
+      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="outcomes" class="' + (rep.tab === 'outcomes' ? 'on' : '') + '">Outcomes</button>' + (tuitionOn() ? '<button type="button" data-rt="tuition" class="' + (rep.tab === 'tuition' ? 'on' : '') + '">Tuition</button>' : '') + '<button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
     if (rep.tab === 'forms') { setPageOrient('portrait'); await viewStateForms(body); return; }
+    if (rep.tab === 'tuition' && tuitionOn()) { setPageOrient('portrait'); rep.tu = rep.tu || {}; await VATuition.report({ sb: sb, errText: VA.errText, studentById: S.studentById, state: rep.tu }, body); return; }
     if (rep.tab === 'outcomes') { setPageOrient('landscape'); await viewOutcomes(body); return; }
     if (rep.tab === 'employees') { setPageOrient('portrait'); await viewEmpHours(body, null); return; }
     function tools(extra) {
@@ -2877,6 +2882,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
       '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="consentset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Consent forms</h2><div class="muted">Loading…</div></section>' +
+      '<section class="card" id="tuitionset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
 
     function classDaysIn(b) {
@@ -3094,6 +3100,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
     };
     VAConsent.settings({ sb: sb, toast: VA.toast, errText: VA.errText });
+    VATuition.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
   }
   function consentEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school ? S.school.name : '', onDone: function () { if (after) after(); } }; }
   function needLine(t) {
