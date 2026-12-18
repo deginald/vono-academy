@@ -3291,6 +3291,92 @@ body.kiosk main { padding: 20px 22px; }
     return line.find(function (p) { return !p.off_floor && !busy[p.student_id] && !p.requests; }) || line.find(function (p) { return !p.off_floor && !busy[p.student_id]; }) || null;
   }
 
+  // ---------- A finished visit: remove a service, give a refund (front desk needs the instructor PIN) ----------
+  var payName = { card: 'Card', cash: 'Cash', other: 'Other' };
+  async function clinicSt() { return (typeof DB !== 'undefined' && DB && DB.settings) ? DB.settings : (((await sb.rpc('va_clinic_settings')).data || {}).settings || {}); }
+  async function visitForm(id, changed) {
+    var r = await sb.rpc('va_visit_get', { p_ticket: id });
+    if (r.error) { VA.toast(VA.errText(r.error), true); return; }
+    var v = r.data, st = await clinicSt(), pin = null;
+    var m = VA.modal('<div id="vbody"></div>'), el = m.el;
+    function draw() {
+      var net = Number(v.paid) - Number(v.refunded), left = Math.round(net * 100) / 100;
+      var hist = v.removed.map(function (x) { return { at: x.at, t: 'Removed ' + esc(x.name) + ' · “' + esc(x.reason) + '” · ' + esc(x.by || '') }; })
+        .concat(v.refunds.map(function (x) { return { at: x.at, t: 'Refunded ' + money(x.amount) + ' by ' + (payName[x.method] || x.method).toLowerCase() + ' · “' + esc(x.reason) + '” · ' + esc(x.by || '') }; }))
+        .sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+      el.querySelector('#vbody').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+        '<div class="line"><h2 style="margin:0">' + esc(v.client_name) + '</h2><span class="muted" style="font-size:13px">' + (v.paid_method ? 'Paid · ' + (payName[v.paid_method] || v.paid_method) : '') + '</span></div>' +
+        '<div class="muted" style="font-size:14px;margin-top:-6px">' + esc(C.fmtDate(C.localDate(new Date(v.at), tz()))) + (v.student ? ' · served by ' + esc(v.student) : '') + '</div>' +
+        '<div class="rlines">' + v.items.map(function (i) { return '<div class="li"><span>' + esc(i.name) + '</span><span>' + money(i.price) + '</span></div>'; }).join('') +
+          v.removed.map(function (i) { return '<div class="li" style="color:#9AA3B5;text-decoration:line-through"><span>' + esc(i.name) + ' (removed)</span><span>' + money(i.price) + '</span></div>'; }).join('') +
+          (!v.items.length && !v.removed.length ? '<div class="empty">No services on this visit.</div>' : '') + '</div>' +
+        '<div class="rtot"><span>' + (Number(v.refunded) ? 'Paid ' + money(v.paid) + ' · Refunded ' + money(v.refunded) : 'Paid') + '</span><span class="big" style="font-size:28px">' + (Number(v.refunded) ? 'Net ' : '') + money(net) + '</span></div>' +
+        (hist.length ? '<div class="hairnote" style="background:#F7F8FA;border-color:#E3E7EE"><div class="label-caps">History</div>' + hist.map(function (h) { return '<div style="font-size:13px;margin-top:4px">' + esc(fmtDT(h.at)) + ' · ' + h.t + '</div>'; }).join('') + '</div>' : '') +
+        (v.status === 'done' ? '<div class="row"><button class="btn secondary" id="vrm" type="button"' + (v.items.length ? '' : ' disabled') + '>Remove a service</button><button class="btn secondary" id="vrf" type="button"' + (left > 0 ? '' : ' disabled') + '>Refund</button></div>' : '') +
+        '<div class="row"><button class="btn secondary" id="vx" type="button">Close</button></div></div>';
+      el.querySelector('#vx').onclick = m.close;
+      var rm = el.querySelector('#vrm'), rf = el.querySelector('#vrf');
+      if (rm) rm.onclick = function () { unlock(removeForm); };
+      if (rf) rf.onclick = function () { unlock(function () { refundForm(left); }); };
+    }
+    function unlock(fn) { if (pin !== null || can('clinic_setup')) return fn(); withPin(function (p) { pin = p; fn(); }, st); }
+    function methodBtns(cur) { return '<div class="payrow">' + ['card', 'cash', 'other'].map(function (k) { return '<button type="button" class="paybtn' + (k === cur ? ' on' : '') + '" data-pay="' + k + '">' + payName[k] + '</button>'; }).join('') + '</div>'; }
+    function bindMethods(root) { root.querySelectorAll('[data-pay]').forEach(function (b) { b.onclick = function () { root.querySelectorAll('[data-pay]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; }); }
+    function methodOf(root) { var on = root.querySelector('[data-pay].on'); return on ? on.dataset.pay : null; }
+    async function done(x, msg) { v = x; draw(); VA.toast(msg); if (changed) changed(); }
+    function removeForm() {
+      var left = Math.round((Number(v.paid) - Number(v.refunded)) * 100) / 100, pick = null;
+      var f = VA.modal('<h2>Remove a service</h2><div class="muted" style="font-size:14px;margin-top:-6px">For a service that wasn’t done or was rung up by mistake.</div>' +
+        '<div class="rlines">' + v.items.map(function (i) { return '<label class="li" style="cursor:pointer"><span><input type="radio" name="vri" value="' + i.id + '" style="margin-right:8px">' + esc(i.name) + '</span><span>' + money(i.price) + '</span></label>'; }).join('') + '</div>' +
+        '<div class="field"><label for="vrr">Reason</label><input id="vrr" maxlength="300" placeholder="For example: rung up by mistake"></div>' +
+        '<div id="vrw"></div><div class="error-box" id="vre" hidden></div>' +
+        '<div class="row"><button class="btn secondary" id="vrx" type="button">Cancel</button><button class="btn" id="vrs" type="button" style="background:#B91C1C" disabled>Remove</button></div>'), fe = f.el;
+      function upd() {
+        var it = v.items.find(function (i) { return i.id === pick; }), w = fe.querySelector('#vrw');
+        if (!it) { w.innerHTML = ''; fe.querySelector('#vrs').disabled = true; return; }
+        var rAmt = Math.min(Number(it.price), left);
+        w.innerHTML = '<div class="cnot" style="background:#FFF8E6;border-color:#F2C46D;color:#5C3D00">' + (v.student ? esc(v.student) + ' loses credit for 1 ' + esc(it.name) + '.' : 'The student loses credit for 1 ' + esc(it.name) + '.') +
+          (rAmt > 0 ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="vrfy" checked> Also refund ' + money(rAmt) + '</label><div id="vrfm" style="margin-top:8px">' + methodBtns(v.paid_method || 'card') + '</div>' : '') + '</div>';
+        bindMethods(w); var cb = w.querySelector('#vrfy'); if (cb) cb.onchange = function () { w.querySelector('#vrfm').hidden = !cb.checked; };
+        fe.querySelector('#vrs').disabled = false; fe.querySelector('#vrs').textContent = 'Remove ' + it.name; fe.querySelector('#vrs').dataset.amt = rAmt;
+      }
+      fe.querySelectorAll('[name=vri]').forEach(function (x) { x.onchange = function () { pick = x.value; upd(); }; });
+      fe.querySelector('#vrx').onclick = f.close;
+      fe.querySelector('#vrs').onclick = async function () {
+        var btn = this, cb = fe.querySelector('#vrfy'), err = fe.querySelector('#vre');
+        if (!fe.querySelector('#vrr').value.trim()) { err.textContent = 'Type a reason.'; err.hidden = false; return; }
+        btn.disabled = true;
+        var x = await sb.rpc('va_visit_remove', { p_ticket: v.id, p_item: pick, p_reason: fe.querySelector('#vrr').value, p_refund: cb && cb.checked ? Number(btn.dataset.amt) : 0, p_method: methodOf(fe), p_pin: pin });
+        if (x.error) { err.textContent = VA.errText(x.error); err.hidden = false; btn.disabled = false; return; }
+        f.close(); done(x.data, 'Service removed');
+      };
+    }
+    function refundForm(left) {
+      var f = VA.modal('<h2>Refund</h2><div class="muted" style="font-size:14px;margin-top:-6px">The services stay and the student keeps the credit. Counts on today’s close-out.</div>' +
+        '<div class="field"><label for="rfa">Amount</label><input id="rfa" inputmode="decimal" placeholder="0.00"><span class="hint">Up to ' + money(left) + '</span></div>' +
+        '<div class="field"><span class="label-caps">Given back by</span>' + methodBtns(v.paid_method || 'card') + '</div>' +
+        '<div class="field"><label for="rfr">Reason</label><input id="rfr" maxlength="300" placeholder="For example: uneven line-up, client not happy"></div>' +
+        '<div class="error-box" id="rfe" hidden></div>' +
+        '<div class="row"><button class="btn secondary" id="rfx" type="button">Cancel</button><button class="btn" id="rfs" type="button">Give refund</button></div>'), fe = f.el;
+      bindMethods(fe);
+      var amt = fe.querySelector('#rfa'), go = fe.querySelector('#rfs');
+      amt.oninput = function () { var a = Number(amt.value.replace(/[$,\s]/g, '')); go.textContent = a > 0 ? 'Give ' + money(a) + ' refund' : 'Give refund'; };
+      fe.querySelector('#rfx').onclick = f.close;
+      go.onclick = async function () {
+        var err = fe.querySelector('#rfe'), a = Number(amt.value.replace(/[$,\s]/g, ''));
+        if (!(a > 0)) { err.textContent = 'Enter the refund amount.'; err.hidden = false; return; }
+        if (a > left + 0.001) { err.textContent = 'That’s more than ' + money(left) + '.'; err.hidden = false; return; }
+        if (!fe.querySelector('#rfr').value.trim()) { err.textContent = 'Type a reason.'; err.hidden = false; return; }
+        go.disabled = true;
+        var x = await sb.rpc('va_visit_refund', { p_ticket: v.id, p_amount: a, p_method: methodOf(fe), p_reason: fe.querySelector('#rfr').value, p_pin: pin });
+        if (x.error) { err.textContent = VA.errText(x.error); err.hidden = false; go.disabled = false; return; }
+        f.close(); done(x.data, 'Refund recorded');
+      };
+      amt.focus();
+    }
+    draw();
+  }
+
   // Haircut photos for a client (front desk and directors)
   async function loadPhotos(clientId, box, clearable) {
     if (!box || !clientId) return;
@@ -3328,7 +3414,7 @@ body.kiosk main { padding: 20px 22px; }
     var r = await sb.rpc('va_closeout_get', { p_day: day || null });
     if (r.error) { main.innerHTML = head('Close out the day', '') + '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
     var d = r.data, sys = d.sys, st = d.settings, saved = d.saved && !d.saved.reopened_at ? d.saved : null;
-    var money = function (v) { return '$' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var money = function (v) { v = Number(v) || 0; return (v < 0 ? '–' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var nice = function (x) { return new Date(x + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
     var ways = [['card', 'Card'], ['cash', 'Cash'], ['other', 'Other']].filter(function (w) { return st[w[0]] || Number(sys[w[0]]) || (saved && saved.counted[w[0]] != null); });
     var shown = saved ? saved.sys : sys;
@@ -3345,6 +3431,7 @@ body.kiosk main { padding: 20px 22px; }
       '<div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="margin:0"><label for="cday">Day</label><input type="date" id="cday" value="' + d.day + '" max="' + d.today + '"></div><a class="btn secondary" href="#desk">Back to the desk</a></div>') +
       '<div class="cogrid"><section class="card"><table class="t cotable"><thead><tr><th></th><th class="num">Vono says</th><th class="num">' + (saved ? 'Counted' : 'You counted') + '</th><th class="num">Difference</th></tr></thead><tbody>' + rows +
       '<tr class="cotot"><th scope="row"><b>Total</b> <span class="d">· ' + (shown.tickets || 0) + ' tickets</span></th><td class="num"><b>' + money(tot) + '</b></td><td class="num"><b id="ctc">' + (saved ? money(totC) : '—') + '</b></td><td class="num" id="ctd">' + (saved ? diffHtml(totC - tot) : '—') + '</td></tr></tbody></table>' +
+      (Number(shown.ref_n) ? '<div class="d" style="font-size:13px;margin-top:8px;color:#B91C1C">Refunds given: ' + shown.ref_n + ' · ' + [['card', 'card'], ['cash', 'cash'], ['other', 'other']].filter(function (w) { return Number(shown['ref_' + w[0]]); }).map(function (w) { return money(shown['ref_' + w[0]]) + ' ' + w[1]; }).join(', ') + ' (already taken off above)</div>' : '') +
       (Number(shown.refunded) ? '<div class="d" style="font-size:13px;margin-top:8px">Left without a service (not counted): ' + shown.refunded + (Number(shown.refunded_total) ? ', ' + money(shown.refunded_total) + ' refunded' : '') + '</div>' : '') +
       (saved ? (saved.note ? '<div style="font-size:14px;margin-top:8px"><b>Note:</b> ' + esc(saved.note) + '</div>' : '') +
           (changed ? '<div class="error-box">Tickets for this day changed after it was closed out. Vono now says ' + money(Number(sys.card) + Number(sys.cash) + Number(sys.other)) + '.' + (d.can_reopen ? ' Reopen it to close it out again.' : ' Ask a director to reopen it.') + '</div>' : '') +
@@ -3577,7 +3664,7 @@ body.kiosk main { padding: 20px 22px; }
       };
     });
     main.querySelectorAll('[data-tk]').forEach(function (card) {
-      card.onclick = function () { var t = b.tickets.find(function (x) { return x.id === card.dataset.tk; }); if (t && ['waiting', 'with', 'checkout'].indexOf(t.status) !== -1) ticketForm(t); };
+      card.onclick = function () { var t = b.tickets.find(function (x) { return x.id === card.dataset.tk; }); if (t && ['waiting', 'with', 'checkout'].indexOf(t.status) !== -1) ticketForm(t); else if (t && t.status === 'done') visitForm(t.id, function () { deskRefresh(true); }); };
     });
   }
 
@@ -3825,13 +3912,14 @@ body.kiosk main { padding: 20px 22px; }
         '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
         (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cphotos"></div><div id="cconsents"></div><div id="cappts"></div>' +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
-        (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
+        (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr class="clickable" data-visit="' + x.id + '"><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
         (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '') +
         (can('clinic_setup') ? '<div style="text-align:right;margin-top:8px"><button class="lnk" id="cdel" type="button" style="color:#B91C1C;font-weight:600;border:0;background:none;cursor:pointer;font-size:14px">Delete client</button></div>' : '');
       var cdel = document.getElementById('cdel');
       if (cdel) cdel.onclick = function () { deleteClient(c, function () { box.innerHTML = '<div class="muted">Client deleted.</div>'; list(); }); };
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
       loadPhotos(c.id, document.getElementById('cphotos'), can('clinic_setup'));
+      box.querySelectorAll('[data-visit]').forEach(function (tr) { tr.onclick = function () { visitForm(tr.dataset.visit, function () { detail(c.id); }); }; });
       VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
       VAAppts.clientList(apptEnv(), c, document.getElementById('cappts'));
       var hc = document.getElementById('hnclr');
