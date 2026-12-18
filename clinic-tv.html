@@ -14,13 +14,15 @@
 <script src="app.js"></script>
 <style>
 html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
-.tv { padding: 3vh 3vw; display: flex; flex-direction: column; gap: 3vh; min-height: 94vh; box-sizing: border-box; font-family: Inter, sans-serif; }
-.tvh { display: flex; justify-content: space-between; align-items: flex-end; gap: 2vw; }
+.tv { padding: 3vh 3vw; display: flex; flex-direction: column; min-height: 94vh; box-sizing: border-box; font-family: Inter, sans-serif; }
+.tvh { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3vh; }
 .tvh h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 5vh; }
 .tvh .sub { font-size: 2.6vh; color: #B6C0D6; margin-top: .6vh; }
 .clock { font-family: 'Space Grotesk', sans-serif; font-size: 6vh; font-weight: 700; }
-.cols { display: flex; gap: 2vw; flex: 1; align-items: flex-start; }
-.col { flex: 1; background: #14213D; border-radius: 2vh; padding: 2.4vh; display: flex; flex-direction: column; gap: 1.4vh; }
+.cols { display: flex; flex: 1; align-items: flex-start; }
+.cols > .col + .col { margin-left: 2vw; }
+.col { flex: 1; background: #14213D; border-radius: 2vh; padding: 2.4vh; display: flex; flex-direction: column; }
+.col > * + * { margin-top: 1.4vh; }
 .col h2 { margin: 0 0 .6vh; font-size: 2.6vh; letter-spacing: .08em; text-transform: uppercase; color: #E3B341; }
 .row { display: flex; justify-content: space-between; align-items: center; background: #22325A; border-radius: 1.4vh; padding: 1.6vh 2vh; font-size: 3.2vh; font-weight: 600; }
 .row.next { background: #E3B341; color: #1F1300; font-size: 4vh; font-weight: 800; padding: 2.4vh 2vh; box-shadow: 0 0 0 .5vh rgba(227,179,65,.35); }
@@ -44,29 +46,94 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
 <button class="fsbtn" id="fsbtn" type="button">Full screen</button>
 <div class="wake" id="wake" hidden>Screen stays on</div>
 <script>
-(async function () {
-  // Read-only board for the school's screens. Sign in on this screen once with the front desk login.
-  // A private TV link (…/clinic-tv?k=CODE) opens the board with no sign-in, for Appspace and similar screens.
-  var key = new URLSearchParams(location.search).get('k');
-  if (!key) { var who = await VA.requireRole(['director', 'instructor']); if (!who) return; }
-  var sb = VA.sb, el = document.getElementById('tv'), last = null;
+// Written in older-style JavaScript on purpose: TV players (Appspace, smart TVs) often have old browsers.
+// A private TV link (…/clinic-tv?k=CODE) loads the board with a plain web request, no sign-in.
+// Without a link code, a regular browser signs in once with the front desk login.
+(function () {
+  var el = document.getElementById('tv'), last = null, key = null, signedIn = null;
+  var m = /[?&]k=([A-Za-z0-9]+)/.exec(location.search); if (m) key = m[1];
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Turn a database time like 2026-12-18T14:05:09.123456+00:00 into milliseconds (old browsers can't read it directly)
+  function ms(t) {
+    var x = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(Z|([+-])(\d\d):?(\d\d))?$/.exec(t || '');
+    if (!x) return NaN;
+    var v = Date.UTC(+x[1], +x[2] - 1, +x[3], +x[4], +x[5], +x[6], x[7] ? +(x[7] + '00').slice(0, 3) : 0);
+    if (x[9]) v -= (x[9] === '-' ? -1 : 1) * (+x[10] * 60 + +x[11]) * 60000;
+    return v;
+  }
+  function minsOf(t) { var v = ms(t); return isNaN(v) ? 0 : Math.max(0, Math.floor((new Date().getTime() - v) / 60000)); }
+  function clock() {
+    var d = new Date(), h = d.getHours(), mi = d.getMinutes();
+    return (h % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
+  function draw() {
+    if (!last) return;
+    var d = last, T = d.check_minutes || 45, line = d.line || [], withs = d['with'] || [], firstFree = -1, i, h;
+    for (i = 0; i < line.length; i++) { if (!line[i].busy) { firstFree = i; break; } }
+    function chip(mm) { return '<span class="chip' + (mm >= T ? ' bad' : '') + '">' + mm + ' min' + (mm >= T ? ' &middot; check on them' : '') + '</span>'; }
+    h = '<div class="tvh"><div><h1>' + esc(d.school || 'Clinic') + '</h1><div class="sub">' + (d.floor ? esc(d.floor) + ' on the floor' : 'No class clocked in') + ' &middot; ' + (d.waiting || 0) + ' waiting</div></div><div class="clock">' + clock() + '</div></div>' +
+      '<div class="cols"><div class="col"><h2>Rotation</h2>';
+    if (!line.length) h += '<div class="empty">No one is clocked in yet.</div>';
+    for (i = 0; i < line.length; i++) {
+      var p = line[i], late = p.busy && minsOf(p.since) >= T, s = p.busy ? (late ? chip(minsOf(p.since)) : 'With a client') : (i === firstFree ? 'UP NEXT' : '');
+      if (p.requests) s += (p.busy || i === firstFree ? ' &middot; ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's');
+      h += '<div class="row' + (i === firstFree ? ' next' : '') + (p.busy ? ' busy' : '') + (late ? ' late' : '') + '"><span><span class="n">' + (i + 1) + '</span>' + esc(p.name) + '</span><span class="s">' + s + '</span></div>';
+    }
+    h += '</div><div class="col"><h2>With a client</h2>';
+    if (!withs.length) h += '<div class="empty">No one is with a client.</div>';
+    for (i = 0; i < withs.length; i++) {
+      var w = withs[i], mm = minsOf(w.since);
+      h += '<div class="row' + (mm >= T ? ' late' : '') + '"><span>' + esc(w.student) + '</span><span class="s">' + esc(w.client) + ' ' + chip(mm) + '</span></div>';
+    }
+    el.innerHTML = h + '</div></div>';
+  }
+  function show(data, err) {
+    if (err) { if (!last) el.innerHTML = '<div class="err">' + esc(err) + '</div>'; return; }
+    last = data; draw();
+  }
+  // Private link: plain web request to the database (works on old browsers)
+  function loadByKey() {
+    var cfg = window.VA_CONFIG || {}, x = new XMLHttpRequest();
+    x.open('POST', cfg.SUPABASE_URL + '/rest/v1/rpc/va_clinic_tv_public', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.setRequestHeader('apikey', cfg.SUPABASE_ANON_KEY);
+    x.timeout = 15000;
+    x.onload = function () {
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300) show(j);
+      else show(null, (j && j.message) ? j.message : 'Can\u2019t reach Vono right now (' + x.status + '). Trying again\u2026');
+    };
+    x.onerror = x.ontimeout = function () { show(null, 'Can\u2019t reach Vono right now. Trying again\u2026'); };
+    x.send(JSON.stringify({ p_token: key }));
+  }
+  // Signed in (regular browser)
+  function loadSignedIn() {
+    VA.sb.rpc('va_clinic_tv').then(function (r) { if (r.error) show(null, VA.errText(r.error)); else show(r.data); });
+  }
+  function load() { if (key) loadByKey(); else if (signedIn) loadSignedIn(); }
 
-  // Keep the monitor from going to sleep (same as the Clinic Rotation screen)
+  if (key) { load(); setInterval(load, 8000); }
+  else if (window.VA && window.Promise) {
+    VA.requireRole(['director', 'instructor']).then(function (who) {
+      if (!who) return; signedIn = who; load();
+      VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
+      setInterval(load, 15000);
+    });
+  } else el.innerHTML = '<div class="err">This screen\u2019s browser is too old to sign in. Use the private TV link from School settings \u2192 Clinic.</div>';
+  setInterval(draw, 30000);
+
+  // Keep the monitor from going to sleep, full screen button (newer browsers only)
   var wake = null, wakeEl = document.getElementById('wake'), fsBtn = document.getElementById('fsbtn');
-  async function keepAwake() {
-    if (wake || document.hidden || !('wakeLock' in navigator)) return;
-    try {
-      wake = await navigator.wakeLock.request('screen');
-      wakeEl.hidden = false;
-      wake.addEventListener('release', function () { wake = null; wakeEl.hidden = true; });
-    } catch (e) {}
+  function keepAwake() {
+    if (wake || document.hidden || !navigator.wakeLock) return;
+    try { navigator.wakeLock.request('screen').then(function (w) { wake = w; wakeEl.hidden = false; w.addEventListener('release', function () { wake = null; wakeEl.hidden = true; }); }, function () {}); } catch (e) {}
   }
   function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  function showFsBtn() { fsBtn.hidden = isFs(); }
-  fsBtn.onclick = async function () {
+  function showFsBtn() { fsBtn.style.display = isFs() || !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? 'none' : ''; }
+  fsBtn.onclick = function () {
     keepAwake();
     var d = document.documentElement;
-    try { if (d.requestFullscreen) await d.requestFullscreen(); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); }
+    try { var r = d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen(); if (r && r.then) r.then(null, function () { fsBtn.textContent = 'Press F11 for full screen'; }); }
     catch (e) { fsBtn.textContent = 'Press F11 for full screen'; }
   };
   document.addEventListener('fullscreenchange', showFsBtn);
@@ -74,36 +141,6 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
   document.addEventListener('click', keepAwake);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { keepAwake(); load(); } });
   keepAwake(); showFsBtn();
-  function draw() {
-    var now = new Date();
-    var time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    if (!last) return;
-    var d = last, T = d.check_minutes || 45;
-    var minsOf = function (t) { return t ? Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000)) : 0; };
-    var chip = function (m) { return '<span class="chip' + (m >= T ? ' bad' : '') + '">' + m + ' min' + (m >= T ? ' · check on them' : '') + '</span>'; };
-    var firstFree = (d.line || []).findIndex(function (p) { return !p.busy; });
-    el.innerHTML = '<div class="tvh"><div><h1>' + VA.esc(d.school || 'Clinic') + '</h1><div class="sub">' + (d.floor ? VA.esc(d.floor) + ' on the floor' : 'No class clocked in') + ' · ' + d.waiting + ' waiting</div></div><div class="clock">' + time + '</div></div>' +
-      '<div class="cols"><div class="col"><h2>Rotation</h2>' +
-      ((d.line || []).length ? d.line.map(function (p, i) {
-        var late = p.busy && minsOf(p.since) >= T;
-        return '<div class="row' + (i === firstFree ? ' next' : '') + (p.busy ? ' busy' : '') + (late ? ' late' : '') + '"><span><span class="n">' + (i + 1) + '</span>' + VA.esc(p.name) + '</span><span class="s">' +
-          (p.busy ? (late ? chip(minsOf(p.since)) : 'With a client') : i === firstFree ? 'UP NEXT' : '') + (p.requests ? (p.busy || i === firstFree ? ' · ' : '') + p.requests + ' request' + (p.requests === 1 ? '' : 's') : '') + '</span></div>';
-      }).join('') : '<div class="empty">No one is clocked in yet.</div>') + '</div>' +
-      '<div class="col"><h2>With a client</h2>' +
-      ((d.with || []).length ? d.with.map(function (w) {
-        var m = minsOf(w.since);
-        return '<div class="row' + (m >= T ? ' late' : '') + '"><span>' + VA.esc(w.student) + '</span><span class="s">' + VA.esc(w.client) + ' ' + chip(m) + '</span></div>';
-      }).join('') : '<div class="empty">No one is with a client.</div>') + '</div></div>';
-  }
-  async function load() {
-    var r = key ? await sb.rpc('va_clinic_tv_public', { p_token: key }) : await sb.rpc('va_clinic_tv');
-    if (r.error) { el.innerHTML = '<div class="err">' + VA.esc(VA.errText(r.error)) + '</div>'; return; }
-    last = r.data; draw();
-  }
-  await load();
-  if (!key) VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
-  setInterval(load, key ? 8000 : 15000);
-  setInterval(draw, 30000);
 })();
 </script>
 </body>
