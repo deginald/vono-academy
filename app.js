@@ -229,10 +229,11 @@
   }
 
   // My account: username and change password, for everyone
-  function accountModal(who) {
+  function accountModal(who, opts) {
     var isStudent = who.role === 'student' || who.role === 'owner';
     var uname = who.username || '';
     var m = modal('<h2>My account</h2>' +
+      (opts && opts.prefs ? '<button class="btn secondary" id="acpref" type="button">My preferences: quick actions, dashboard, students list</button>' : '') +
       (isStudent
         ? '<div class="field"><label for="un">Username</label><input id="un" autocapitalize="off" spellcheck="false" value="' + esc(uname) + '" placeholder="' + (who.role === 'owner' ? 'For example: vono-owner' : 'For example: marcus.j') + '"><span class="hint">Sign in with this instead of your email. Letters, numbers, dots and dashes; no spaces.</span></div>' +
           '<div class="error-box" id="une" hidden></div><div><button class="btn secondary" id="uns" type="button">Save username</button></div>' +
@@ -242,6 +243,7 @@
       '<div class="error-box" id="pwe" hidden></div>' +
       '<div class="row"><button class="btn secondary" id="pwx" type="button">Close</button><button class="btn" id="pws" type="button">Save password</button></div>');
     m.el.querySelector('#pwx').onclick = m.close;
+    var ap = m.el.querySelector('#acpref'); if (ap) ap.onclick = function () { m.close(); opts.prefs(); };
     m.el.querySelector('#pws').onclick = async function () {
       var e = m.el.querySelector('#pwe'); e.hidden = true; this.disabled = true;
       try { await savePassword(m.el, who, true); } catch (x) { e.textContent = errText(x); e.hidden = false; this.disabled = false; return; }

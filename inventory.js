@@ -258,7 +258,7 @@
     }
 
     main.innerHTML = env.head('Inventory', '') + '<div class="muted">Loading…</div>';
-    load().then(function (ok) { if (ok) draw(); });
+    load().then(function (ok) { if (ok) { draw(); if (env.start === 'take') takeForm(null); } });
   }
 
   var css = document.createElement('style');
