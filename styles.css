@@ -108,3 +108,30 @@ table.t tbody tr.clickable:hover { background: #F8F9FB; }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* ---------- Consent forms ---------- */
+.modal.cfmodal { max-width: 720px; width: calc(100vw - 24px); }
+.cfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cfmain { display: flex; flex-direction: column; gap: 10px; max-height: 62vh; overflow: auto; }
+.cfbody { font-size: 14px; line-height: 1.55; background: #F5F6F8; border-radius: 10px; padding: 12px; max-height: 180px; overflow: auto; }
+.cfq.yn { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; min-height: 44px; }
+.cfyn { display: flex; gap: 6px; flex: 0 0 auto; }
+.cfyn .btn { min-width: 64px; }
+.cfyn .btn.picked { background: var(--teal); border-color: var(--teal); color: #fff; }
+.cfsigwrap { display: flex; flex-direction: column; gap: 4px; }
+.cfsig { width: 100%; height: 170px; border: 1px dashed #94A3B8; border-radius: 10px; background: #FAFBFC; cursor: crosshair; }
+.cfsigrow { display: flex; justify-content: space-between; align-items: center; }
+.cfagree { display: flex; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
+.cfagree input { width: 18px; height: 18px; }
+.cfphone { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.cfqr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.cfqr svg { width: 220px; height: 220px; flex: 0 0 auto; }
+.cfedit { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.cfsvcs { display: flex; gap: 8px; flex-wrap: wrap; }
+.cfsvcs .svcchip { display: inline-flex; align-items: center; gap: 6px; }
+.cfsvcs .svcchip input { width: 16px; height: 16px; }
+.cfqs { display: flex; flex-direction: column; gap: 6px; }
+.cfqrow input { flex: 1; } .cfqrow select { flex: 0 0 150px; } .cfqrow .lnk { flex: 0 0 auto; }
+.cfrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.cneed { display: block; color: #B91C1C; font-weight: 600; font-size: 13px; }
+.lnk { border: 0; background: none; padding: 0; text-align: left; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 24px; }

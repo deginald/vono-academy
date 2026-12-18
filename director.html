@@ -17,6 +17,7 @@
 <script src="transcript.js"></script>
 <script src="app.js"></script>
 <script src="import.js"></script>
+<script src="consent.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -2867,6 +2868,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<span class="hint" style="font-size:12px;color:var(--muted)">For a single day off, leave Last day blank. No absences are counted on any of these days.</span><div id="bl"></div>' +
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
       '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
+      '<section class="card" id="consentset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Consent forms</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="head"><h2 style="margin:0">Classes</h2><button class="btn secondary small" id="ac" type="button">Add class</button></div><div id="cls" style="display:flex;flex-direction:column;gap:14px"></div></section>';
 
     function classDaysIn(b) {
@@ -3083,6 +3085,11 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (r2.error) { e.textContent = VA.errText(r2.error); e.hidden = false; return; }
       e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
     };
+    VAConsent.settings({ sb: sb, toast: VA.toast, errText: VA.errText });
+  }
+  function consentEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school ? S.school.name : '', onDone: function () { if (after) after(); } }; }
+  function needLine(t) {
+    return t.consent_needed && t.consent_needed.length ? '<span class="cneed">Consent needed: ' + t.consent_needed.map(function (f) { return esc(f.name); }).join(', ') + '</span><button type="button" class="btn small" data-sign="' + t.id + '">Get signature</button>' : '';
   }
 
   // =====================================================================
@@ -3321,19 +3328,19 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (t.status === 'waiting') {
         var sg = suggestFor(t, b), rq = t.requested_student_id ? sname(t.requested_student_id) : null;
         return '<div class="dtk" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">Walk-in · ' + esc(C.fmtTime(t.created_at, tz())) + ' · waiting ' + mins(t.created_at) + ' min' + (rq ? ' · asked for ' + esc(rq) : '') + '</span>' +
-          '<span>' + svc + paid + '</span>' +
+          '<span>' + svc + paid + '</span>' + needLine(t) +
           (sg ? '<button type="button" class="btn small" data-asg="' + t.id + '" data-st="' + sg.student_id + '">Assign ' + esc(sg.name.split(' ')[0]) + '</button>'
               : '<span class="d">' + (rq ? esc(rq.split(' ')[0]) + ' isn’t free yet' : 'No one is free yet') + '</span>') + '</div>';
       }
       if (t.status === 'with') {
         var m = mins(t.assigned_at), late = m >= Number(st.check_minutes || 45);
         return '<div class="dtk' + (late ? ' late' : '') + '" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">with <b>' + esc(sname(t.student_id)) + '</b> · ' + m + ' min</span>' +
-          '<span>' + svc + paid + '</span>' + (late ? '<span class="d" style="color:#B45309;font-weight:600">Past ' + st.check_minutes + ' minutes. Check on them?</span>' : '') +
+          '<span>' + svc + paid + '</span>' + needLine(t) + (late ? '<span class="d" style="color:#B45309;font-weight:600">Past ' + st.check_minutes + ' minutes. Check on them?</span>' : '') +
           '<button type="button" class="btn secondary small" data-done="' + t.id + '">Done</button></div>';
       }
       if (t.status === 'checkout') {
         return '<div class="dtk sel" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">by ' + esc(sname(t.student_id)) + ' · done ' + esc(C.fmtTime(t.done_at, tz())) + '</span>' +
-          '<span>' + svc + ' · ' + money(t.total) + '</span><button type="button" class="btn small" data-co="' + t.id + '">Check out</button></div>';
+          '<span>' + svc + ' · ' + money(t.total) + '</span>' + needLine(t) + '<button type="button" class="btn small" data-co="' + t.id + '">Check out</button></div>';
       }
       return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span></div>';
     }
@@ -3412,6 +3419,13 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     });
     main.querySelectorAll('[data-co]').forEach(function (btn) {
       btn.onclick = function (e) { e.stopPropagation(); checkoutForm(b.tickets.find(function (x) { return x.id === btn.dataset.co; })); };
+    });
+    main.querySelectorAll('[data-sign]').forEach(function (bt) {
+      bt.onclick = function (e) {
+        e.stopPropagation();
+        var t = b.tickets.find(function (x) { return x.id === bt.dataset.sign; }); if (!t) return;
+        VAConsent.sign(consentEnv(function () { deskRefresh(true); }), t, t.consent_needed);
+      };
     });
     main.querySelectorAll('[data-tk]').forEach(function (card) {
       card.onclick = function () { var t = b.tickets.find(function (x) { return x.id === card.dataset.tk; }); if (t && ['waiting', 'with', 'checkout'].indexOf(t.status) !== -1) ticketForm(t); };
@@ -3535,6 +3549,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var r = await sb.rpc('va_ticket_create', { p_client: chosen ? chosen.id : null, p_new: nw, p_services: svc, p_method: pay, p_requested: req, p_assign: assign ? who : null });
       if (r.error) { el.querySelectorAll('.row .btn').forEach(function (x) { x.disabled = false; }); return fail(VA.errText(r.error)); }
       m.close(); VA.toast(assign ? 'Assigned to ' + sname(who) : 'Added to waiting'); deskRefresh(true);
+      if (r.data && r.data.consent_needed && r.data.consent_needed.length) VAConsent.sign(consentEnv(function () { deskRefresh(true); }), r.data, r.data.consent_needed);
     }
     el.querySelector('#ww').onclick = function () { save(false); };
     el.querySelector('#wa').onclick = function () { save(true); };
@@ -3633,11 +3648,12 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       var c = r.data.client, v = r.data.visits;
       box.innerHTML = '<div class="line"><b style="font-size:19px">' + esc(c.first_name + ' ' + c.last_name) + '</b><button class="btn secondary small" id="ced" type="button">Edit</button></div>' +
         '<div class="muted" style="font-size:14px">' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No phone or email') + '</div>' +
-        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) +
+        (c.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + esc(c.notes) + '</div>' : '') + hairHtml(c, can('clinic_setup')) + '<div id="cconsents"></div>' +
         '<div class="label-caps" style="margin-top:6px">Visits</div>' +
         (v.length ? '<table class="t"><tbody>' + v.map(function (x) { return '<tr><td>' + esc(C.fmtDate(C.localDate(new Date(x.at), tz()))) + '</td><td>' + esc(x.services || '') + '</td><td class="muted">' + esc(x.student || '') + '</td><td class="num">' + money(x.total) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No visits yet.</div>') +
         (DB ? '<div><button class="btn" id="cci" type="button">Check in now</button></div>' : '');
       document.getElementById('ced').onclick = function () { clientForm(c, function () { list(); detail(c.id); }); };
+      VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
       var hc = document.getElementById('hnclr');
       if (hc) hc.onclick = async function () {
         if (!confirm('Clear the haircut note for ' + c.first_name + '?')) return;

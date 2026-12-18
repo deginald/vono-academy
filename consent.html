@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign a consent form</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="consent.js"></script>
+<style>
+body { background: #F5F6F8; margin: 0; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.card { display: flex; flex-direction: column; gap: 12px; }
+h1 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; margin: 0; }
+.cfbody { max-height: none; }
+.cfsig { height: 200px; }
+.done { text-align: center; padding: 30px 10px; }
+.done .big { font-size: 48px; color: #15803D; }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><div class="muted">Loading…</div></main>
+<script>
+(async function () {
+  var app = document.getElementById('app'), esc = VA.esc;
+  var token = new URLSearchParams(location.search).get('t') || '';
+  function fail(msg) { app.innerHTML = '<section class="card"><h1>Can’t open this form</h1><div class="muted">' + esc(msg) + '</div></section>'; }
+  if (!/^[0-9a-f]{20,64}$/.test(token)) return fail('This link isn’t complete. Ask the front desk for a new code.');
+  var r = await VA.sb.rpc('va_consent_remote_get', { p_token: token });
+  if (r.error) return fail(VA.errText(r.error));
+  var f = r.data;
+  var parts = VAConsent.formParts(f, f.client, 'rm');
+  app.innerHTML = '<div class="muted" style="font-size:14px">' + esc(f.school) + '</div><h1>' + esc(f.form) + '</h1>' +
+    '<section class="card">' + parts.html + '<div class="error-box" id="rerr" hidden></div><button class="btn block" id="rgo" type="button">Sign and send</button></section>';
+  var read = parts.bind(app);
+  document.getElementById('rgo').onclick = async function () {
+    var e = document.getElementById('rerr'), x = read();
+    if (x.error) { e.hidden = false; e.textContent = x.error; return; }
+    this.disabled = true;
+    var y = await VA.sb.rpc('va_consent_remote_sign', { p_token: token, p_answers: x.answers, p_signature: x.signature, p_typed: x.typed });
+    if (y.error) { this.disabled = false; e.hidden = false; e.textContent = VA.errText(y.error); return; }
+    app.innerHTML = '<section class="card done"><div class="big">✓</div><h1>Thank you</h1><div class="muted">Your form was sent to the front desk. You can close this page.</div></section>';
+  };
+})();
+</script>
+</body>
+</html>
