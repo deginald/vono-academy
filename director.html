@@ -115,6 +115,11 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 /* Front desk */
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .deskact { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.cogrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 900px) { .cogrid { grid-template-columns: 1fr; } }
+.cotable td, .cotable th { font-size: 15px; vertical-align: middle; }
+.cotable .coin { width: 120px; height: 44px; text-align: right; font-size: 16px; }
+.cotot th, .cotot td { border-top: 2px solid var(--line); }
 .imp { display: flex; flex-direction: column; gap: 16px; }
 .impkinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .impkind { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; }
@@ -3170,6 +3175,90 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     drawDesk(b);
   }
 
+  // ---------- Close out the day ----------
+  async function viewCloseout(day) {
+    main.innerHTML = '<div class="loading">Loading…</div>';
+    var r = await sb.rpc('va_closeout_get', { p_day: day || null });
+    if (r.error) { main.innerHTML = head('Close out the day', '') + '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+    var d = r.data, sys = d.sys, st = d.settings, saved = d.saved && !d.saved.reopened_at ? d.saved : null;
+    var money = function (v) { return '$' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var nice = function (x) { return new Date(x + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+    var ways = [['card', 'Card'], ['cash', 'Cash'], ['other', 'Other']].filter(function (w) { return st[w[0]] || Number(sys[w[0]]) || (saved && saved.counted[w[0]] != null); });
+    var shown = saved ? saved.sys : sys;
+    var rows = ways.map(function (w) {
+      var k = w[0], v = Number(shown[k]) || 0, c = saved ? saved.counted[k] : null;
+      var diffCell = saved ? diffHtml((Number(c) || 0) - v) : '<span id="cdf_' + k + '" class="d">—</span>';
+      return '<tr><th scope="row"><b>' + w[1] + '</b> <span class="d">· ' + (shown['n_' + k] || 0) + ' ticket' + (shown['n_' + k] === 1 ? '' : 's') + '</span></th><td class="num">' + money(v) + '</td>' +
+        '<td class="num">' + (saved ? money(c) : '<input class="coin" id="cc_' + k + '" inputmode="decimal" placeholder="0.00" aria-label="' + w[1] + ' you counted">') + '</td><td class="num">' + diffCell + '</td></tr>';
+    }).join('');
+    var tot = ways.reduce(function (a, w) { return a + (Number(shown[w[0]]) || 0); }, 0);
+    var totC = saved ? ways.reduce(function (a, w) { return a + (Number(saved.counted[w[0]]) || 0); }, 0) : null;
+    var changed = saved && ['card', 'cash', 'other'].some(function (k) { return Number(saved.sys[k]) !== Number(sys[k]); });
+    main.innerHTML = head('Close out · ' + nice(d.day), saved ? 'Closed by ' + esc(saved.closed_by_name || '') + ' · ' + fmtDT(saved.closed_at) : (d.day === d.today ? 'Count the card machine batch and the cash drawer, then save.' : 'Not closed out yet.'),
+      '<div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="margin:0"><label for="cday">Day</label><input type="date" id="cday" value="' + d.day + '" max="' + d.today + '"></div><a class="btn secondary" href="#desk">Back to the desk</a></div>') +
+      '<div class="cogrid"><section class="card"><table class="t cotable"><thead><tr><th></th><th class="num">Vono says</th><th class="num">' + (saved ? 'Counted' : 'You counted') + '</th><th class="num">Difference</th></tr></thead><tbody>' + rows +
+      '<tr class="cotot"><th scope="row"><b>Total</b> <span class="d">· ' + (shown.tickets || 0) + ' tickets</span></th><td class="num"><b>' + money(tot) + '</b></td><td class="num"><b id="ctc">' + (saved ? money(totC) : '—') + '</b></td><td class="num" id="ctd">' + (saved ? diffHtml(totC - tot) : '—') + '</td></tr></tbody></table>' +
+      (Number(shown.refunded) ? '<div class="d" style="font-size:13px;margin-top:8px">Left without a service (not counted): ' + shown.refunded + (Number(shown.refunded_total) ? ', ' + money(shown.refunded_total) + ' refunded' : '') + '</div>' : '') +
+      (saved ? (saved.note ? '<div style="font-size:14px;margin-top:8px"><b>Note:</b> ' + esc(saved.note) + '</div>' : '') +
+          (changed ? '<div class="error-box">Tickets for this day changed after it was closed out. Vono now says ' + money(Number(sys.card) + Number(sys.cash) + Number(sys.other)) + '.' + (d.can_reopen ? ' Reopen it to close it out again.' : ' Ask a director to reopen it.') + '</div>' : '') +
+          '<div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn secondary" id="cprint" type="button" style="flex:0 0 auto">Print</button>' + (d.can_reopen ? '<button class="btn secondary" id="creopen" type="button" style="flex:0 0 auto">Reopen this day</button>' : '') + '</div>'
+        : '<div class="field"><label for="cnote">Note <span class="d" id="cnreq">(needed when the totals don’t match)</span></label><textarea id="cnote" rows="2" maxlength="500"></textarea></div>' +
+          '<div class="error-box" id="cerr" hidden></div>' +
+          (d.open && d.day === d.today ? '<div class="d">Still open: ' + d.open + ' client' + (d.open === 1 ? '' : 's') + ' waiting or with a student. If they pay later they’ll go on that day’s close-out.</div>' : '') +
+          (d.saved && d.saved.reopened_at ? '<div class="d">Reopened by ' + esc(d.saved.reopened_by_name || '') + ' · ' + fmtDT(d.saved.reopened_at) + '</div>' : '') +
+          '<div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn" id="csave" type="button" style="flex:0 0 auto">Save close-out</button><button class="btn secondary" id="cprint" type="button" style="flex:0 0 auto">Print</button></div>') +
+      '</section><section class="card"><h2 style="margin:0">Services</h2>' +
+      (d.services.length ? '<table class="t"><tbody>' + d.services.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="num">' + x.n + '</td><td class="num">' + money(x.amount) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No services paid this day.</div>') +
+      '<h2 style="margin:8px 0 0">By student</h2>' + (d.students.length ? '<div style="font-size:14px;line-height:1.7">' + d.students.map(function (x) { return esc(x.name) + ' ' + x.n; }).join(' · ') + '</div>' : '<div class="muted">No clients finished.</div>') +
+      '</section></div>' +
+      (d.history.length ? '<section class="card"><h2 style="margin:0">Past close-outs</h2><div class="table-wrap"><table class="t"><thead><tr><th>Day</th><th class="num">Vono said</th><th class="num">Counted</th><th class="num">Difference</th><th>Closed by</th></tr></thead><tbody>' +
+        d.history.map(function (h) {
+          var a = ['card', 'cash', 'other'].reduce(function (x, k) { return x + (Number(h.sys[k]) || 0); }, 0), c = ['card', 'cash', 'other'].reduce(function (x, k) { return x + (Number(h.counted[k]) || 0); }, 0);
+          return '<tr class="clickable" data-cday="' + h.day + '"><td>' + esc(nice(h.day)) + (h.reopened ? ' <span class="chip">Reopened</span>' : '') + '</td><td class="num">' + money(a) + '</td><td class="num">' + money(c) + '</td><td class="num">' + diffHtml(c - a) + '</td><td>' + esc(h.closed_by_name || '') + (h.note ? ' <span class="d">· ' + esc(h.note) + '</span>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>' : '');
+
+    function diffHtml(x) { x = Math.round(x * 100) / 100; return x === 0 ? '<span style="color:#15803D">✓ $0.00</span>' : '<span style="color:var(--red)">' + (x > 0 ? '+' : '–') + money(Math.abs(x)).replace('$', '$') + '</span>'; }
+    function counted() { var o = {}; ways.forEach(function (w) { var el = document.getElementById('cc_' + w[0]); if (el) o[w[0]] = el.value.replace(/[$,\s]/g, ''); }); return o; }
+    function recalc() {
+      var c = counted(), any = false, sum = 0, mism = false;
+      ways.forEach(function (w) {
+        var el = document.getElementById('cdf_' + w[0]); if (!el) return;
+        if (c[w[0]] === '' || isNaN(+c[w[0]])) { el.innerHTML = '—'; return; }
+        any = true; sum += +c[w[0]]; var x = +c[w[0]] - (Number(sys[w[0]]) || 0); if (Math.round(x * 100)) mism = true; el.innerHTML = diffHtml(x);
+      });
+      document.getElementById('ctc').textContent = any ? money(sum) : '—';
+      document.getElementById('ctd').innerHTML = any ? diffHtml(sum - tot) : '—';
+      document.getElementById('cnreq').style.color = mism ? 'var(--red)' : '';
+    }
+    document.getElementById('cday').onchange = function () { if (this.value) location.hash = 'closeout/' + this.value; };
+    main.querySelectorAll('[data-cday]').forEach(function (tr) { tr.onclick = function () { location.hash = 'closeout/' + tr.dataset.cday; }; });
+    main.querySelectorAll('.coin').forEach(function (i) { i.oninput = recalc; });
+    var sv = document.getElementById('csave');
+    if (sv) sv.onclick = async function () {
+      sv.disabled = true;
+      var x = await sb.rpc('va_closeout_save', { p_day: d.day, p_counted: counted(), p_note: document.getElementById('cnote').value });
+      if (x.error) { sv.disabled = false; var e = document.getElementById('cerr'); e.hidden = false; e.textContent = VA.errText(x.error); return; }
+      VA.toast('Close-out saved'); viewCloseout(d.day);
+    };
+    var ro = document.getElementById('creopen');
+    if (ro) ro.onclick = async function () {
+      if (!confirm('Reopen ' + nice(d.day) + '? The desk can then close it out again.')) return;
+      var x = await sb.rpc('va_closeout_reopen', { p_day: d.day });
+      if (x.error) { VA.toast(VA.errText(x.error), true); return; }
+      viewCloseout(d.day);
+    };
+    document.getElementById('cprint').onclick = function () {
+      var w = window.open('', '_blank'); if (!w) { VA.toast('Allow pop-ups to print', true); return; }
+      var body = main.querySelector('.cogrid').cloneNode(true);
+      body.querySelectorAll('button, .row, .error-box[hidden], textarea, label').forEach(function (n) { n.remove(); });
+      body.querySelectorAll('input.coin').forEach(function (n) { n.replaceWith(document.createTextNode(n.value ? money(+n.value.replace(/[$,\s]/g, '')) : '')); });
+      w.document.write('<!doctype html><title>Close out ' + esc(d.day) + '</title><style>body{font:14px Inter,Arial,sans-serif;color:#14213D;margin:32px}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}.num{text-align:right}.d{color:#666;font-size:12px}section{margin-bottom:18px}</style>' +
+        '<h1>' + esc(S.school.name) + ' · Clinic close-out · ' + esc(nice(d.day)) + '</h1>' + (saved ? '<div>Closed by ' + esc(saved.closed_by_name || '') + ' · ' + esc(fmtDT(saved.closed_at)) + '</div>' : '<div>Not saved yet</div>') + body.innerHTML +
+        (saved && saved.note ? '' : '') + '<script>window.onload=function(){window.print()}<\/script>');
+      w.document.close();
+    };
+  }
+
   // Desk check-in: add students in the class on the floor (no time clock)
   async function addToFloor(b) {
     var m = VA.modal('<h2 style="margin:0">Add to floor</h2><div class="muted" style="font-size:14px">' + esc(b.floor.name || '') + ' · tap students as they arrive</div><div id="afl" class="aflist"><div class="muted">Loading…</div></div>' +
@@ -3253,7 +3342,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
 
     main.innerHTML = '<div class="head"><div><h1>Front desk</h1><div class="sub">' + esc(today) + (b.floor.name ? ' · ' + esc(b.floor.name) + ' on the floor' : '') + '</div></div>' +
       '<div class="deskact"><div class="dsearch"><input id="dq" type="search" placeholder="Find a client (name or phone)" aria-label="Find a client" autocomplete="off"><div id="dqr" class="dqr" hidden></div></div>' +
-      '<button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
+      '<a class="btn secondary" href="#closeout">Close out the day</a><button class="btn" id="walkin" type="button">+ Walk-in</button></div></div>' +
       (!b.menu.length ? '<div class="error-box">Add your services and prices first: School settings → Clinic.</div>' : '') +
       '<div class="dboard">' + rot + col('Waiting', byStatus.waiting) + col('With student', byStatus.with) +
       (st.pay_when === 'checkout' ? col('Check out', byStatus.checkout) : '') +
@@ -3835,7 +3924,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -3845,7 +3934,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
       if (location.hash !== first.getAttribute('href')) { location.replace(first.getAttribute('href')); return; }
     }
-    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
+    document.querySelectorAll('.nav').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'closeout' ? 'desk' : top === 'import' ? (h.split('/')[1] === 'clients' ? 'clients' : 'students') : top === 'student' ? 'students' : top === 'midterm' ? 'midterms' : top === 'reportcard' ? 'reportcards' : top)); });
     if (!keepScroll) window.scrollTo(0, 0);
     if (support) {
       var label = top === 'student' ? 'student record: ' + (S.studentById[h.split('/')[1]] ? fullName(S.studentById[h.split('/')[1]]) : 'unknown')
@@ -3870,6 +3959,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     else if (top === 'schedule') viewSchedule();
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
+    else if (top === 'closeout') viewCloseout(h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });
     else viewDashboard();
