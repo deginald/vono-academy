@@ -146,6 +146,8 @@ main { flex: 1 1 auto; min-width: 0; padding: 28px; display: flex; flex-directio
 .impprev { max-height: 520px; overflow: auto; }
 .impprev tr.warn td { background: #FFFBEB; } .impprev tr.skip td { background: #FEF2F2; color: #6B7280; }
 .impst { font-size: 13px; } .impst.ok { color: #15803D; } .impst.warn { color: #B45309; } .impst.skip { color: #B91C1C; }
+.tvlink { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.tvurl { display: flex; gap: 8px; } .tvurl input { flex: 1; font-size: 13px; }
 .lnks { display: flex; gap: 14px; flex-wrap: wrap; }
 .aflist { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
 .afrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
@@ -404,6 +406,23 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
   // ---------- Helpers ----------
   function fullName(s) { return s ? s.first_name + ' ' + s.last_name : 'Unknown student'; }
   // A start date in the future means attendance isn't tracked yet (imported for the front desk before the time clock)
+  // Private TV link for the clinic board (Appspace and other screens that can't sign in)
+  async function tvLinkBox() {
+    var box = document.getElementById('tvlink'); if (!box) return;
+    if (!(can('settings') || can('clinic_setup'))) { box.hidden = true; return; }
+    var r = await sb.rpc('va_tv_link', { p_action: 'get' });
+    if (!document.getElementById('tvlink')) return;
+    var tok = r.data, url = tok ? location.origin + '/clinic-tv?k=' + tok : '';
+    box.innerHTML = '<div class="label-caps">TV link (no sign-in)</div>' +
+      (tok ? '<div class="tvurl"><input id="tvu" readonly value="' + esc(url) + '" aria-label="TV link"><button type="button" class="btn secondary small" id="tvcp">Copy</button></div>' +
+          '<div class="hint">Put this in Appspace or open it on any TV. It only shows the rotation board. Anyone with the link can see it, so keep it private.</div>' +
+          '<div style="display:flex;gap:14px"><button type="button" class="lnk" id="tvnew">Make a new link (the old one stops working)</button><button type="button" class="lnk" id="tvoff" style="color:var(--red)">Turn off</button></div>'
+        : '<div class="hint">For screens that can’t sign in, like Appspace. Shows only the rotation board.</div><div><button type="button" class="btn secondary small" id="tvnew">Make a TV link</button></div>');
+    var act = async function (a, msg) { var x = await sb.rpc('va_tv_link', { p_action: a }); if (x.error) return VA.toast(VA.errText(x.error), true); VA.toast(msg); tvLinkBox(); };
+    box.querySelector('#tvnew').onclick = function () { if (tok && !confirm('Make a new TV link? The old link stops working, so you’ll need to update Appspace.')) return; act('new', 'TV link ready'); };
+    var off = box.querySelector('#tvoff'); if (off) off.onclick = function () { if (confirm('Turn off the TV link? The TV will stop showing the board.')) act('off', 'TV link turned off'); };
+    var cp = box.querySelector('#tvcp'); if (cp) cp.onclick = function () { var i = box.querySelector('#tvu'); i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } VA.toast('Link copied'); };
+  }
   function apptsOn() { return can('clinic') && S.school && S.school.appts && S.school.appts.on === true; }
   function apptEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, main: main, head: head, today: today(), remindOn: !S.school.appts || S.school.appts.remind !== false, on: apptsOn(), after: after }; }
   function tuitionOn() { return can('tuition') && S.school && S.school.tuition && S.school.tuition.on === true; }
@@ -3064,6 +3083,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
       '<div class="row"><div class="field"><label for="chm">Keep client visit history</label><select id="chm">' + [[3, '3 months'], [6, '6 months'], [15, '15 months'], [24, '2 years']].map(function (o) { return '<option value="' + o[0] + '"' + (Number(st.history_months) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span class="hint">Older visits are removed. Services logged for students stay.</span></div>' +
       '<div class="field"><label for="ccm">Check on a student after (minutes)</label><input id="ccm" type="number" min="10" max="240" value="' + (st.check_minutes || 45) + '"></div>' +
       '<div class="field"><label for="cpin">Instructor PIN' + (st.has_pin ? ' (set)' : '') + '</label><input id="cpin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="' + (st.has_pin ? 'Leave blank to keep it' : '4 to 8 numbers') + '"><span class="hint">Needed at the desk to change the rotation order or the class on the floor.</span></div></div>' +
+      '<div id="tvlink" class="tvlink"></div>' +
       '<div class="error-box" id="cse" hidden></div><div><button class="btn" id="css" type="button">Save clinic settings</button></div>' +
       '<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h3 style="margin:0">Services and prices</h3><button class="btn secondary small" id="cma" type="button">+ Add service</button></div>' +
       '<div class="muted" style="font-size:14px">“Counts toward” picks one of your Required services, so finishing a client logs it for the student.</div>' +
@@ -3086,6 +3106,7 @@ section.card h2 { font-size: 20px; margin-bottom: 12px; }
     }
     drawMenu();
     document.getElementById('cma').onclick = function () { read(); menu.push({ name: '', price: '', service_type_id: null, active: true }); drawMenu(); var ins = document.querySelectorAll('#cmb [data-m=name]'); ins[ins.length - 1].focus(); };
+    tvLinkBox();
     document.getElementById('css').onclick = async function () {
       var e = document.getElementById('cse');
       var body = { pay_when: document.querySelector('input[name=cpw]:checked').value, card: document.getElementById('cpc').checked, cash: document.getElementById('cph').checked,
