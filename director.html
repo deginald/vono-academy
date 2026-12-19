@@ -179,6 +179,12 @@ body { min-height: 100dvh; }
 .isr { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid #F0F2F5; font-size: 13.5px; } .isr:first-of-type { border-top: 0; } .isr.now b { color: #B8902F; }
 @media (max-width: 1200px) { .ilow { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .ilow { grid-template-columns: 1fr; } .irow, .irow.all { grid-template-columns: 14px 1fr; } .irow .tm, .irow > div:nth-child(4) { grid-column: 2; } .irow .ic { grid-column: 2; justify-content: flex-start; } }
+.dfold { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.dfold .chev { display: inline-block; font-size: 11px; color: var(--muted); transition: transform .15s; }
+.dfold[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.dfold:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
+.dcount { background: #F0F2F5; color: #3B4660; border-radius: 999px; font: 600 12.5px Inter, sans-serif; padding: 2px 9px; }
+.ditem h3 .dfold { font-weight: 600; }
 .dsnap { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .stat.teal { background: var(--teal); color: #fff; } .stat.teal .k, .stat.teal .s { color: #CCFBF1; } .stat.teal .v { font-size: 40px; } .stat.teal #staffin b { color: #fff !important; }
 .stat.clickable { cursor: pointer; } .stat.clickable:hover { box-shadow: 0 4px 14px rgba(20,33,61,0.14); }
@@ -458,8 +464,10 @@ body.kiosk main { padding: 20px 22px; }
   // Menu sections: Required services sits inside School settings, Work schedule inside Staff (for logins that have those pages)
   // Menu sections. Long menus fold into headings that open with a tap (remembered on this computer);
   // the section of the page you're on always opens. Short menus (front desk, instructors) stay open.
-  var navOpen = { clinic: true, students: true };   // first time: the everyday sections open
-  try { var nv = JSON.parse(localStorage.getItem('va_navopen') || 'null'); if (nv) navOpen = nv; } catch (e) {}
+  // One section open at a time: the one for the page you're on, or the one you last opened
+  var navOpen = null;
+  try { navOpen = localStorage.getItem('va_navone') || null; } catch (e) {}
+  var navPinnedFor = null;
   function navTidy() {
     var sv = document.getElementById('navsvc'); if (sv && can('settings') && !sv.hidden) sv.hidden = true;
     var ws = document.getElementById('navws'); if (ws && can('staff') && !ws.hidden) ws.hidden = true;
@@ -472,11 +480,14 @@ body.kiosk main { padding: 20px 22px; }
     }
     var fold = shown > 8 && !document.body.classList.contains('kiosk');
     side.classList.toggle('collapsible', fold);
+    // the section holding the current page wins, unless you opened a different one since
+    var onA = document.querySelector('#mbody a.nav.on'), hereG = null;
+    groups.forEach(function (gr) { if (gr.items.indexOf(onA) !== -1) hereG = gr.el.dataset.g; });
+    if (hereG && navPinnedFor !== location.hash) { navOpen = hereG; navPinnedFor = location.hash; }
     groups.forEach(function (gr) {
       var vis = gr.items.filter(function (a) { return !a.hidden; });
       if (gr.el.hidden !== !vis.length) gr.el.hidden = !vis.length;
-      var here = vis.some(function (a) { return a.classList.contains('on'); });
-      var open = !fold || here || navOpen[gr.el.dataset.g] === true;
+      var open = !fold || navOpen === gr.el.dataset.g;
       gr.el.setAttribute('aria-expanded', open ? 'true' : 'false');
       gr.items.forEach(function (a) { a.classList.toggle('gshut', !open); });
       // a closed heading still shows the Flags count
@@ -489,7 +500,8 @@ body.kiosk main { padding: 20px 22px; }
     b.onclick = function () {
       if (!document.getElementById('sidenav').classList.contains('collapsible')) return;
       var open = b.getAttribute('aria-expanded') !== 'true';
-      navOpen[b.dataset.g] = open; try { localStorage.setItem('va_navopen', JSON.stringify(navOpen)); } catch (e) {}
+      navOpen = open ? b.dataset.g : null; navPinnedFor = location.hash;
+      try { if (navOpen) localStorage.setItem('va_navone', navOpen); else localStorage.removeItem('va_navone'); } catch (e) {}
       navTidy();
     };
   });
@@ -950,6 +962,7 @@ body.kiosk main { padding: 20px 22px; }
   }
   function bindDash() {
     wireShortcuts();
+    bindFolds(main);
     var dc = document.getElementById('dcust'); if (dc) dc.onclick = function () { prefsForm(); };
     main.querySelectorAll('[data-dcl]').forEach(function (b) { b.onclick = function () {
       var d = dayStatus(S.classById[b.dataset.dcl]), lab = { 'in': 'In now', was: 'Came in, clocked out', ex: 'Excused', ab: 'Absent', wait: '' }, order = { ab: 0, ex: 1, 'in': 2, was: 3, wait: 4 };
@@ -1181,6 +1194,17 @@ body.kiosk main { padding: 20px 22px; }
     });
     return out.sort(function (a, b) { return a.left - b.left; });
   }
+  // Folds on the dashboard start closed and remember what you left open (on this computer)
+  function foldOpen(k) { try { return localStorage.getItem('va_fold_' + k) === '1'; } catch (e) { return false; } }
+  function bindFolds(root) {
+    root.querySelectorAll('[data-fold]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.fold, open = b.getAttribute('aria-expanded') !== 'true', body = root.querySelector('[data-foldbody="' + k + '"]');
+        b.setAttribute('aria-expanded', open); if (body) body.hidden = !open;
+        try { localStorage.setItem('va_fold_' + k, open ? '1' : '0'); } catch (e) {}
+      };
+    });
+  }
   function attentionHtml(inMine) {
     var items = [], dot = function (c) { return '<i class="dot" style="background:' + c + '"></i>'; };
     var item = function (color, title, body, acts) { items.push('<div class="ditem">' + dot(color) + '<div><h3>' + title + '</h3>' + body + '</div><div class="acts">' + (acts || '') + '</div></div>'); };
@@ -1193,10 +1217,10 @@ body.kiosk main { padding: 20px 22px; }
     if (mr.length) item('#B7791F', 'Missed ' + need + ' or more school days in a row', '<p>Breaks, closed days, online days, excused days and leave don’t count.</p><table class="dtbl"><thead><tr><th>Student</th><th>Class</th><th>Last attended</th><th class="n">Days in a row</th><th class="n">Hours left before the limit</th></tr></thead><tbody>' +
       mr.map(function (x) { var l = x.left / 60; return '<tr><td><a href="#student/' + x.s.id + '">' + esc(listName(x.s)) + '</a></td><td>' + esc(x.cls.name) + '</td><td>' + (x.last ? esc(C.fmtDate(x.last)) : 'Not yet') + '</td><td class="n">' + x.n + '</td><td class="n"><span class="dtag ' + (l <= 0 ? 'r' : l < 8 ? 'r' : l < 16 ? 'a' : 'g') + '">' + (l <= 0 ? 'Over by ' + C.hrs(-x.left) : C.hrs(x.left) + ' hrs') + '</span></td></tr>'; }).join('') + '</tbody></table>');
     var over = S.ns.overlimit_on ? activeStudents().filter(function (x) { return overLimit(x) && inMine(x); }) : [];
-    if (over.length) item('#B42318', over.length + ' student' + (over.length === 1 ? ' is' : 's are') + ' over the absence limit', '<p>Check for absences that should be excused before dropping. Dropping turns off the student’s login and emails the dismissal letter.</p>' +
+    if (over.length) item('#B42318', '<button type="button" class="dfold" data-fold="over" aria-expanded="' + foldOpen('over') + '"><span class="chev" aria-hidden="true">▸</span>' + over.length + ' student' + (over.length === 1 ? ' is' : 's are') + ' over the absence limit</button>', '<div class="dfbody" data-foldbody="over"' + (foldOpen('over') ? '' : ' hidden') + '><p>Check for absences that should be excused before dropping. Dropping turns off the student’s login and emails the dismissal letter.</p>' +
       '<table class="dtbl"><tbody>' + over.map(function (x) { var mm = S.sum[x.id];
         return '<tr><td><a href="#student/' + x.id + '">' + esc(listName(x)) + '</a></td><td class="muted">' + C.hrs(mm.absenceMinutes) + ' of ' + C.hrs(mm.absenceLimitMinutes) + ' hrs</td><td class="n">' +
-          (can('students_inactive') ? '<button class="btn secondary small" data-keep="' + x.id + '" type="button">Keep enrolled</button> <button class="btn danger small" data-drop="' + x.id + '" type="button">Drop and send letter</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>');
+          (can('students_inactive') ? '<button class="btn secondary small" data-keep="' + x.id + '" type="button">Keep enrolled</button> <button class="btn danger small" data-drop="' + x.id + '" type="button">Drop and send letter</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>');
     if (S.ns.midterm_on && S.midterms && can('notices_send')) {
       var c = mtCounts(activeStudents().filter(function (x) { return statusOf(x) === 'enrolled'; }));
       if (c.due && c.sent < c.due) item('#3157A8', (c.due - c.sent) + ' mid-term report' + (c.due - c.sent === 1 ? '' : 's') + ' to send', '<p>' + c.sent + ' sent, ' + c.draft + ' started, ' + c.none + ' not started. Attendance and services are already filled in.</p>', '<button class="btn small" id="mtfill" type="button">Fill in</button><a class="btn secondary small" href="#midterms">See list</a>');
@@ -1210,7 +1234,9 @@ body.kiosk main { padding: 20px 22px; }
     var nLocked = (S.locked.staff || 0) + (S.locked.students || 0);
     if (nLocked) item('#B42318', nLocked + ' login' + (nLocked === 1 ? ' is' : 's are') + ' locked', '<p>' + (S.locked.staff ? S.locked.staff + ' staff' + (can('staff') ? ': unlock on the <a href="#staff">Staff page</a>.' : '.') + ' ' : '') +
       (S.locked.students ? S.locked.students + ' student' + (S.locked.students === 1 ? '' : 's') + (can('students_edit') ? ': open the student to unlock.' : '.') : '') + '</p>');
-    return '<section class="dpan"><div class="dph"><h2>Needs your attention</h2></div>' + (items.length ? items.join('') : '<div class="muted" style="padding:10px 0">Nothing needs you right now.</div>') + '</section>';
+    var op = foldOpen('attn');
+    return '<section class="dpan"><div class="dph"><h2><button type="button" class="dfold" data-fold="attn" aria-expanded="' + op + '"><span class="chev" aria-hidden="true">▸</span>Needs your attention' + (items.length ? '<span class="dcount">' + items.length + '</span>' : '') + '</button></h2></div>' +
+      '<div class="dfbody" data-foldbody="attn"' + (op ? '' : ' hidden') + '>' + (items.length ? items.join('') : '<div class="muted" style="padding:10px 0">Nothing needs you right now.</div>') + '</div></section>';
   }
   async function drawWeek() {
     var box = document.getElementById('dweekb'); if (!box) return;
