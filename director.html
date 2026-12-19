@@ -79,6 +79,49 @@ table.t.stt thead th, .stt thead th .sorth { font-size: 12.5px; text-transform: 
 .sflag .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .sftr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); padding: 10px 4px 0; }
 .smut { color: var(--muted); }
+.stback { display: inline-block; font-size: 13.5px; font-weight: 600; color: var(--teal); text-decoration: none; margin-bottom: 10px; }
+.sthead { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.sthead .l { display: flex; align-items: center; gap: 18px; min-width: 0; } .sthead h1 { margin: 0; font-size: 32px; letter-spacing: -.02em; line-height: 1.15; }
+.sthead .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 14px; margin-top: 4px; } .sthead .meta i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.sav.big { width: 64px; height: 64px; font-size: 22px; }
+.smenu .dz { color: #B42318; }
+.skp { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.skc { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.skc .k { font-size: 13px; color: var(--muted); } .skc .v { font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.skc .v small { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 5px; } .skc .s { font-size: 13px; color: #3B4660; line-height: 1.45; }
+.skc .bar { height: 8px; border-radius: 5px; background: #EEF0F4; position: relative; margin-top: 2px; } .skc .bar .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.sttabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+.sttabs button { border: 0; background: none; padding: 10px 14px; font: 600 14px Inter, sans-serif; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.sttabs button.on { color: #14213D; border-color: #14213D; } .sttabs em { font-style: normal; font-weight: 500; color: #9AA3B5; }
+.stov { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; } .stov .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.stpn { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.stpn h3 { margin: 0 0 12px; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .stpn h3 .linkbtn { font-size: 13px; }
+.stpn .kv { grid-template-columns: 1fr 1fr; }
+.stcal { display: grid; gap: 6px; align-items: center; font-size: 11.5px; color: var(--muted); } .stcal .dh { text-align: center; } .stcal .wl { white-space: nowrap; }
+.stcal .c { height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 600; }
+.stcal .c.p { background: #CFE7E3; color: #0F766E; } .stcal .c.a { background: #F7D6D2; color: #B42318; } .stcal .c.e { background: #EEF0F4; color: #6B7489; } .stcal .c.k { background: #FBF3E4; color: #B7791F; }
+.stcal .c.x { background: repeating-linear-gradient(135deg, #F3F4F6 0 6px, #fff 6px 12px); color: #AEB5C2; } .stcal .c.f { background: #fff; border: 1px dashed #E1E5EC; color: #AEB5C2; } .stcal .c.t { box-shadow: inset 0 0 0 2px #14213D; }
+.stlg { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 12px; } .stlg span { display: inline-flex; align-items: center; gap: 6px; } .stlg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.stlg i.x { background: repeating-linear-gradient(135deg, #F3F4F6 0 3px, #fff 3px 6px); border: 1px solid #E5E8EE; }
+.stneed { display: grid; grid-template-columns: 1fr 110px 64px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; } .stneed:last-child { border-bottom: 0; }
+.stneed .b { height: 6px; border-radius: 4px; background: #EEF0F4; position: relative; } .stneed .b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--teal); } .stneed span:last-child { text-align: right; color: #3B4660; font-variant-numeric: tabular-nums; }
+.stnt { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; } .stnt:last-child { border-bottom: 0; } .stnt small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.stwk { border-bottom: 1px solid #F0F2F5; } .stwk summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.stwk summary::-webkit-details-marker { display: none; } .stwk summary span span { color: var(--muted); font-size: 13px; margin-left: 10px; } .stwk summary .h { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stwk summary em { font-style: normal; font-size: 13px; color: var(--teal); font-weight: 600; margin-left: 10px; } .stwk[open] summary em { display: none; } .stwk:not([open]) summary { border-bottom: 0; }
+.sttr { display: grid; grid-template-columns: 130px 1fr 230px 56px 32px; gap: 16px; align-items: center; padding: 9px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; } .sttr:last-child { border-bottom: 0; } .sttr b { font-weight: 600; }
+.sttr .bar2 { height: 8px; border-radius: 5px; background: #F0F2F5; position: relative; } .sttr .bar2 i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--teal); }
+.sttr .tm { font-variant-numeric: tabular-nums; } .sttr .tg { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; } .sttr .h { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stdots { position: relative; } .dbtn { border: 0; background: none; width: 30px; height: 30px; border-radius: 8px; font-size: 18px; font-weight: 700; color: var(--muted); cursor: pointer; } .dbtn:hover { background: #F5F6F8; }
+.dmenu { position: absolute; right: 0; top: 32px; z-index: 20; background: #fff; border-radius: 10px; box-shadow: 0 14px 30px -10px rgba(20,33,61,.3), 0 0 0 1px rgba(20,33,61,.08); padding: 4px; min-width: 120px; display: flex; flex-direction: column; }
+.dmenu[hidden] { display: none; } .dmenu button { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 7px; font: 600 13.5px Inter, sans-serif; color: #14213D; cursor: pointer; } .dmenu button:hover { background: #F5F6F8; } .dmenu .dz { color: #B42318; }
+@media (max-width: 1000px) { .skp { grid-template-columns: 1fr 1fr; } .stov { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .sthead h1 { font-size: 24px; } .sav.big { width: 48px; height: 48px; font-size: 17px; } .sthead .shact { width: 100%; } .sthead .shact > a.btn { flex: 1; justify-content: center; order: -1; }
+  .skp { grid-template-columns: 1fr 1fr; gap: 10px; } .skp .skc:first-child { grid-column: 1 / -1; } .skc { padding: 14px; } .skc .v { font-size: 24px; } .skp .skc:nth-child(n+2) .s, .skp .skc:nth-child(n+2) .bar { display: none; } .skp .skc:nth-child(4) { display: none; }
+  .stpn { padding: 16px; } .stpn .kv { grid-template-columns: 1fr; }
+  .sttr { grid-template-columns: 1fr auto 32px; gap: 4px 10px; } .sttr .bar2 { grid-column: 1 / -1; grid-row: 2; } .sttr .tm { grid-column: 1 / 2; grid-row: 3; font-size: 13px; } .sttr .h { grid-column: 2; grid-row: 1; } .sttr .stdots { grid-column: 3; grid-row: 1; }
+}
 @media (max-width: 700px) {
   .stt thead { display: none; } .stt, .stt tbody { display: block; } .stcard .table-wrap { overflow: visible; }
   .stt tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid #F0F2F5; }
@@ -1662,45 +1705,76 @@ body.kiosk main { padding: 20px 22px; }
     if (!s) { main.innerHTML = '<div class="error-box">Student not found.</div>'; return; }
     var m = S.sum[id], cls = S.classById[s.class_id], t = tz();
     var ps = (S.punchesBy[id] || []).slice().reverse();
-    main.innerHTML = '<div><a href="#students">← All students</a></div>' +
-      head(fullName(s) + ' ', 'ID ' + esc(s.student_code) + ' · ' + esc(cls ? cls.name : 'No class') + (s.level ? ' · ' + esc(s.level) : '') + statusLine(s),
-        '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-        (can('students_edit') ? '<button class="btn secondary" id="ed" type="button">Edit info</button>' + (S.classes.length > 1 || !s.class_id ? '<button class="btn secondary" id="cc" type="button">Change class</button>' : '') : '') +
-        (statusOf(s) === 'prospective' ? (can('students_edit') ? '<button class="btn" id="mka" type="button">Make active</button>' : '') + (can('students_inactive') ? '<button class="btn danger" id="dns" type="button">Didn’t start</button>' : '') :
-        can('students_inactive') ? (statusOf(s) === 'enrolled' ? '<button class="btn danger" id="lv" type="button">Leave the school</button>'
-          : statusOf(s) === 'leave' ? '<button class="btn" id="ret" type="button">Return</button>' : '<button class="btn secondary" id="ren" type="button">Re-enroll</button>') : '') +
-        '<a class="btn secondary" href="#summary/' + s.id + '">Final summary</a>' + (S.past && can('reports') ? '<button class="btn secondary" id="trb" type="button">Transcript</button>' : '') + (can('reports') ? '<button class="btn secondary" id="sfb" type="button" hidden>State forms</button>' : '') + '</div>') +
+    // Header, four key numbers, then tabs (each section keeps its ids and buttons)
+    var st = statusOf(s), sv = S.svc[id] || {}, gp = st === 'enrolled' && cls && !notTracking(s) ? C.gradProjection(s, cls, S.school, S.punchesBy[s.id] || [], m, new Date()) : null;
+    var mr = st === 'enrolled' ? missedInRow(function (x) { return x.id === s.id; })[0] : null;
+    if (pendingScroll === 'trec') stTab = 'time';
+    if (stTabFor !== id) { stTabFor = id; if (pendingScroll !== 'trec') stTab = 'overview'; }
+    var fl = [];
+    if (st !== 'enrolled') fl.push(statusChip(s).replace(/^ /, ''));
+    if (overLimit(s)) fl.push('<span class="sflag r">Over the absence limit</span>'); else if (m.level === 'alert' || m.level === 'serious') fl.push('<span class="sflag a">' + (m.level === 'alert' ? 'Near the absence limit' : 'Absences adding up') + '</span>');
+    if (mr) fl.push('<span class="sflag a">Missed ' + mr.n + ' days in a row</span>');
+    if (gp && gp.status === 'behind') fl.push('<span class="sflag a">' + gp.weeks + ' week' + (gp.weeks === 1 ? '' : 's') + ' behind</span>');
+    if (gp && gp.status === 'done') fl.push('<span class="sflag t">Hours complete</span>');
+    if (clockedInNow(s.id)) fl.push('<span class="sflag n">In now</span>');
+    if (s.locked_at) fl.push('<span class="sflag a">Login locked</span>');
+    var more = [];
+    if (can('students_edit') && (S.classes.length > 1 || !s.class_id)) more.push('<button type="button" role="menuitem" id="cc">Change class</button>');
+    if (st === 'prospective') { if (can('students_edit')) more.push('<button type="button" role="menuitem" id="mka">Make active</button>'); if (can('students_inactive')) more.push('<button type="button" role="menuitem" class="dz" id="dns">Didn’t start</button>'); }
+    else if (can('students_inactive')) more.push(st === 'enrolled' ? '<button type="button" role="menuitem" class="dz" id="lv">Leave the school</button>' : st === 'leave' ? '<button type="button" role="menuitem" id="ret">Return from leave</button>' : '<button type="button" role="menuitem" id="ren">Re-enroll</button>');
+    if (st === 'enrolled' && can('writeups')) more.push('<button type="button" role="menuitem" id="mwu">Write-up</button>');
+    if (st === 'enrolled' && can('notices_send')) more.push('<button type="button" role="menuitem" id="mprs">Send progress report</button>');
+    more.push('<a role="menuitem" href="#summary/' + s.id + '">Final summary</a>');
+    if (S.past && can('reports')) more.push('<button type="button" role="menuitem" id="trb">Transcript</button>');
+    if (can('reports')) more.push('<button type="button" role="menuitem" id="sfb" hidden>State forms</button>');
+    var req = Number(m.requiredHours || 0), tot = Number(m.totalHours) || 0, pct = req ? Math.min(100, tot / req * 100) : 0, behind = m.behindMinutes > 30;
+    var aU = m.absenceMinutes || 0, aL = m.absenceLimitMinutes || 0, aOver = aL && aU > aL;
+    var fmtD = function (d, y) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', y ? { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '—'; };
+    var cards = st === 'prospective' ? '' : '<div class="skp">' +
+      '<div class="skc"><span class="k">Hours toward graduation</span><span class="v">' + C.hx(tot) + (req ? '<small>of ' + req.toLocaleString('en-US') + '</small>' : '') + '</span>' + (req ? '<div class="bar"><div class="f" style="width:' + pct.toFixed(1) + '%;background:' + (behind ? '#B7791F' : 'var(--teal)') + '"></div></div>' : '') +
+        '<span class="s">' + (req ? Math.round(pct) + '% · ' + C.hrs(Math.max(0, req * 60 - tot * 60)) + ' hrs to go · ' : '') + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind schedule' : m.behindMinutes < -30 ? C.hrs(-m.behindMinutes) + ' hrs ahead' : 'On schedule') + '</span></div>' +
+      '<div class="skc"><span class="k">Absence hours</span><span class="v"' + (aOver ? ' style="color:var(--red)"' : aL && aU >= aL * 0.7 ? ' style="color:#B7791F"' : '') + '>' + C.hrs(aU) + (aL ? '<small>of ' + C.hrs(aL) + '</small>' : '') + '</span>' +
+        (aL ? '<div class="bar"><div class="f" style="width:' + Math.min(100, aU / aL * 100).toFixed(1) + '%;background:' + (aOver ? 'var(--red)' : aU >= aL * 0.7 ? '#B7791F' : 'var(--teal)') + '"></div></div>' : '') +
+        '<span class="s"' + (aOver ? ' style="color:var(--red)"' : '') + '>' + (aOver ? C.hrs(aU - aL) + ' hrs over the limit' : aL ? C.hrs(aL - aU) + ' hrs left this semester' : 'No limit set') + '</span></div>' +
+      '<div class="skc"><span class="k">Projected graduation</span>' + (gp && gp.status === 'done' ? '<span class="v">Done</span><span class="s">All required hours are in</span>' : gp && gp.date ? '<span class="v">' + fmtD(gp.date) + '<small>' + gp.date.slice(0, 4) + '</small></span><span class="s">Original ' + fmtD(gp.original) + (gp.status === 'behind' ? ' · <b style="color:#B7791F">' + gp.weeks + ' wk' + (gp.weeks === 1 ? '' : 's') + ' behind</b>' : gp.status === 'ahead' ? ' · <b style="color:var(--teal)">' + gp.weeks + ' wk' + (gp.weeks === 1 ? '' : 's') + ' ahead</b>' : ' · on pace') + '<br>With perfect attendance: ' + fmtD(gp.perfect) + '</span>' : '<span class="v" style="font-size:20px">Can’t estimate yet</span><span class="s">' + (notTracking(s) ? 'Not tracking time yet' : 'Needs a class schedule and some hours') + '</span>') + '</div>' +
+      '<div class="skc"><span class="k">Services</span>' + (sv.pct == null ? '<span class="v" style="font-size:20px">Not set up</span><span class="s">' + (can('services_setup') ? '<a href="#services">Set up required services</a>' : 'No required services yet') + '</span>' :
+        '<span class="v">' + sv.pct + '<small>%</small></span><div class="bar"><div class="f" style="width:' + sv.pct + '%;background:var(--teal)"></div></div><span class="s">' + (sv.mostNeeded && sv.mostNeeded.length ? esc(sv.mostNeeded[0].name) + ' needed most' : 'All required services done') + '</span>') + '</div></div>';
+    var tabs = [['overview', 'Overview', ''], ['time', 'Time', ps.length], ['services', 'Services', (S.stypes || []).length || ''], ['absences', 'Absences', (m.absenceDays || []).length || ''], ['notices', 'Notices', '']];
+    if (tuitionOn()) tabs.push(['tuition', 'Tuition', '']);
+    tabs.push(['history', 'History', '']);
+    var pane = function (k, html) { return '<div class="stpane" data-pane="' + k + '"' + (stTab === k ? '' : ' hidden') + '>' + html + '</div>'; };
+    main.innerHTML = '<a class="stback" href="#students">‹ All students</a>' +
+      '<div class="sthead"><div class="l">' + avatar(s).replace('class="sav"', 'class="sav big"') + '<div><h1>' + esc(fullName(s)) + '</h1><div class="meta"><span>ID ' + esc(s.student_code) + '</span><span><i style="background:' + classColor(s.class_id) + '"></i>' + esc(cls ? cls.name : 'No class') + '</span>' + (s.level ? '<span>' + esc(s.level) + '</span>' : '') +
+        (s.start_date && st !== 'prospective' ? '<span>Started ' + esc(C.fmtMD(s.start_date)) + '</span>' : '') + '</div>' + (fl.length ? '<div class="sflags" style="margin-top:8px">' + fl.join('') + '</div>' : '') + '</div></div>' +
+        '<div class="shact">' + (can('students_edit') ? '<button class="btn secondary" id="ed" type="button">Edit info</button>' : '') +
+        '<div class="smore"><button class="btn secondary" type="button" id="stmore2" aria-haspopup="true" aria-expanded="false">More ▾</button><div class="smenu" id="stmenu2" role="menu" hidden>' + more.join('') + '</div></div>' +
+        (st === 'enrolled' && can('services_log') ? '<a class="btn" href="#log/' + s.id + '">Log services</a>' : '') + '</div></div>' +
       (s.account_moved_at && !s.user_id && (statusOf(s) === 'enrolled' || statusOf(s) === 'leave') ? '<div class="card" style="background:#FFF4E0;border:1px solid #F2C46D;color:#5C3D00;font-size:15px;line-height:1.5;margin-bottom:14px"><b>' + esc(s.first_name) + '’s account is now connected to another school.</b> ' +
         esc(s.first_name) + ' can’t sign in here anymore. If ' + esc(s.first_name) + ' transferred, use <b>Leave the school → Transferred</b> to close this record.</div>' : '') +
-      '<section class="card"><div class="kv">' +
-      '<div><div class="k">Total hours</div><div class="v">' + C.hx(m.totalHours) + ' of ' + C.hrs(m.requiredHours * 60, 0) + '</div></div>' +
-      '<div><div class="k">Absence hours used</div><div class="v">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</div></div>' +
-      '<div><div class="k">Schedule</div><div class="v">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind' : m.behindMinutes < -30 ? C.hrs(-m.behindMinutes) + ' hrs ahead' : 'On schedule') + '</div></div>' +
-      '<div><div class="k">Warning</div><div class="v">' + chip(m.level) + '</div></div>' +
-      gradKV(s, cls, m) +
-      '<div><div class="k">Tracking since</div><div class="v">' + (notTracking(s) ? 'Not yet <span class="muted" style="font-size:13px">(front desk only)</span>' : C.fmtDate(s.start_date)) + '</div></div>' +
-      '<div><div class="k">Carried over</div><div class="v">' + C.hx(s.starting_hours) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
-      '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +
-      '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? (s.locked_at ? '<span style="color:var(--red)">Locked</span>' : 'Connected') + (s.username ? ' · ' + esc(s.username) : '') : s.account_moved_at ? '<span style="color:#B45309">Moved to another school</span>' : 'Not yet') + '</div></div>' +
-      '</div>' + (s.user_id && can('students_edit') ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
+      cards +
+      '<div class="sttabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (stTab === t[0]) + '"' + (stTab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[2] !== '' ? ' <em' + (t[0] === 'notices' ? ' id="tcnot"' : '') + '>' + t[2] + '</em>' : (t[0] === 'notices' ? ' <em id="tcnot"></em>' : '')) + '</button>'; }).join('') + '</div>' +
+      pane('overview', '<div class="stov"><div class="col">' + (st === 'prospective' ? '' : '<section class="stpn"><h3>Last 4 weeks <button class="linkbtn" type="button" data-go="time">All time records</button></h3>' + stCalendar(s, cls, m) + '</section>') +
+        (sv.mostNeeded && sv.mostNeeded.length ? '<section class="stpn"><h3>Services needed most <button class="linkbtn" type="button" data-go="services">All services</button></h3>' + sv.mostNeeded.slice(0, 5).map(function (i) { return '<div class="stneed"><span>' + esc(i.name) + '</span><div class="b"><i style="width:' + Math.min(100, i.done / i.required * 100).toFixed(0) + '%"></i></div><span>' + i.done + ' of ' + i.required + '</span></div>'; }).join('') + '</section>' : '') + '</div>' +
+        '<div class="col"><section class="stpn"><h3>Notices <button class="linkbtn" type="button" data-go="notices">All notices</button></h3><div id="ovnot" class="muted">Loading…</div></section>' +
+        '<section class="stpn"><h3>Details</h3><div class="kv">' +
+        '<div><div class="k">Email</div><div class="v" style="font-size:14px;word-break:break-all">' + esc(s.email || '—') + '</div></div>' +
+        '<div><div class="k">Student account</div><div class="v">' + (s.user_id ? (s.locked_at ? '<span style="color:var(--red)">Locked</span>' : 'Connected') + (s.username ? ' · ' + esc(s.username) : '') : s.account_moved_at ? '<span style="color:#B45309">Moved to another school</span>' : 'Not yet') + '</div></div>' +
+        '<div><div class="k">Tracking since</div><div class="v">' + (notTracking(s) ? 'Not yet <span class="muted" style="font-size:13px">(front desk only)</span>' : C.fmtDate(s.start_date)) + '</div></div>' +
+        '<div><div class="k">Carried over</div><div class="v">' + C.hx(s.starting_hours) + ' hrs, ' + C.hrs((Number(s.starting_absence_hours) || 0) * 60) + ' absence hrs</div></div>' +
+        '</div>' + (s.user_id && can('students_edit') ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
         (s.locked_at ? '<span style="color:var(--red);font-size:14px;font-weight:600">Locked ' + fmtDT(s.locked_at) + ' after too many wrong passwords</span><button class="btn small" id="sunl" type="button">Unlock</button>' : '') +
-        '<button class="btn secondary small" id="sreset" type="button">Reset password</button></div>' : '') + '</section>' +
-      servicesSection(s) +
-      '<section class="card" id="trec"><div class="head" style="margin-bottom:12px"><h2 style="margin:0">Time records</h2><button class="btn secondary small" id="addt" type="button">Add missed time</button></div>' +
-      (ps.length ? '<div class="table-wrap"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" class="num">Hours</th><th scope="col">Note</th><th scope="col"><br></th></tr></thead><tbody>' +
-        ps.map(function (p) {
-          var dur = ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000;
-          var note = p.auto_closed ? '<span class="chip serious">Auto clock-out</span>' : p.source === 'manual' ? '<span class="chip grey">Added by staff</span>' : p.source === 'offline' ? '<span class="chip grey">Saved offline</span>' : '';
-          return '<tr><td>' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + '</td><td>' + C.fmtTime(p.in_at, t) + '</td><td>' + (p.out_at ? C.fmtTime(p.out_at, t) : '<span class="chip ok">In now</span>') + '</td>' +
-            '<td class="num">' + C.hrs(dur) + '</td><td>' + note + '</td><td style="white-space:nowrap"><button class="btn secondary small" data-edit="' + p.id + '" type="button">Edit</button> <button class="btn danger small" data-del="' + p.id + '" type="button">Delete</button></td></tr>';
-        }).join('') + '</tbody></table></div>' : '<div class="muted">No time records since ' + C.fmtDate(S.from) + '.</div>') +
-      '</section>' + onlineSection(s, m) + '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Absences</h2>' +
+        '<button class="btn secondary small" id="sreset" type="button">Reset password</button></div>' : '') + '</section></div></div>') +
+      pane('time', timeSection(s, ps, t) + onlineSection(s, m)) +
+      pane('services', servicesSection(s)) +
+      pane('absences', '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Absences</h2>' +
       (S.semesters.length ? '<select id="semsel" style="max-width:260px"><option value="">' + esc(curSemName()) + ' (current)</option>' + S.semesters.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div class="muted" id="semline" style="font-size:14px;margin-bottom:6px">' + esc(curSemName()) + ': ' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + ' hrs used</div>' +
-      '<div id="absrows">' + absenceRows(m, s) + '</div></section>' + noticesSection(s) + transcriptSection(s) +
-      (tuitionOn() ? '<section class="card" id="tcard"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>' : '') +
-      (statusOf(s) !== 'prospective' ? '<section class="card" id="ocard"><h2 style="margin:0">Outcomes</h2><div class="muted">Loading…</div></section>' : '') +
-      '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>';
+      '<div id="absrows">' + absenceRows(m, s) + '</div></section>') +
+      pane('notices', noticesSection(s)) +
+      (tuitionOn() ? pane('tuition', '<section class="card" id="tcard"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>') : '') +
+      pane('history', '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>' + transcriptSection(s) +
+        (st !== 'prospective' ? '<section class="card" id="ocard"><h2 style="margin:0">Outcomes</h2><div class="muted">Loading…</div></section>' : ''));
+    bindStudentShell(s);
     if (statusOf(s) !== 'prospective') outcomeCard(s);
     if (tuitionOn()) VATuition.studentCard({ sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school.name }, s, document.getElementById('tcard'));
 
@@ -1798,6 +1872,73 @@ body.kiosk main { padding: 20px 22px; }
       hel.innerHTML = items.length ? items.map(function (x) { return x.html; }).join('') : 'No changes have been made for this student yet.';
       hel.classList.remove('muted');
     } catch (e) { var he = document.getElementById('hist'); if (he) he.textContent = VA.errText(e); }
+  }
+
+  var stTab = 'overview', stTabFor = null;
+  // Last 4 weeks at a glance: hours on days in, Absent, Excused, Closed
+  function stCalendar(s, cls, m) {
+    var t = tz(), td = today(), w0 = C.addDays(weekStart(td), -21), hrs = {}, ex = {};
+    (S.punchesBy[s.id] || []).forEach(function (p) { var d = C.localDate(new Date(p.in_at), t); if (d < w0) return; hrs[d] = (hrs[d] || 0) + ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000; });
+    (s.excuses || []).forEach(function (x) { ex[x.day] = true; });
+    var dows = [1, 2, 3, 4, 5], extra = [6, 0].filter(function (k) { for (var i = 0; i < 28; i++) { var d = C.addDays(w0, i); if (C.dow(d) === k && cls && C.isClassDay(d, cls, S.school)) return true; } return false; });
+    dows = dows.concat(extra);
+    var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var h = '<div class="stcal" style="grid-template-columns:52px repeat(' + dows.length + ',1fr)"><span></span>' + dows.map(function (k) { return '<span class="dh">' + names[k] + '</span>'; }).join('');
+    for (var w = 0; w < 4; w++) {
+      var ws = C.addDays(w0, 7 * w); h += '<span class="wl">' + esc(C.fmtMD(ws).replace(/^(\w+) /, '$1 ')) + '</span>';
+      dows.forEach(function (k) {
+        var d = C.addDays(ws, k), cl = '', tx = '';
+        if (hrs[d] && hrs[d] < 15) { cl = 'k'; tx = 'Check'; }
+        else if (hrs[d]) { cl = 'p'; tx = C.hrs(hrs[d]); }
+        else if (d > td || (s.start_date && d < s.start_date)) { cl = 'f'; }
+        else if (C.isClosed(d, S.school)) { cl = 'x'; tx = 'Closed'; }
+        else if (!cls || !C.isClassDay(d, cls, S.school) || C.isPaused(d, s.pauses)) { cl = 'f'; }
+        else if (ex[d]) { cl = 'e'; tx = 'Excused'; }
+        else if (d === td) { cl = 'f'; tx = 'Today'; }
+        else { cl = 'a'; tx = 'Absent'; }
+        h += '<div class="c ' + cl + (d === td ? ' t' : '') + '" title="' + esc(C.fmtDate(d)) + '">' + tx + '</div>';
+      });
+    }
+    return h + '</div><div class="stlg"><span><i style="background:#CFE7E3"></i>In, hours shown</span><span><i style="background:#F7D6D2"></i>Absent</span><span><i style="background:#EEF0F4"></i>Excused</span><span><i class="x"></i>School closed</span></div>';
+  }
+  // Time records by week: each day drawn as a bar, problems tagged, Edit and Delete behind ⋯
+  function timeSection(s, ps, t) {
+    var weeks = [], cur = null, lo = 6 * 60, hi = 20 * 60;
+    ps.forEach(function (p) { var a = C.localMinutes(new Date(p.in_at), t); lo = Math.min(lo, Math.floor(a / 60) * 60); if (p.out_at) hi = Math.max(hi, Math.ceil(C.localMinutes(new Date(p.out_at), t) / 60) * 60); });
+    hi = Math.min(hi, 24 * 60);
+    var X = function (mm) { return Math.max(0, Math.min(100, (mm - lo) / (hi - lo) * 100)); };
+    ps.forEach(function (p) { var d = C.localDate(new Date(p.in_at), t), ws = weekStart(d); if (!cur || cur.ws !== ws) { cur = { ws: ws, rows: [], mins: 0, days: {} }; weeks.push(cur); } cur.rows.push(p); cur.days[d] = 1; cur.mins += ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000; });
+    var fix = can('time_fix');
+    var row = function (p) {
+      var dur = ((p.out_at ? new Date(p.out_at) : new Date()) - new Date(p.in_at)) / 60000, a = C.localMinutes(new Date(p.in_at), t), b = p.out_at ? C.localMinutes(new Date(p.out_at), t) : C.localMinutes(new Date(), t);
+      if (b < a) b = hi;
+      var tags = (p.auto_closed ? '<span class="sflag a">Auto clock-out</span>' : '') + (p.source === 'manual' ? '<span class="sflag n">Added by staff</span>' : '') + (p.source === 'offline' ? '<span class="sflag n">Saved offline</span>' : '') +
+        (!p.out_at ? '<span class="sflag t">In now</span>' : '') + (p.out_at && dur < 5 ? '<span class="sflag r">Check this</span>' : '');
+      return '<div class="sttr"><b>' + esc(C.fmtDate(C.localDate(new Date(p.in_at), t))) + '</b><div class="bar2"><i style="left:' + X(a).toFixed(1) + '%;width:' + Math.max(0.8, X(b) - X(a)).toFixed(1) + '%' + (p.out_at ? '' : ';background:#5FB3AA') + '"></i></div>' +
+        '<span class="tm">' + esc(C.fmtTime(p.in_at, t)) + ' – ' + (p.out_at ? esc(C.fmtTime(p.out_at, t)) : 'now') + (tags ? '<span class="tg">' + tags + '</span>' : '') + '</span><span class="h">' + C.hrs(dur) + '</span>' +
+        (fix ? '<span class="stdots"><button type="button" class="dbtn" aria-label="Edit or delete this entry" data-dots>⋯</button><span class="dmenu" hidden><button type="button" data-edit="' + p.id + '">Edit</button><button type="button" class="dz" data-del="' + p.id + '">Delete</button></span></span>' : '<span></span>') + '</div>';
+    };
+    return '<section class="card" id="trec"><div class="head" style="margin-bottom:6px"><h2 style="margin:0">Time records</h2><button class="btn secondary small" id="addt" type="button">Add missed time</button></div>' +
+      (ps.length ? weeks.map(function (w, i) {
+        var n = Object.keys(w.days).length;
+        return '<details class="stwk"' + (i < 3 ? ' open' : '') + '><summary><span><b>Week of ' + esc(C.fmtMD(w.ws)) + '</b><span>' + n + ' day' + (n === 1 ? '' : 's') + '</span></span><span class="h">' + C.hrs(w.mins) + '<em>Show</em></span></summary>' + w.rows.map(row).join('') + '</details>';
+      }).join('') : '<div class="muted">No time records since ' + C.fmtDate(S.from) + '.</div>') + '</section>';
+  }
+  function bindStudentShell(s) {
+    var show = function (k) { stTab = k; main.querySelectorAll('[data-pane]').forEach(function (x) { x.hidden = x.dataset.pane !== k; }); main.querySelectorAll('[data-tab]').forEach(function (b) { var on = b.dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); };
+    main.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { show(b.dataset.tab); }; });
+    main.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { show(b.dataset.go); window.scrollTo({ top: main.querySelector('.sttabs').offsetTop - 10, behavior: 'smooth' }); }; });
+    var mb = document.getElementById('stmore2'), mn = document.getElementById('stmenu2');
+    if (mn && !mn.querySelector('button:not([hidden]),a')) mb.hidden = true;
+    if (mb) mb.onclick = function (e) { e.stopPropagation(); mn.hidden = !mn.hidden; mb.setAttribute('aria-expanded', String(!mn.hidden)); };
+    document.addEventListener('click', function close(e) {
+      if (!document.body.contains(mn)) { document.removeEventListener('click', close); return; }
+      if (!mn.contains(e.target) || e.target.closest('button,a')) { if (e.target !== mb) { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); } }
+      main.querySelectorAll('.dmenu').forEach(function (d) { if (!d.parentNode.contains(e.target)) d.hidden = true; });
+    });
+    main.querySelectorAll('[data-dots]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var d = b.nextElementSibling, was = d.hidden; main.querySelectorAll('.dmenu').forEach(function (x) { x.hidden = true; }); d.hidden = !was; }; });
+    var w = document.getElementById('mwu'); if (w) w.onclick = function () { writeupForm(s); };
+    var pr = document.getElementById('mprs'); if (pr) pr.onclick = function () { progressForm(s); };
   }
 
   function statusLine(s) {
@@ -2018,6 +2159,11 @@ body.kiosk main { padding: 20px 22px; }
     catch (e) { if (document.getElementById('nlist')) el.textContent = VA.errText(e); return; }
     if (!document.getElementById('nlist')) return;
     el.classList.remove('muted');
+    var tc = document.getElementById('tcnot'); if (tc) tc.textContent = rows.length || '';
+    var ov = document.getElementById('ovnot');
+    if (ov) { ov.classList.remove('muted'); ov.innerHTML = rows.length ? rows.slice(0, 3).map(function (n) {
+      var stt = n.signed_at ? '<span class="sflag t">Signed</span>' : n.read_at ? '<span class="sflag t">Read</span>' : n.kind === 'dismissal' ? '' : '<span class="sflag a">Not read</span>';
+      return '<div class="stnt"><div>' + esc(KIND[n.kind] || n.kind) + (n.kind === 'writeup' ? ': ' + esc(n.title) : '') + '<small>' + esc(n.created_by_name || 'staff') + ' · ' + esc(fmtDT(n.created_at)) + '</small></div>' + stt + '</div>'; }).join('') : '<span class="muted">No notices yet.</span>'; }
     el.innerHTML = rows.length ? rows.map(function (n) {
       var st = n.signed_at ? '<span class="chip ok">Signed ' + fmtDT(n.signed_at) + '</span>' : n.read_at ? '<span class="chip ok">Read ' + fmtDT(n.read_at) + '</span>'
         : n.kind === 'dismissal' ? '' : '<span class="chip serious">Not read yet</span>';
