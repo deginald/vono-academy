@@ -80,11 +80,36 @@ button.shc { cursor: pointer; } button.shc:hover { outline: 2px solid var(--teal
 .mhfoot { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); padding: 0 4px; }
 .mhfoot .linkbtn { color: var(--teal); font-weight: 600; }
 .mhctx { background: #F5F6F8; border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; } .mhctx span { color: var(--muted); }
+.mhck { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.mhed { display: block; font-size: 12.5px; color: #5B3E96; margin-top: 4px; } .mhed i { font-style: normal; display: inline-block; background: #EEE9F8; border-radius: 5px; padding: 1px 6px; font-weight: 600; margin-right: 6px; }
+.mhwh { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0 8px; border-bottom: 1px solid var(--line); font-size: 16px; } .mhwh span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mhback { display: inline-flex; margin-bottom: 6px; font-size: 13.5px; }
+.mhrng { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 16px 0 0; }
+#mhb > .noprint > .mhsum:first-child, .mhrng + * { margin-top: 0; }
+.mhseg { display: inline-flex; background: #F5F6F8; border-radius: 11px; padding: 4px; gap: 2px; flex-wrap: wrap; }
+.mhseg button { border: 0; background: none; padding: 8px 13px; border-radius: 8px; font: 600 13.5px Inter, sans-serif; color: #3B4660; cursor: pointer; }
+.mhseg button.on { background: #fff; color: #14213D; box-shadow: 0 1px 2px rgba(20,33,61,.12), 0 0 0 1px rgba(20,33,61,.06); }
+.mhdates { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.mhdates input { height: 38px; border: 1px solid var(--field); border-radius: 10px; padding: 0 10px; font: 500 14px Inter, sans-serif; color: #14213D; }
+.mhsum { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px 28px; display: grid; grid-template-columns: auto 1fr; gap: 44px; align-items: center; margin-bottom: 18px; }
+.mhwcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.mhwc { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.mhwc .t { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; } .mhwc .t b { font-size: 18px; color: #14213D; font-variant-numeric: tabular-nums; }
+.mhwc .mb { position: relative; height: 6px; border-radius: 4px; background: #EEF0F4; } .mhwc .mb .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--teal); }
+.mhwc .mb .l { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #C9A24A; } .mhwc .s { font-size: 12px; color: var(--muted); margin-top: 7px; }
+.mhwc.rules { border-style: dashed; font-size: 12.5px; color: var(--muted); line-height: 1.5; display: flex; align-items: center; }
+.mhpaper .ph1 { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #14213D; padding-bottom: 10px; }
+.mhpaper .nm { font-size: 17pt; font-weight: 700; } .mhpaper .m { color: #555; font-size: 9.5pt; margin-top: 3px; } .mhpaper .bt { font-size: 22pt; font-weight: 700; text-align: right; line-height: 1; }
+.mhpaper table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9.5pt; } .mhpaper th { text-align: left; font-size: 8.5pt; color: #555; padding: 6px 5px; border-bottom: 1px solid #ccc; }
+.mhpaper td { padding: 5px; border-bottom: 1px solid #eee; white-space: nowrap; vertical-align: top; } .mhpaper td.nt { white-space: normal; } .mhpaper .n { text-align: right; }
+.mhpaper tr.wt td { background: #f3f4f6; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.mhpaper .sig { margin-top: 28px; display: flex; gap: 28px; color: #555; font-size: 9pt; } .mhpaper .sig span { flex: 1; border-top: 1px solid #333; padding-top: 4px; }
 .mhres { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; color: #3B4660; } .mhres b { font-size: 22px; color: #14213D; }
 @media (max-width: 800px) {
   .mhhero { grid-template-columns: 1fr; gap: 20px; padding: 18px; } .mhbig .n { font-size: 52px; } .mhhide { display: none; }
   .mhdays { padding: 4px 16px; } .mhax { display: none; }
   .mhd { grid-template-columns: 1fr auto; gap: 6px 12px; } .mhd .dn { grid-column: 1; } .mhd .hr { grid-column: 2; grid-row: 1; } .mhd .mhtl { grid-column: 1 / -1; } .mhd .io { grid-column: 1 / -1; font-size: 13.5px; }
+  .mhsum { grid-template-columns: 1fr; gap: 18px; padding: 18px; } .mhrng { padding: 12px; } .mhdates { width: 100%; } .mhdates input { flex: 1; min-width: 0; }
   .mhfix.q { opacity: 1; display: block; margin: 6px 0 0; } .mhreq { padding: 14px 16px; }
 }
 @media print { .mhhero, .mhdays { break-inside: avoid; } .mhfix, .mhd .tochip { display: none !important; } }
@@ -3320,19 +3345,77 @@ body.kiosk main { padding: 20px 22px; }
   // My hours (an employee's own login, view only)
   var myEmp = null;
   // ---------- My hours (employees): the week at a glance, each day against its shift, and Ask to fix ----------
-  var mh = { week: null, mode: 'week' };
-  async function viewMyHours() {
-    if (!myEmp) { main.innerHTML = head('My hours', '') + '<section class="card"><div class="muted">Your login isn’t linked to an employee record. Ask your director.</div></section>'; return; }
-    var st = clockState(), t = tz(), td = today();
-    var strip = st ? '<div class="mhclk noprint"><i class="' + (st.inAt ? 'on' : '') + '"></i><span><b>' + (st.inAt ? 'Clocked in since ' + esc(C.fmtTime(st.inAt, st.tz)) : 'Not clocked in') + '</b>' +
+  var mh = { week: null, mode: 'week', from: null, to: null, pick: 'l2' };
+  // Day lines shared by the week and the Choose dates views. opts: { weeks: group with headers, waitBy, srcBy, fixable }
+  function mhDaysHtml(days, t, o) {
+    var lo = 7 * 60, hi = 18 * 60;
+    days.forEach(function (d) {
+      if (d.shift) { lo = Math.min(lo, C.timeToMin(d.shift.start)); hi = Math.max(hi, C.timeToMin(d.shift.end)); }
+      d.entries.forEach(function (x) { lo = Math.min(lo, C.localMinutes(new Date(x.in_at), t)); if (x.out_at) hi = Math.max(hi, C.localMinutes(new Date(x.out_at), t)); });
+    });
+    lo = Math.floor(lo / 120) * 120; hi = Math.min(24 * 60, Math.ceil(hi / 120) * 120);
+    var X = function (m) { return ((m - lo) / (hi - lo) * 100).toFixed(2); };
+    var ticks = ''; for (var m2 = lo; m2 <= hi; m2 += 120) { var hh = Math.floor(m2 / 60) % 24; ticks += '<span style="left:' + X(m2) + '%">' + ((hh % 12) || 12) + (hh < 12 ? 'a' : 'p') + '</span>'; }
+    var ft = function (iso) { return esc(C.fmtTime(iso, t)); };
+    var row = function (d) {
+      var dt = new Date(d.date + 'T12:00:00'), name = dt.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (+d.date.slice(8));
+      var line = '<div class="mhtl"><div class="g"></div>';
+      if (d.shift) line += '<div class="sc" style="left:' + X(C.timeToMin(d.shift.start)) + '%;width:' + (X(C.timeToMin(d.shift.end)) - X(C.timeToMin(d.shift.start))).toFixed(2) + '%"></div>';
+      d.entries.forEach(function (x) {
+        var a = C.localMinutes(new Date(x.in_at), t);
+        if (x.out_at || x.working) { var b = x.out_at ? C.localMinutes(new Date(x.out_at), t) : C.localMinutes(new Date(), t); if (b < a) b = hi; line += '<div class="wk' + (x.working ? ' now' : '') + '" style="left:' + X(a) + '%;width:' + Math.max(0.6, X(b) - X(a)).toFixed(2) + '%"></div>'; }
+        else { var b2 = d.shift ? Math.max(a + 30, C.timeToMin(d.shift.end)) : a + 120; line += '<div class="op" style="left:' + X(a) + '%;width:' + (X(Math.min(hi, b2)) - X(a)).toFixed(2) + '%"></div><div class="dot" style="left:' + X(a) + '%"></div>'; }
+      });
+      line += '</div>';
+      var io = '', notes = '';
+      if (!d.entries.length) io = '<span class="muted">No clock-in</span>';
+      d.entries.forEach(function (x, k) {
+        var counted = x.cin && (x.cin !== x.in_at || (x.out_at && x.cout !== x.out_at));
+        io += (k ? '<br>' : '') + (counted ? ft(x.cin) + ' – ' + ft(x.cout) : ft(x.in_at) + ' – ' + (x.out_at ? ft(x.out_at) : x.working ? 'now' : 'no clock-out'));
+        var bits = [];
+        if ((o.srcBy || {})[x.id] === 'phone') bits.push('On a phone');
+        if (counted) { var cb = []; if (x.cin !== x.in_at) cb.push('clocked in ' + ft(x.in_at)); if (x.out_at && x.cout !== x.out_at) cb.push('clocked out ' + ft(x.out_at)); bits.push(cb.join(', ') + ', counted to the shift'); }
+        if (bits.length) notes += '<span class="mhck">' + bits.join(' · ').replace(/^c/, 'C').replace(/· c/g, '· c') + '</span>';
+        var ed = (x.edits || []).slice(-1)[0];
+        if (ed) notes += '<span class="mhed"><i>Edited</i>' + esc(ed.by_name || '') + (ed.note ? ': ' + esc(ed.note.replace(/^Added: /, 'Added, ')) : '') + '</span>';
+      });
+      var fl = d.flags.filter(function (f) { return f.k !== 'noclock'; }).map(function (f) { return '<span class="mhfl ' + (f.k === 'late' || f.k === 'early' ? 'am' : '') + '">' + esc(f.t) + '</span>'; }).join('');
+      var open = d.entries.find(function (x) { return x.missing; }), noclock = d.flags.some(function (f) { return f.k === 'noclock'; });
+      if (open) fl += '<span class="mhfl rd">No clock-out. Counts 0 until fixed</span>';
+      if (noclock) fl += '<span class="mhfl rd">Scheduled, but no clock-in</span>';
+      var fix = '';
+      if (o.fixable) {
+        var wb = o.waitBy || {}, key = open ? open.id : d.entries.length === 1 ? d.entries[0].id : 'day:' + d.date, w = wb[key] || d.entries.map(function (x) { return wb[x.id]; }).find(Boolean);
+        fix = w ? '<span class="tochip w">Fix asked, waiting</span>' : (open || noclock) ? '<button class="mhfix" type="button" data-mhfix="' + d.date + '">Ask to fix</button>' : d.entries.some(function (x) { return x.working; }) ? '' : '<button class="mhfix q" type="button" data-mhfix="' + d.date + '">Ask to fix</button>';
+      }
+      return '<div class="mhd"><div class="dn"><b>' + esc(name) + '</b><span>' + (d.shift ? 'Sched ' + esc(shiftText(d.date, d.shift)) : 'Not scheduled') + '</span></div>' + line +
+        '<div class="io">' + io + notes + fl + fix + '</div><div class="hr' + (d.net ? '' : ' z') + '">' + h2(d.net) + '</div></div>';
+    };
+    var body = '';
+    if (o.weeks) {
+      var wk = null;
+      days.forEach(function (d) { var ws = weekStart(d.date); if (ws !== wk) { wk = ws; var tot = days.filter(function (x) { return weekStart(x.date) === ws; }).reduce(function (a, x) { return a + x.net; }, 0); body += '<div class="mhwh"><b>Week of ' + esc(C.fmtMD(ws)) + '</b><span>' + h2(tot) + '</span></div>'; } body += row(d); });
+    } else body = days.map(row).join('');
+    return '<section class="mhdays"><div class="mhax"><span>Day</span><div class="tk">' + ticks + '</div><span>In – Out</span><span style="text-align:right">Hours</span></div>' +
+      (body || '<div class="muted" style="padding:18px 0">No time ' + (o.weeks ? 'between these dates' : 'this week') + '.</div>') + '</section>';
+  }
+  function mhStrip() {
+    var st = clockState();
+    return st ? '<div class="mhclk noprint"><i class="' + (st.inAt ? 'on' : '') + '"></i><span><b>' + (st.inAt ? 'Clocked in since ' + esc(C.fmtTime(st.inAt, st.tz)) : 'Not clocked in') + '</b>' +
       (st.shift ? '<span class="mhhide"> · shift ' + shiftTime(st.shift.start) + ' to ' + shiftTime(st.shift.end) + '</span>' : (st.inAt ? '' : '<span class="mhhide"> · not on the schedule today</span>')) + '</span>' +
       '<button class="btn small' + (st.inAt ? ' secondary' : '') + '" type="button" data-myclock>' + (st.inAt ? 'Clock out' : 'Clock in') + '</button></div>' : '';
-    if (mh.mode === 'range') {
-      main.innerHTML = '<div class="noprint">' + head('My hours', 'Choose any dates to see or print', strip) + '<div style="margin:-6px 0 12px"><button class="linkbtn" type="button" id="mhback">‹ Back to weeks</button></div></div><section class="card" id="mybody"></section>';
-      bindMyClock(main); setPageOrient('portrait');
-      document.getElementById('mhback').onclick = function () { mh.mode = 'week'; viewMyHours(); };
-      await viewEmpHours(document.getElementById('mybody'), myEmp); return;
-    }
+  }
+  function mhCalc(data, from, to) {
+    var t = tz(), e = (data.employees || [])[0] || myEmp, sch = data.schedule || {}, hasS = (sch.patterns || []).some(function (p) { return p.employee_id === e.id; });
+    var sf = hasS ? C.empShiftFor(sch, e.id) : null, opts = { shiftFor: sf, setHours: e.set_hours, grace: sch.grace || 0, limit: e.week_limit };
+    var srcBy = {}; (data.punches || []).forEach(function (p) { srcBy[p.id] = p.source; });
+    return { t: t, e: e, sf: sf, opts: opts, srcBy: srcBy, res: C.empHours(data.punches || [], t, from, to, empRule(), new Date(), opts),
+      sched: function (a, b) { var m = 0; if (sf) for (var d = a; d <= b; d = C.addDays(d, 1)) m += shiftMins(sf(d)); return m; } };
+  }
+  async function viewMyHours() {
+    if (!myEmp) { main.innerHTML = head('My hours', '') + '<section class="card"><div class="muted">Your login isn’t linked to an employee record. Ask your director.</div></section>'; return; }
+    if (mh.mode === 'range') { viewMyRange(); return; }
+    var td = today(), strip = mhStrip();
     var w0 = weekStart(td), ws = mh.week || w0, we = C.addDays(ws, 6), prev = C.addDays(ws, -7);
     main.innerHTML = '<div class="noprint">' + head('My hours', 'Your time clock punches, by week', strip) + '</div><div id="mhb"><section class="card"><div class="loading">Loading…</div></section></div>';
     bindMyClock(main); setPageOrient('portrait');
@@ -3341,17 +3424,14 @@ body.kiosk main { padding: 20px 22px; }
     catch (x) { document.getElementById('mhb').innerHTML = '<section class="card"><div class="error-box">' + esc(VA.errText(x)) + '</div></section>'; return; }
     try { reqs = VA.must(await sb.rpc('va_fixreq_mine')) || []; } catch (x) { reqs = []; }
     if ((location.hash.slice(1) || '').split('/')[0] !== 'myhours') return;
-    var e = (data.employees || [])[0] || myEmp, sch = data.schedule || {}, hasS = (sch.patterns || []).some(function (p) { return p.employee_id === e.id; });
-    var sf = hasS ? C.empShiftFor(sch, e.id) : null, opts = { shiftFor: sf, setHours: e.set_hours, grace: sch.grace || 0, limit: e.week_limit };
-    var res = C.empHours(data.punches || [], t, ws, we, empRule(), new Date(), opts), last = C.empHours(data.punches || [], t, prev, C.addDays(ws, -1), empRule(), new Date(), opts);
-    var schedMins = 0; if (sf) for (var i = 0; i < 7; i++) schedMins += shiftMins(sf(C.addDays(ws, i)));
+    var c = mhCalc(data, ws, we), t = c.t, e = c.e, sf = c.sf, res = c.res, last = C.empHours(data.punches || [], t, prev, C.addDays(ws, -1), empRule(), new Date(), c.opts);
+    var schedMins = c.sched(ws, we);
     var waitBy = {}; reqs.forEach(function (r) { if (r.status === 'waiting') waitBy[r.punch_id || ('day:' + r.day)] = r; });
     var fixN = res.days.filter(function (d) { return d.missing || d.flags.some(function (f) { return f.k === 'noclock'; }); }).length;
     var nLate = res.days.filter(function (d) { return d.flags.some(function (f) { return f.k === 'late'; }); }).length;
     var nEarly = res.days.filter(function (d) { return d.flags.some(function (f) { return f.k === 'early'; }); }).length;
     var daysIn = res.days.filter(function (d) { return d.entries.length; }).length;
     var lbl = ws === w0 ? 'This week' : ws === C.addDays(w0, -7) ? 'Last week' : 'Week of ' + C.fmtMD(ws);
-    // Hero
     var lim = Number(e.week_limit) || 0, worked = res.total, cap = Math.max(lim * 60, schedMins, worked, 1);
     var pct = function (m) { return Math.min(100, m / cap * 100).toFixed(2); };
     var meter = (lim || schedMins) ? '<div class="mhmeter"><div class="lab"><span>' + (lim ? 'Your weekly limit' : 'Against your schedule') + '</span><span>' +
@@ -3362,38 +3442,7 @@ body.kiosk main { padding: 20px 22px; }
       '<div class="mhbig"><span class="n">' + h2(worked) + '</span><span class="u">hours worked</span></div>' +
       '<div class="mhof">' + (schedMins ? 'of <b>' + h2(schedMins) + '</b> scheduled' : 'No schedule set for this week') + (fixN ? ' · <span style="color:var(--red)">' + fixN + ' day' + (fixN === 1 ? '' : 's') + ' need' + (fixN === 1 ? 's' : '') + ' a fix</span>' : '') + '</div></div>' +
       '<div>' + meter + '<div class="mhmini"><div><b>' + daysIn + '</b>Days in</div><div><b>' + nLate + '</b>Late</div><div><b>' + nEarly + '</b>Left early</div><div><b>' + h2(last.total) + '</b>' + (ws === w0 ? 'Last week' : 'Week before') + '</div></div></div></section>';
-    // Day lines
-    var lo = 7 * 60, hi = 18 * 60;
-    res.days.forEach(function (d) {
-      if (d.shift) { lo = Math.min(lo, C.timeToMin(d.shift.start)); hi = Math.max(hi, C.timeToMin(d.shift.end)); }
-      d.entries.forEach(function (x) { lo = Math.min(lo, C.localMinutes(new Date(x.in_at), t)); if (x.out_at) hi = Math.max(hi, C.localMinutes(new Date(x.out_at), t)); });
-    });
-    lo = Math.floor(lo / 120) * 120; hi = Math.min(24 * 60, Math.ceil(hi / 120) * 120);
-    var X = function (m) { return ((m - lo) / (hi - lo) * 100).toFixed(2); };
-    var ticks = ''; for (var m2 = lo; m2 <= hi; m2 += 120) { var hh = Math.floor(m2 / 60) % 24; ticks += '<span style="left:' + X(m2) + '%">' + ((hh % 12) || 12) + (hh < 12 ? 'a' : 'p') + '</span>'; }
-    var rows = res.days.map(function (d) {
-      var dt = new Date(d.date + 'T12:00:00'), name = dt.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (+d.date.slice(8));
-      var line = '<div class="mhtl"><div class="g"></div>';
-      if (d.shift) line += '<div class="sc" style="left:' + X(C.timeToMin(d.shift.start)) + '%;width:' + (X(C.timeToMin(d.shift.end)) - X(C.timeToMin(d.shift.start))).toFixed(2) + '%"></div>';
-      d.entries.forEach(function (x) {
-        var a = C.localMinutes(new Date(x.in_at), t);
-        if (x.out_at || x.working) { var b = x.out_at ? C.localMinutes(new Date(x.out_at), t) : C.localMinutes(new Date(), t); if (b < a) b = hi; line += '<div class="wk' + (x.working ? ' now' : '') + '" style="left:' + X(a) + '%;width:' + Math.max(0.6, X(b) - X(a)).toFixed(2) + '%"></div>'; }
-        else { var b2 = d.shift ? Math.max(a + 30, C.timeToMin(d.shift.end)) : a + 120; line += '<div class="op" style="left:' + X(a) + '%;width:' + (X(Math.min(hi, b2)) - X(a)).toFixed(2) + '%"></div><div class="dot" style="left:' + X(a) + '%"></div>'; }
-      });
-      line += '</div>';
-      var io = d.entries.length ? d.entries.map(function (x) { return esc(C.fmtTime(x.in_at, t)) + ' – ' + (x.out_at ? esc(C.fmtTime(x.out_at, t)) : x.working ? 'now' : 'no clock-out'); }).join('<br>') : '<span class="muted">No clock-in</span>';
-      var fl = d.flags.filter(function (f) { return f.k !== 'noclock'; }).map(function (f) { return '<span class="mhfl ' + (f.k === 'late' || f.k === 'early' ? 'am' : '') + '">' + esc(f.t) + '</span>'; }).join('');
-      var open = d.entries.find(function (x) { return x.missing; }), noclock = d.flags.some(function (f) { return f.k === 'noclock'; });
-      if (open) fl += '<span class="mhfl rd">No clock-out. Counts 0 until fixed</span>';
-      if (noclock) fl += '<span class="mhfl rd">Scheduled, but no clock-in</span>';
-      var key = open ? open.id : d.entries.length === 1 ? d.entries[0].id : 'day:' + d.date, w = waitBy[key] || (d.entries.length > 1 ? d.entries.map(function (x) { return waitBy[x.id]; }).find(Boolean) : null);
-      var fix = w ? '<span class="tochip w">Fix asked, waiting</span>' : (open || noclock) ? '<button class="mhfix" type="button" data-mhfix="' + d.date + '">Ask to fix</button>' : d.entries.some(function (x) { return x.working; }) ? '' : '<button class="mhfix q" type="button" data-mhfix="' + d.date + '">Ask to fix</button>';
-      return '<div class="mhd"><div class="dn"><b>' + esc(name) + '</b><span>' + (d.shift ? 'Sched ' + esc(shiftText(d.date, d.shift)) : 'Not scheduled') + '</span></div>' + line +
-        '<div class="io">' + io + fl + fix + '</div><div class="hr' + (d.net ? '' : ' z') + '">' + h2(d.net) + '</div></div>';
-    }).join('');
-    var days = '<section class="mhdays"><div class="mhax"><span>Day</span><div class="tk">' + ticks + '</div><span>In – Out</span><span style="text-align:right">Hours</span></div>' +
-      (rows || '<div class="muted" style="padding:18px 0">No time this week.</div>') + '</section>';
-    // Fix requests
+    var days = mhDaysHtml(res.days, t, { waitBy: waitBy, srcBy: c.srcBy, fixable: true });
     var stc = { waiting: '<span class="tochip w">Waiting for your director</span>', approved: '<span class="tochip a">Approved</span>', denied: '<span class="tochip n">Not approved</span>' };
     var fr = reqs.length ? '<section class="mhreq noprint"><h2>Fix requests</h2>' + reqs.map(function (r) {
       return '<div class="toreq"><div><b>' + esc(C.fmtDate(r.day)) + '</b> · ' + fixText(r, t) + '<span class="sm">“' + esc(r.note) + '”' + (r.status === 'denied' && r.decided_note ? ' · Not approved: “' + esc(r.decided_note) + '”' : '') + (r.decided_by && r.status !== 'waiting' ? ' · ' + esc(r.decided_by) + ', ' + esc(toWhen(r.decided_at)) : ' · asked ' + esc(toWhen(r.asked_at))) + '</span></div>' +
@@ -3404,8 +3453,8 @@ body.kiosk main { padding: 20px 22px; }
       '<span><button class="linkbtn" type="button" id="mhrange">Choose dates</button> · <button class="linkbtn" type="button" id="mhprint">Print</button></span></div>';
     document.getElementById('mhp').onclick = function () { mh.week = C.addDays(ws, -7); viewMyHours(); };
     document.getElementById('mhn').onclick = function () { if (ws < w0) { mh.week = C.addDays(ws, 7); viewMyHours(); } };
-    document.getElementById('mhrange').onclick = function () { mh.mode = 'range'; emp.from = ws; emp.to = we; viewMyHours(); };
-    document.getElementById('mhprint').onclick = function () { window.print(); };
+    document.getElementById('mhrange').onclick = function () { mh.mode = 'range'; if (!mh.from) { mh.pick = ws === w0 ? 'tw' : 'custom'; mh.from = ws; mh.to = we; } viewMyHours(); };
+    document.getElementById('mhprint').onclick = function () { mh.mode = 'range'; mh.pick = 'custom'; mh.from = ws; mh.to = we; mh.autoPrint = true; viewMyHours(); };
     document.getElementById('mhadd').onclick = function () { fixForm(null, null, sf); };
     var byDate = {}; res.days.forEach(function (d) { byDate[d.date] = d; });
     main.querySelectorAll('[data-mhfix]').forEach(function (b) { b.onclick = function () { var d = byDate[b.dataset.mhfix]; fixForm(d, d.entries.find(function (x) { return x.missing; }) || d.entries[d.entries.length - 1] || null, sf); }; });
@@ -3413,6 +3462,64 @@ body.kiosk main { padding: 20px 22px; }
       if (!confirm('Cancel this fix request?')) return;
       var x = await sb.rpc('va_fixreq_cancel', { p_id: b.dataset.fxcan }); if (x.error) { VA.toast(VA.errText(x.error), true); return; }
       VA.toast('Request canceled'); viewMyHours(); }; });
+  }
+  // Choose dates: any range, grouped by week, same look as the week; Print gives a clean, signable sheet
+  async function viewMyRange() {
+    var td = today(), strip = mhStrip(), picks = [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']];
+    if (!mh.from) { var q0 = quickRange(mh.pick || 'l2'); mh.from = q0[0]; mh.to = q0[1]; }
+    var from = mh.from, to = mh.to;
+    main.innerHTML = '<div class="noprint"><button class="linkbtn mhback" type="button" id="mhback">‹ Back to weeks</button>' + head('My hours', 'Any dates, grouped by week', strip) +
+      '<section class="mhrng"><div class="mhseg" role="group" aria-label="Quick picks">' + picks.map(function (p) { return '<button type="button" data-mhq="' + p[0] + '"' + (mh.pick === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="mhdates"><input type="date" id="mhf" value="' + from + '" max="' + td + '" aria-label="From"><span>to</span><input type="date" id="mht" value="' + to + '" aria-label="To"><button class="btn secondary small" type="button" id="mhpr">Print</button></div></section></div>' +
+      '<div id="mhb"><section class="card"><div class="loading">Loading…</div></section></div>';
+    bindMyClock(main); setPageOrient('portrait');
+    var again = function () { viewMyRange(); };
+    document.getElementById('mhback').onclick = function () { mh.mode = 'week'; viewMyHours(); };
+    main.querySelectorAll('[data-mhq]').forEach(function (b) { b.onclick = function () { var q = quickRange(b.dataset.mhq); mh.pick = b.dataset.mhq; mh.from = q[0]; mh.to = q[1]; again(); }; });
+    document.getElementById('mhf').onchange = function () { if (this.value) { mh.from = this.value; mh.pick = 'custom'; if (mh.to < mh.from) mh.to = mh.from; again(); } };
+    document.getElementById('mht').onchange = function () { if (this.value) { mh.to = this.value; mh.pick = 'custom'; if (mh.to < mh.from) mh.from = mh.to; again(); } };
+    document.getElementById('mhpr').onclick = function () { window.print(); };
+    var box = document.getElementById('mhb'), data;
+    try { data = VA.must(await sb.rpc('va_emp_hours', { p_emp: myEmp.id, p_from: from, p_to: to })); }
+    catch (x) { box.innerHTML = '<section class="card"><div class="error-box">' + esc(VA.errText(x)) + '</div></section>'; return; }
+    if ((location.hash.slice(1) || '').split('/')[0] !== 'myhours' || mh.mode !== 'range') return;
+    var c = mhCalc(data, from, to), t = c.t, e = c.e, res = c.res, lim = Number(e.week_limit) || 0, r0 = empRule();
+    var schedAll = c.sched(from, to);
+    // One small card per week
+    var weeks = [], w = weekStart(from);
+    for (; w <= to; w = C.addDays(w, 7)) {
+      var a = w < from ? from : w, b = C.addDays(w, 6) > to ? to : C.addDays(w, 6);
+      var ds = res.days.filter(function (d) { return d.date >= a && d.date <= b; }), net = ds.reduce(function (s2, d) { return s2 + d.net; }, 0);
+      var probs = ds.filter(function (d) { return d.missing || d.flags.some(function (f) { return f.k === 'noclock'; }); }).length;
+      weeks.push({ a: a, b: b, net: net, sched: c.sched(a, b), probs: probs });
+    }
+    var rules = [r0.lunch_min ? 'Lunch: ' + r0.lunch_min + ' min off days over ' + r0.lunch_after + ' hrs.' : '', e.set_hours ? 'Only scheduled hours count.' : '', lim ? 'Limit ' + lim + ' hrs a week.' : ''].filter(Boolean);
+    var card = function (k) {
+      var capm = Math.max(lim * 60, k.sched, k.net, 1), f = Math.min(100, k.net / capm * 100).toFixed(1);
+      var sub = k.probs ? '<span style="color:var(--red)">' + k.probs + ' day' + (k.probs === 1 ? '' : 's') + ' to fix</span>' : lim ? (k.net > lim * 60 ? '<span style="color:var(--red)">' + h2(k.net - lim * 60) + ' hrs over the limit</span>' : h2(lim * 60 - k.net) + ' hrs under the limit') : k.sched ? 'of ' + h2(k.sched) + ' scheduled' : '';
+      return '<div class="mhwc"><div class="t"><span>' + esc(C.fmtMD(k.a)) + ' – ' + esc(k.a.slice(5, 7) === k.b.slice(5, 7) ? String(+k.b.slice(8)) : C.fmtMD(k.b)) + '</span><b>' + h2(k.net) + '</b></div>' +
+        '<div class="mb"><div class="f" style="width:' + f + '%"></div>' + (lim ? '<div class="l" style="left:calc(' + Math.min(100, lim * 60 / capm * 100).toFixed(1) + '% - 2px)"></div>' : '') + '</div><div class="s">' + sub + '</div></div>';
+    };
+    var sum = '<section class="mhsum"><div><div class="mhbig"><span class="n">' + h2(res.total) + '</span><span class="u">hours</span></div><div class="mhof">' + esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + (schedAll ? ' · of <b>' + h2(schedAll) + '</b> scheduled' : '') + '</div></div>' +
+      '<div class="mhwcs">' + weeks.map(card).join('') + (rules.length ? '<div class="mhwc rules">' + rules.map(esc).join('<br>') + '</div>' : '') + '</div></section>';
+    // Print sheet
+    var pr = '<div class="printonly mhpaper"><div class="ph1"><div><div class="nm">' + esc(e.name) + ', hours</div><div class="m">' + esc(S.ns.letterhead.name || S.school.name) + ' · ' + esc(C.fmtDate(from)) + ' – ' + esc(C.fmtDate(to)) + ' · printed ' + esc(C.fmtDate(td)) + '</div></div><div><div class="bt">' + h2(res.total) + '</div><div class="m" style="text-align:right">hours</div></div></div>' +
+      '<table><thead><tr><th>Day</th><th>Scheduled</th><th>In</th><th>Out</th><th class="n">Hours</th><th>Note</th></tr></thead><tbody>';
+    var cur = null;
+    var flush = function (ws) { var k = weeks.find(function (x) { return weekStart(x.a) === ws; }); return k ? '<tr class="wt"><td colspan="4">Week of ' + esc(C.fmtMD(ws)) + (lim ? ' · limit ' + lim : '') + '</td><td class="n">' + h2(k.net) + '</td><td></td></tr>' : ''; };
+    res.days.forEach(function (d) {
+      var ws = weekStart(d.date); if (cur && ws !== cur) pr += flush(cur); cur = ws;
+      var x0 = d.entries[0], xl = d.entries[d.entries.length - 1], cin = x0 ? (x0.cin || x0.in_at) : null, cout = xl ? (xl.cout || xl.out_at) : null;
+      var nt = [];
+      if (!d.entries.length) nt.push('No clock-in'); if (d.missing) nt.push('No clock-out');
+      d.entries.forEach(function (x) { var ed = (x.edits || []).slice(-1)[0]; if (ed) nt.push('Edited by ' + (ed.by_name || '') + (ed.note ? ': ' + ed.note : '')); if (x.cin && x.out_at && x.cout !== x.out_at) nt.push('Clocked out ' + C.fmtTime(x.out_at, t) + ', counted to end of shift'); });
+      d.flags.forEach(function (f) { if (f.k === 'late' || f.k === 'early') nt.push(f.t); });
+      pr += '<tr><td>' + esc(C.fmtDate(d.date)) + '</td><td>' + (d.shift ? esc(shiftText(d.date, d.shift)) : '') + '</td><td>' + (cin ? esc(C.fmtTime(cin, t)) : '—') + '</td><td>' + (cout ? esc(C.fmtTime(cout, t)) : '—') + '</td><td class="n">' + h2(d.net) + '</td><td class="nt">' + esc(nt.join('; ')) + '</td></tr>';
+    });
+    if (cur) pr += flush(cur);
+    pr += '</tbody></table>' + (rules.length ? '<div class="m" style="margin-top:10px">' + rules.map(esc).join(' ') + '</div>' : '') + '<div class="sig"><span>Employee signature</span><span>Director signature</span><span>Date</span></div></div>';
+    box.innerHTML = '<div class="noprint">' + sum + mhDaysHtml(res.days, t, { weeks: true, srcBy: c.srcBy }) + '</div>' + pr;
+    if (mh.autoPrint) { mh.autoPrint = false; setTimeout(function () { window.print(); }, 300); }
   }
   function hmOf(iso, t) { var m = C.localMinutes(new Date(iso), t); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
   // What a fix request changes, in words
