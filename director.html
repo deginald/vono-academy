@@ -79,6 +79,39 @@ table.t.stt thead th, .stt thead th .sorth { font-size: 12.5px; text-transform: 
 .sflag .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .sftr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); padding: 10px 4px 0; }
 .smut { color: var(--muted); }
+.lpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.lpc { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #14213D; min-height: 68px; box-sizing: border-box; }
+.lpc:hover { border-color: #C9D0DC; } .lpc:focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+.lpc b { display: block; font-weight: 600; font-size: 14.5px; } .lpc small { display: block; font-size: 12.5px; color: var(--muted); } .lpc > div { min-width: 0; flex: 1; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: 0 0 auto; }
+.ssegc button:disabled { opacity: .45; cursor: default; }
+.lhead { margin-bottom: 16px; }
+.lwho { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.lwho .nm { flex: 1; min-width: 180px; } .lwho .nm b { display: block; font-size: 20px; } .lwho .nm small { font-size: 13px; color: var(--muted); }
+.sav.lg { width: 48px; height: 48px; font-size: 17px; }
+.lpr { width: 300px; max-width: 100%; } .lpr .ht { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; } .lpr .ht span { color: var(--muted); }
+.lpr .bar { height: 8px; border-radius: 5px; background: #EEF0F4; position: relative; } .lpr .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--teal); }
+.lgrid2 { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.lcat { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 4px 0 10px; } .ltiles + .lcat { margin-top: 18px; }
+.ltiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.ltile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 9px; }
+.ltile.on { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: #FBFEFD; } .ltile.done:not(.on) { background: #F8F9FB; }
+.ltile .nm { font-weight: 600; font-size: 14.5px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.ltile .tg { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 7px; white-space: nowrap; } .ltile .tg.d { background: #E7F3F1; color: #0F766E; } .ltile .tg.n { background: #FBF3E4; color: #B7791F; }
+.ltile .pg { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .ltile .pg b { color: var(--teal); }
+.ltile .mb { height: 5px; border-radius: 3px; background: #EEF0F4; position: relative; } .ltile .mb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--teal); } .ltile .mb i.add { background: #7FC4BB; }
+.ltile .stp { display: flex; align-items: center; justify-content: space-between; }
+.ltile .stp button { width: 44px; height: 44px; border-radius: 11px; font-size: 21px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; }
+.ltile .bm { border: 1px solid var(--line); background: #fff; color: #3B4660; } .ltile .bm:disabled { opacity: .4; cursor: default; } .ltile .bp { border: 0; background: var(--teal); color: #fff; }
+.ltile .stp .n { font-size: 22px; font-weight: 700; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; } .ltile .stp .n.z { color: #C9D0DC; }
+.lside { display: flex; flex-direction: column; gap: 14px; }
+.lsp { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; } .lsp h3 { margin: 0 0 8px; font-size: 16px; }
+.lsp .er { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 7px 0; border-bottom: 1px solid #F0F2F5; } .lsp .er:last-child { border-bottom: 0; } .lsp .er small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.lsave { position: sticky; bottom: 14px; z-index: 25; margin-top: 18px; border-radius: 16px; background: #14213D; color: #fff; padding: 14px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; box-shadow: 0 -10px 30px -12px rgba(20,33,61,.4); }
+.lsave b { font-size: 17px; display: block; } .lsave .lfor { display: inline; font-size: inherit; color: inherit; } .lsave > div > span { font-size: 13.5px; color: #B9C2D3; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lsave > div:first-child { min-width: 0; }
+.lsave .r { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; } .lsave .linkbtn { color: #B9C2D3; } .lsave .btn { background: #C9A24A; border-color: #C9A24A; color: #14213D; } .lsave .btn:disabled { background: #3B4660; border-color: #3B4660; color: #8A93A8; }
+@media (max-width: 1000px) { .lgrid2 { grid-template-columns: 1fr; } .lside { order: -1; } }
+@media (max-width: 700px) { .lsave { padding: 12px 16px; bottom: 8px; } .lsave .lfor { display: none; } .lsave b { font-size: 15px; } .lsave .r { gap: 10px; } .lpr { width: 100%; order: 3; } .lwho .btn { margin-left: auto; } .ltiles { grid-template-columns: 1fr; } .lside .lsp:last-of-type { display: none; } }
 .stback { display: inline-block; font-size: 13.5px; font-weight: 600; color: var(--teal); text-decoration: none; margin-bottom: 10px; }
 .sthead { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .sthead .l { display: flex; align-items: center; gap: 18px; min-width: 0; } .sthead h1 { margin: 0; font-size: 32px; letter-spacing: -.02em; line-height: 1.15; }
@@ -2993,97 +3026,96 @@ body.kiosk main { padding: 20px 22px; }
   }
 
   // ---------- Log services ----------
+  var logTab = null;
   function viewLog(sid) {
-    var act = activeStudents();
+    var act = activeStudents().filter(function (x) { return statusOf(x) === 'enrolled'; }), t = tz();
     if (!S.stypes.length) {
       main.innerHTML = head('Log services', '') + '<section class="card"><div class="muted">No required services are set up yet.' + (can('services_setup') ? ' <a href="#services">Set them up first</a>.' : ' Ask your director to set them up.') + '</div></section>';
       return;
     }
     var s = S.studentById[sid] || null;
-    var counts = {};
-    var multi = S.classes.length >= 2;
-    var pick = '';
-    try { pick = localStorage.getItem('va_log_class_' + S.school.id) || ''; } catch (e) {}
-    if (s) pick = s.class_id && multi ? s.class_id : '';
-    if (pick && !S.classById[pick]) pick = '';
-    function studentOptions() {
-      var list = act.filter(function (x) { return !multi || !pick || x.class_id === pick; });
-      var seen = {};
-      list.forEach(function (x) { var k = (x.first_name + ' ' + x.last_name).toLowerCase(); seen[k] = (seen[k] || 0) + 1; });
-      return '<option value="">Choose a student</option>' + list.map(function (x) {
-        var nm = x.last_name + ', ' + x.first_name;
-        // Two students with the same name: add the class (never the student ID) so they can be told apart
-        if (seen[(x.first_name + ' ' + x.last_name).toLowerCase()] > 1) nm += ' (' + (S.classById[x.class_id] ? S.classById[x.class_id].name : 'no class') + ')';
-        return '<option value="' + x.id + '"' + (s && s.id === x.id ? ' selected' : '') + '>' + esc(nm) + '</option>';
-      }).join('');
+    var inSince = function (x) { var o = (S.punchesBy[x.id] || []).find(function (p) { return !p.out_at; }); return o ? 'In since ' + C.fmtTime(o.in_at, t) : ''; };
+    // Step 1: who did the services? Students clocked in right now come first.
+    if (!s) {
+      var floor = act.filter(function (x) { return clockedInNow(x.id); });
+      if (logTab === null) { try { logTab = localStorage.getItem('va_log_class_' + S.school.id) || ''; } catch (e) { logTab = ''; } if (!logTab || (logTab !== 'all' && !S.classById[logTab])) logTab = floor.length ? 'floor' : 'all'; }
+      if (logTab === 'floor' && !floor.length) logTab = 'all';
+      var tabs = [['floor', 'On the floor now', floor.length]].concat(S.classes.filter(function (c) { return c.active !== false; }).map(function (c) { return [c.id, c.name, act.filter(function (x) { return x.class_id === c.id; }).length]; })).concat([['all', 'All students', act.length]]);
+      main.innerHTML = head('Log services', 'Who did the services?') +
+        '<div class="stb"><div class="ssrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="lq" type="search" placeholder="Search any student" aria-label="Search students"></div>' +
+        '<div class="ssegc" role="group" aria-label="Show">' + tabs.map(function (x) { return '<button type="button" data-lt="' + x[0] + '"' + (logTab === x[0] ? ' class="on"' : '') + (x[0] === 'floor' && !x[2] ? ' disabled' : '') + '>' + (x[0] !== 'floor' && x[0] !== 'all' ? '<i style="background:' + classColor(x[0]) + '"></i>' : '') + esc(x[1].replace(/^Barbering /, '')) + ' <em>' + x[2] + '</em></button>'; }).join('') + '</div></div>' +
+        '<div class="lpick" id="lpick"></div><div class="sftr" id="lpf"></div>';
+      var drawPick = function () {
+        var q = (document.getElementById('lq').value || '').toLowerCase();
+        var list = q ? act : logTab === 'floor' ? floor : logTab === 'all' ? act : act.filter(function (x) { return x.class_id === logTab; });
+        if (q) list = list.filter(function (x) { return fullName(x).toLowerCase().indexOf(q) !== -1 || String(x.student_code).toLowerCase().indexOf(q) !== -1; });
+        list = list.slice().sort(function (a2, b2) { return (clockedInNow(b2.id) ? 1 : 0) - (clockedInNow(a2.id) ? 1 : 0) || listName(a2).localeCompare(listName(b2)); });
+        document.getElementById('lpick').innerHTML = list.length ? list.map(function (x) {
+          var v = S.svc[x.id] || {}, cl = S.classById[x.class_id], ins = inSince(x);
+          return '<a class="lpc" href="#log/' + x.id + '">' + avatar(x) + '<div><b>' + esc(fullName(x)) + '</b><small>' + esc(ins || (cl ? cl.name : 'No class')) + (v.pct != null ? ' · ' + v.pct + '%' : '') + '</small></div>' + (ins ? '<i class="ldot" title="Clocked in"></i>' : '') + '</a>';
+        }).join('') : '<div class="muted" style="padding:12px 0">' + (q ? 'No students match.' : logTab === 'floor' ? 'No one is clocked in right now.' : 'No students here.') + '</div>';
+        document.getElementById('lpf').innerHTML = '<span>' + (floor.length ? 'Students clocked in right now come first.' : 'No one is clocked in right now.') + '</span><span>' + list.length + ' student' + (list.length === 1 ? '' : 's') + '</span>';
+      };
+      main.querySelectorAll('[data-lt]').forEach(function (bt) { bt.onclick = function () { logTab = bt.dataset.lt; try { localStorage.setItem('va_log_class_' + S.school.id, logTab === 'floor' ? '' : logTab); } catch (e) {} main.querySelectorAll('[data-lt]').forEach(function (o) { o.classList.toggle('on', o === bt); }); drawPick(); }; });
+      document.getElementById('lq').oninput = drawPick;
+      drawPick();
+      return;
     }
-    main.innerHTML = head('Log services', 'Tap + for each service the student completed') +
-      '<div class="toolbar">' + (multi ? '<div class="field" style="max-width:300px"><label for="lc">Class</label><select id="lc">' +
-        S.classes.map(function (c) { var n = act.filter(function (x) { return x.class_id === c.id; }).length; return '<option value="' + c.id + '"' + (pick === c.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + n + ')</option>'; }).join('') +
-        '<option value=""' + (!pick ? ' selected' : '') + '>All classes (' + act.length + ')</option></select></div>' : '') +
-      '<div class="field" style="max-width:380px"><label for="ls">Student</label><select id="ls">' + studentOptions() + '</select></div></div>' +
-      '<div class="logwrap" style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start"><div class="logmain" style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:14px">' +
-      '<div id="cats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px"></div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap"><span class="muted" id="lcount" style="font-size:14px"></span>' +
-      '<button class="btn secondary" id="lclear" type="button">Clear</button><button class="btn" id="lsave" type="button">Save services</button></div></div>' +
-      '<div class="logside" style="flex:1 1 260px;display:flex;flex-direction:column;gap:14px" id="side"></div></div>';
-    var cats = C.servicesSummary(S.stypes, {}).categories;
+    // Step 2: tap the tiles, save once
+    var counts = {}, v0 = S.svc[s.id] || {}, cls = S.classById[s.class_id];
+    var need = {}; (v0.mostNeeded || []).forEach(function (i) { need[i.id] = true; });
+    main.innerHTML = '<div class="lhead"><div><h1 style="margin:0">Log services</h1><div class="muted" style="margin-top:4px">Tap + for each service the student did</div></div></div>' +
+      '<div class="lwho">' + avatar(s).replace('class="sav"', 'class="sav lg"') + '<div class="nm"><b>' + esc(fullName(s)) + '</b><small>ID ' + esc(s.student_code) + ' · ' + esc(cls ? cls.name : 'No class') + (inSince(s) ? ' · ' + esc(inSince(s).toLowerCase()) : '') + '</small></div>' +
+        '<div class="lpr"><div class="ht"><span>Services toward graduation</span><b>' + (v0.pct == null ? '—' : v0.pct + '%') + '</b></div><div class="bar"><i style="width:' + (v0.pct || 0) + '%"></i></div></div>' +
+        '<a class="btn secondary" href="#log">Change student</a></div>' +
+      '<div class="lgrid2"><div id="cats"></div><div class="lside" id="side"></div></div>' +
+      '<div class="lsave" id="lsavebar"><div><b id="lcount">Nothing to log yet</b><span id="llist">Tap + on a service</span></div><div class="r"><button class="linkbtn" id="lclear" type="button">Clear</button><button class="btn" id="lsave" type="button" disabled>Save<span class="lfor"> for ' + esc(s.first_name) + '</span></button></div></div>';
     function draw() {
-      document.getElementById('cats').innerHTML = cats.map(function (c) {
-        return '<section class="card" style="padding:14px 16px"><div class="label-caps" style="margin-bottom:6px">' + esc(c.name || 'Services') + '</div>' +
-          c.items.map(function (i) {
-            var n = counts[i.id] || 0;
-            return '<div style="display:flex;align-items:center;gap:10px;padding:3px 0"><span style="flex:1;font-size:15px;font-weight:500">' + esc(i.name) + '</span>' +
-              '<button class="btn secondary" style="min-height:42px;width:42px;padding:0;font-size:20px" type="button" aria-label="Remove one ' + esc(i.name) + '" data-minus="' + i.id + '">−</button>' +
-              '<span style="width:30px;text-align:center;font:700 18px \'Space Grotesk\',sans-serif;color:' + (n ? 'var(--teal)' : '#9AA3B5') + '">' + n + '</span>' +
-              '<button class="btn" style="min-height:42px;width:42px;padding:0;font-size:20px" type="button" aria-label="Add one ' + esc(i.name) + '" data-plus="' + i.id + '">+</button></div>';
-          }).join('') + '</section>';
+      var v = S.svc[s.id] || { categories: [] };
+      document.getElementById('cats').innerHTML = v.categories.map(function (c) {
+        return '<div class="lcat">' + esc(c.name || 'Services') + '</div><div class="ltiles">' + c.items.map(function (i) {
+          var n = counts[i.id] || 0, r = i.required, d = i.done, pct = r ? Math.min(100, d / r * 100) : 0, pAdd = r ? Math.min(100, (d + n) / r * 100) - pct : 0;
+          var tag = r && d >= r ? '<span class="tg d">Done</span>' : need[i.id] ? '<span class="tg n">Needed most</span>' : '';
+          return '<div class="ltile' + (n ? ' on' : '') + (r && d >= r ? ' done' : '') + '"><div class="nm"><span>' + esc(i.name) + '</span>' + tag + '</div>' +
+            '<div class="pg"><span>' + (r ? d + ' of ' + r : d + ' logged') + (n ? ' <b>+' + n + '</b>' : '') + '</span>' + (r ? '<span>' + Math.min(100, Math.round((d + n) / r * 100)) + '%</span>' : '') + '</div>' +
+            '<div class="mb">' + (r ? '<i style="width:' + pct.toFixed(1) + '%"></i>' + (n ? '<i class="add" style="left:' + pct.toFixed(1) + '%;width:' + Math.max(0, pAdd).toFixed(1) + '%"></i>' : '') : '') + '</div>' +
+            '<div class="stp"><button type="button" class="bm" aria-label="Remove one ' + esc(i.name) + '" data-minus="' + i.id + '"' + (n ? '' : ' disabled') + '>−</button><span class="n' + (n ? '' : ' z') + '" aria-live="polite">' + n + '</span><button type="button" class="bp" aria-label="Add one ' + esc(i.name) + '" data-plus="' + i.id + '">+</button></div></div>';
+        }).join('') + '</div>';
       }).join('');
-      var total = Object.keys(counts).reduce(function (a, k) { return a + counts[k]; }, 0);
-      document.getElementById('lcount').textContent = total ? total + ' service' + (total === 1 ? '' : 's') + ' to save' : '';
-      document.getElementById('lsave').disabled = !total || !s;
-      main.querySelectorAll('[data-plus]').forEach(function (b) { b.onclick = function () { counts[b.dataset.plus] = Math.min(50, (counts[b.dataset.plus] || 0) + 1); draw(); }; });
-      main.querySelectorAll('[data-minus]').forEach(function (b) { b.onclick = function () { counts[b.dataset.minus] = Math.max(0, (counts[b.dataset.minus] || 0) - 1); draw(); }; });
+      var keys = Object.keys(counts).filter(function (k) { return counts[k] > 0; }), total = keys.reduce(function (a2, k) { return a2 + counts[k]; }, 0);
+      var nameOf = {}; (v.items || []).forEach(function (i) { nameOf[i.id] = i.name; });
+      document.getElementById('lcount').textContent = total ? total + ' service' + (total === 1 ? '' : 's') + ' to log' : 'Nothing to log yet';
+      document.getElementById('llist').textContent = total ? keys.map(function (k) { return nameOf[k] + ' ×' + counts[k]; }).join(' · ') : 'Tap + on a service';
+      document.getElementById('lsave').disabled = !total;
+      document.getElementById('lsavebar').classList.toggle('has', !!total);
+      main.querySelectorAll('[data-plus]').forEach(function (bt) { bt.onclick = function () { counts[bt.dataset.plus] = Math.min(50, (counts[bt.dataset.plus] || 0) + 1); draw(); }; });
+      main.querySelectorAll('[data-minus]').forEach(function (bt) { bt.onclick = function () { counts[bt.dataset.minus] = Math.max(0, (counts[bt.dataset.minus] || 0) - 1); draw(); }; });
     }
     async function side() {
-      var box = document.getElementById('side');
-      if (!s) { box.innerHTML = '<section class="card"><div class="muted">Choose a student to see their progress.</div></section>'; return; }
-      var v = S.svc[s.id];
-      box.innerHTML = '<section class="card" style="display:flex;flex-direction:column;gap:8px"><div style="font-weight:700;font-size:16px">' + esc(fullName(s)) + '</div>' +
-        '<div class="muted" style="font-size:13px">Services toward graduation</div><div class="display" style="font-size:32px;font-weight:700">' + (v.pct == null ? '—' : v.pct + '%') + '</div>' +
-        '<div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + (v.pct || 0) + '%;background:var(--teal)"></div></div>' +
-        (v.mostNeeded.length ? '<div class="muted" style="font-size:13px;line-height:1.5">Most needed: ' + v.mostNeeded.map(function (i) { return esc(i.name) + ' (' + i.done + ' of ' + i.required + ')'; }).join(', ') + '</div>' : '') +
-        '<a href="#student/' + s.id + '" class="stu-full" style="font-size:14px">Full record</a></section>' +
-        '<section class="card" style="display:flex;flex-direction:column;gap:6px"><div class="label-caps">Logged earlier</div><div id="earlier" class="muted" style="font-size:14px">Loading…</div></section>';
+      var box = document.getElementById('side'), v = S.svc[s.id] || {};
+      box.innerHTML = (v.mostNeeded && v.mostNeeded.length ? '<section class="lsp"><h3>Needed most</h3>' + v.mostNeeded.map(function (i) { return '<div class="er"><span>' + esc(i.name) + '</span><span>' + i.left + ' to go</span></div>'; }).join('') + '</section>' : '') +
+        '<section class="lsp"><h3>Logged earlier</h3><div id="earlier" class="muted" style="font-size:14px">Loading…</div></section>' +
+        '<a href="#student/' + s.id + '" class="stu-full linkbtn" style="font-size:14px;padding:0 4px">Full record</a>';
       try {
-        var logs = VA.must(await sb.from('va_service_logs').select('batch_id,qty,logged_at,logged_by_name').eq('student_id', s.id).order('logged_at', { ascending: false }).limit(200));
+        var logs = VA.must(await sb.from('va_service_logs').select('batch_id,qty,logged_at,logged_by_name,service_type_id').eq('student_id', s.id).order('logged_at', { ascending: false }).limit(200));
+        var nameOf = {}; (S.stypes || []).forEach(function (x) { nameOf[x.id] = x.name; });
         var batches = [], seen = {};
         logs.forEach(function (l) {
-          if (!seen[l.batch_id]) { seen[l.batch_id] = { at: l.logged_at, by: l.logged_by_name, n: 0 }; batches.push(seen[l.batch_id]); }
-          seen[l.batch_id].n += l.qty;
+          if (!l.qty) return;
+          if (!seen[l.batch_id]) { seen[l.batch_id] = { at: l.logged_at, by: l.logged_by_name, items: [] }; batches.push(seen[l.batch_id]); }
+          seen[l.batch_id].items.push((nameOf[l.service_type_id] || 'Service') + ' ×' + l.qty);
         });
-        var el = document.getElementById('earlier');
-        if (!el) return;
+        var el = document.getElementById('earlier'); if (!el) return;
         el.classList.remove('muted');
-        el.innerHTML = batches.slice(0, 5).map(function (b) { return '<div><b>' + C.fmtDate(C.localDate(new Date(b.at), tz())) + '</b> · ' + b.n + ' service' + (b.n === 1 ? '' : 's') + ' · ' + esc(b.by || 'staff') + '</div>'; }).join('') || '<span class="muted">Nothing logged yet.</span>';
+        var td = today();
+        el.innerHTML = batches.slice(0, 5).map(function (bt) { var d = C.localDate(new Date(bt.at), t);
+          return '<div class="er"><div>' + esc(bt.items.slice(0, 3).join(', ')) + (bt.items.length > 3 ? ' +' + (bt.items.length - 3) + ' more' : '') + '<small>' + (d === td ? 'Today ' + esc(C.fmtTime(bt.at, t)) : esc(C.fmtDate(d))) + ' · ' + esc(/\(Done with client\)/.test(bt.by || '') ? 'Front desk ticket' : (bt.by || 'staff')) + '</small></div></div>'; }).join('') || '<span class="muted">Nothing logged yet.</span>';
       } catch (e) { var ee = document.getElementById('earlier'); if (ee) ee.textContent = VA.errText(e); }
     }
-    var lc = document.getElementById('lc');
-    if (lc) lc.onchange = function () {
-      pick = this.value;
-      try { localStorage.setItem('va_log_class_' + S.school.id, pick); } catch (e) {}
-      if (s && pick && s.class_id !== pick) { s = null; counts = {}; history.replaceState(null, '', '#log'); draw(); side(); }
-      document.getElementById('ls').innerHTML = studentOptions();
-    };
-    document.getElementById('ls').onchange = function () {
-      s = S.studentById[this.value] || null; counts = {};
-      history.replaceState(null, '', '#log' + (s ? '/' + s.id : ''));
-      draw(); side();
-    };
     document.getElementById('lclear').onclick = function () { counts = {}; draw(); };
     document.getElementById('lsave').onclick = async function () {
-      if (!s) return;
       var items = Object.keys(counts).filter(function (k) { return counts[k] > 0; }).map(function (k) { return { type: k, qty: counts[k] }; });
+      if (!items.length) return;
       this.disabled = true;
       var r = await sb.rpc('va_log_services', { p_student: s.id, p_items: items });
       if (r.error) { this.disabled = false; VA.toast(VA.errText(r.error), true); return; }
