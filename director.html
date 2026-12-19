@@ -43,6 +43,28 @@ table.sg td.tot { text-align: right; font-weight: 700; font-variant-numeric: tab
 .shc.chg { background: #FEF3C7; color: #92400E; } .shc.off { background: #FEE2E2; color: #991B1B; } .shc.none { background: none; color: #B4BAC6; } .shc.closed { background: var(--bg); color: var(--muted); }
 button.shc { cursor: pointer; } button.shc:hover { outline: 2px solid var(--teal); }
 .shc i { font-style: normal; font-size: 10.5px; font-weight: 600; opacity: .85; }
+.shc.to { background: #EEE9F8; color: #5B3E96; }
+.tochip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 9px; white-space: nowrap; background: #EEE9F8; color: #5B3E96; }
+.tochip.w { background: #FFF4D6; color: #8A5A00; } .tochip.a { background: #DCFCE7; color: #14532D; } .tochip.n { background: #FEE2E2; color: #991B1B; } .tochip.c { background: #FEF3C7; color: #92400E; }
+.msnext { background: #14213D; color: #fff; border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; align-self: start; }
+.msnext .k { font-size: 12.5px; color: #C9A24A; font-weight: 600; } .msnext .d { font-size: 26px; font-weight: 700; letter-spacing: -.01em; } .msnext .h { font-size: 17px; } .msnext .s { font-size: 13px; color: #B9C2D3; margin-top: 6px; line-height: 1.5; }
+.msgrid { display: grid; grid-template-columns: 290px 1fr; gap: 24px; }
+@media (max-width: 800px) { .msgrid { grid-template-columns: 1fr; } }
+.mswk { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); font-weight: 600; padding: 12px 0 6px; border-bottom: 1px solid var(--line); }
+.mswk:first-child { padding-top: 0; } .mswk b { color: #14213D; }
+.msr { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #F0F2F5; font-size: 15px; align-items: center; }
+.msr .dd { font-weight: 700; } .msr .tm { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; }
+.msr .muted2 { color: var(--muted); }
+.toreq { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #F0F2F5; font-size: 15px; }
+.toreq:last-child { border-bottom: 0; } .toreq .sm { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.toacts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.wg2 { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wg2 th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+.wg2 td { padding: 8px; border-bottom: 1px solid #F0F2F5; } .wg2 td:first-child { font-weight: 700; white-space: nowrap; }
+.wg2 tr.me td { background: #F2F8F7; } .wg2 tr.me td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
+.pday2 { border-bottom: 1px solid #F0F2F5; padding: 9px 0; } .pday2 .h { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.pday2 .r { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 3px 0; }
+.pday2 .r.me { background: #F2F8F7; border-radius: 8px; padding: 5px 8px; margin: 0 -8px; font-weight: 700; }
 .dlist .card { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .qpick { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13.5px Inter, sans-serif; color: var(--teal); cursor: pointer; min-height: 34px; }
 .qpick.on { background: var(--teal); border-color: var(--teal); color: #fff; }
@@ -1135,6 +1157,7 @@ body.kiosk main { padding: 20px 22px; }
     bindDash();
     bindOverLimit();
     drawReorderAsks();
+    drawTimeoffAdmin(document.getElementById('dtoff'), true, viewDashboard);
   }
   // Instructors see the class in session now (or the next one today); directors see every class meeting today.
   function myClasses() {
@@ -1240,6 +1263,7 @@ body.kiosk main { padding: 20px 22px; }
     var nLocked = (S.locked.staff || 0) + (S.locked.students || 0);
     if (nLocked) item('#B42318', nLocked + ' login' + (nLocked === 1 ? ' is' : 's are') + ' locked', '<p>' + (S.locked.staff ? S.locked.staff + ' staff' + (can('staff') ? ': unlock on the <a href="#staff">Staff page</a>.' : '.') + ' ' : '') +
       (S.locked.students ? S.locked.students + ' student' + (S.locked.students === 1 ? '' : 's') + (can('students_edit') ? ': open the student to unlock.' : '.') : '') + '</p>');
+    if (can('staff') && empOn()) items.push('<div id="dtoff" hidden></div>');
     if (can('inventory_setup')) items.push('<div id="dreask" hidden></div>');
     if (S.ns.midterm_on && S.midterms && can('notices_send')) {
       var c = mtCounts(activeStudents().filter(function (x) { return statusOf(x) === 'enrolled'; }));
@@ -1249,7 +1273,7 @@ body.kiosk main { padding: 20px 22px; }
       var keep = rcFilt.cls; rcFilt.cls = ''; var rc = rcCounts(rcStudents()); rcFilt.cls = keep;
       if (rc.due && rc.sent < rc.due) item('#3157A8', (rc.due - rc.sent) + ' report card' + (rc.due - rc.sent === 1 ? '' : 's') + ' to send', '<p>' + (S.school.semester_end ? esc(S.school.semester_name || 'This semester') + ' ends ' + esc(C.fmtDate(S.school.semester_end)) + '. ' : '') + 'Hours, absences and mid-term grades are already filled in.</p>', '<button class="btn small" id="rcfill" type="button">Fill in</button><a class="btn secondary small" href="#reportcards">See list</a>');
     }
-    var real = items.filter(function (x) { return x.indexOf('id="dreask"') === -1; }).length;
+    var real = items.filter(function (x) { return x.indexOf('id="dreask"') === -1 && x.indexOf('id="dtoff"') === -1; }).length;
     return '<section class="dpan"><div class="dph"><h2>Needs your attention</h2></div>' + items.join('') + (real ? '' : '<div class="muted" id="dnone" style="padding:10px 0">Nothing needs you right now.</div>') + '</section>';
   }
   async function drawReorderAsks() {
@@ -3008,6 +3032,7 @@ body.kiosk main { padding: 20px 22px; }
   var rep = { ym: null, cls: '', tab: 'hours', orient: (function () { try { return localStorage.getItem('va_svc_orient') || 'portrait'; } catch (e) { return 'portrait'; } })() };
   // ---------- Employee hours ----------
   function empOn() { var e = (S.school.notice_settings || {}).emp; return !!(e && e.on); }
+  function empCoworkers() { var e = (S.school.notice_settings || {}).emp; return !!(e && e.coworkers); }
   function empRule() { var e = (S.school.notice_settings || {}).emp || {}; return { lunch_min: Number(e.lunch_min) || 0, lunch_after: e.lunch_after == null ? 6 : Number(e.lunch_after) }; }
   function ruleText() { var r = empRule(); return r.lunch_min ? 'Lunch: ' + r.lunch_min + ' minutes taken off days longer than ' + r.lunch_after + ' hours' : 'No lunch taken off'; }
   function h2(mins) { return (Math.round(mins / 60 * 100) / 100).toFixed(2); }
@@ -3024,6 +3049,7 @@ body.kiosk main { padding: 20px 22px; }
       (on ? '<button class="btn" id="empadd" type="button">Add employee</button>' : '') + '</div>' +
       '<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="empon"' + (on ? ' checked' : '') + ' style="width:20px;height:20px"><b>Track employee hours</b></label>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px"' + (on ? '' : ' hidden') + ' id="emprule">Take off <input id="emplm" type="number" min="0" max="120" value="' + r.lunch_min + '" style="width:70px;height:38px;border:1px solid var(--field);border-radius:8px;text-align:center"> minutes for lunch on days longer than <input id="empla" type="number" min="0" max="16" step="0.5" value="' + r.lunch_after + '" style="width:70px;height:38px;border:1px solid var(--field);border-radius:8px;text-align:center"> hours <button class="btn secondary small" id="emprs" type="button">Save</button></div>' +
+      (on ? '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="empcw"' + (empCoworkers() ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><span><b>Instructors can see who else is working</b><span class="hint" style="display:block">On their Work schedule page: coworkers’ shift times only, never hours, limits or notes. When off, they see only their own shifts.</span></span></label>' : '') +
       (on ? (list.length ? list.map(function (e) {
         var bits = ['Employee ID: <b>' + esc(e.employee_code) + '</b>', e.email ? esc(e.email) : '<span style="color:var(--amber-ink)">No email yet</span>'];
         if (e.login_name) bits.push('Login: ' + esc(e.login_name) + (e.self_view ? ' · sees own hours' : ''));
@@ -3035,13 +3061,16 @@ body.kiosk main { padding: 20px 22px; }
       }).join('') : '<div class="muted">No employees yet. Use Add employee.</div>') : '') + '</section>';
     var byId = {}; list.forEach(function (e) { byId[e.id] = e; });
     async function saveSettings(onv) {
-      try { VA.must(await sb.rpc('va_emp_settings', { p: { on: onv, lunch_min: Number(document.getElementById('emplm').value) || 0, lunch_after: Number(document.getElementById('empla').value) || 0 } })); }
+      var cwb = document.getElementById('empcw'), cwv = cwb ? cwb.checked : empCoworkers();
+      var pr = { on: onv, lunch_min: Number(document.getElementById('emplm').value) || 0, lunch_after: Number(document.getElementById('empla').value) || 0, coworkers: cwv };
+      try { VA.must(await sb.rpc('va_emp_settings', { p: pr })); }
       catch (x) { VA.toast(VA.errText(x), true); return false; }
-      S.school.notice_settings = Object.assign({}, S.school.notice_settings || {}, { emp: { on: onv, lunch_min: Number(document.getElementById('emplm').value) || 0, lunch_after: Number(document.getElementById('empla').value) || 0 } });
+      S.school.notice_settings = Object.assign({}, S.school.notice_settings || {}, { emp: pr });
       return true;
     }
     document.getElementById('empon').onchange = async function () { if (await saveSettings(this.checked)) { VA.toast(this.checked ? 'Employee hours turned on' : 'Employee hours turned off'); drawEmployees(staff); } };
     document.getElementById('emprs').onclick = async function () { if (await saveSettings(true)) VA.toast('Lunch rule saved'); };
+    var cwx = document.getElementById('empcw'); if (cwx) cwx.onchange = async function () { if (await saveSettings(true)) VA.toast(this.checked ? 'Instructors now see who else is working' : 'Instructors now see only their own shifts'); else this.checked = !this.checked; };
     var add = document.getElementById('empadd'); if (add) add.onclick = function () { empForm(null, staff, list); };
     box.querySelectorAll('[data-empedit]').forEach(function (b) { b.onclick = function () { empForm(byId[b.dataset.empedit], staff, list); }; });
     box.querySelectorAll('[data-emphrs]').forEach(function (b) { b.onclick = function () { rep.tab = 'employees'; rep.emp = b.dataset.emphrs; }; });
@@ -3216,7 +3245,7 @@ body.kiosk main { padding: 20px 22px; }
   }
   function drawClockbar() {
     var bar = document.getElementById('clockbar'), st = clockState();
-    if (!st) { bar.hidden = true; bar.innerHTML = ''; return; }
+    if (!st || (!st.inAt && !st.remind)) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
     bar.innerHTML = '<div class="clk' + (st.inAt ? ' on' : '') + '"><span class="dot"></span><span>' + (st.inAt ? 'Clocked in at ' + esc(C.fmtTime(st.inAt, st.tz)) : 'Not clocked in') + '</span></div>' +
       (st.remind === 'in' ? '<div class="clkban in" role="status"><div><b>Your shift starts at ' + shiftTime(st.shift.start) + '.</b> Don’t forget to clock in.</div><button class="btn small" type="button" data-myclock>Clock in</button></div>'
@@ -3268,6 +3297,7 @@ body.kiosk main { padding: 20px 22px; }
   function shiftText(d, sh) { return C.fmtTime(C.zoned(d, sh.start, tz()), tz()).replace(/ (AM|PM)/, '') + ' – ' + C.fmtTime(C.zoned(d, sh.end, tz()), tz()).replace(/ (AM|PM)/, ''); }
   function shiftMins(sh) { if (!sh) return 0; var m = C.timeToMin(sh.end) - C.timeToMin(sh.start), r = empRule(); return m > r.lunch_after * 60 && r.lunch_min ? m - r.lunch_min : m; }
   async function viewSchedule() {
+    if (!(can('staff') && empOn())) { viewMySchedule(); return; }
     if (!wsState.start) wsState.start = weekStart(today());
     var start = wsState.start, end = C.addDays(start, 6), t = tz(), td = today();
     main.innerHTML = '<div class="noprint">' + staffTabs('#schedule') + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4)) + '</div><section class="card" id="wsb"><div class="loading">Loading…</div></section>';
@@ -3288,6 +3318,8 @@ body.kiosk main { padding: 20px 22px; }
     function cell(e, d) {
       var inf = sfs[e.id].info(d), attr = edit ? ' data-wsc="' + e.id + '|' + d + '"' : '', tag = edit ? 'button type="button"' : 'span';
       if (inf.closed) return '<span class="shc closed">Closed</span>';
+      if (inf.off && inf.timeoff) { var rsn = (data.timeoff_reasons || {})[inf.timeoff.id]; return '<' + tag + ' class="shc to"' + attr + (rsn ? ' title="' + esc(rsn) + '"' : '') + '>Time off<i>' + (inf.timeoff.start ? esc(hm12(d, inf.timeoff.start) + '–' + hm12(d, inf.timeoff.end)) : 'Approved') + '</i></' + tag.split(' ')[0] + '>'; }
+      if (inf.partOff) { var rs2 = (data.timeoff_reasons || {})[inf.timeoff.id]; return '<' + tag + ' class="shc to"' + attr + (rs2 ? ' title="' + esc(rs2) + '"' : '') + '>' + esc(shiftText(d, inf)) + '<i>Time off ' + esc(hm12(d, inf.timeoff.start) + '–' + hm12(d, inf.timeoff.end)) + '</i></' + tag.split(' ')[0] + '>'; }
       if (inf.off) return inf.changed ? '<' + tag + ' class="shc off"' + attr + '>Off<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i></' + tag.split(' ')[0] + '>' : '<' + tag + ' class="shc none"' + attr + '>—</' + tag.split(' ')[0] + '>';
       return '<' + tag + ' class="shc' + (inf.changed ? ' chg' : '') + '"' + attr + '>' + esc(shiftText(d, inf)) + (inf.changed ? '<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i>' : '') + '</' + tag.split(' ')[0] + '>';
     }
@@ -3309,7 +3341,8 @@ body.kiosk main { padding: 20px 22px; }
         '<tr><td class="muted" style="font-size:13px">Working</td>' + days.map(function (d) { var n = emps.filter(function (e) { return !!sfs[e.id](d); }).length; return '<td><b>' + (n || '') + '</b></td>'; }).join('') + '<td></td></tr></tbody></table></div>' +
         '<div class="noprint muted" style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:10px;align-items:center"><span><span class="shc" style="padding:2px 8px">8:00 – 4:30</span> Regular</span><span><span class="shc chg" style="padding:2px 8px">9:00 – 1:00</span> Changed for that day</span><span><span class="shc off" style="padding:2px 8px">Off</span> Day off</span>' + (edit ? '<span>Click any box to change that day.</span>' : '') + '<span>Hours = scheduled hours, with lunch taken off.</span></div>';
     }
-    document.getElementById('wsb').innerHTML = top + body;
+    document.getElementById('wsb').innerHTML = top + body + '<div class="noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px" id="tocard"><div class="muted">Loading time off…</div></div>';
+    drawTimeoffAdmin(document.getElementById('tocard'), false, viewSchedule);
     function bindTop() {
       document.getElementById('wsp').onclick = function () { wsState.start = C.addDays(start, -7); viewSchedule(); };
       document.getElementById('wsn').onclick = function () { wsState.start = C.addDays(start, 7); viewSchedule(); };
@@ -3322,6 +3355,206 @@ body.kiosk main { padding: 20px 22px; }
     bindTop();
     main.querySelectorAll('[data-wsc]').forEach(function (b) { b.onclick = function () { var p = b.dataset.wsc.split('|'); dayForm(emps, p[0], p[1], data); }; });
   }
+  // ---------- Time off ----------
+  function toDays(r) { var a = C.fmtMD(r.first), b = r.last !== r.first ? ' – ' + C.fmtMD(r.last) : ''; var wd = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' }) + ', '; };
+    return wd(r.first) + a + (b ? ' – ' + wd(r.last) + C.fmtMD(r.last) : '') + (r.start ? ', ' + shiftTime(r.start) + ' to ' + shiftTime(r.end) : ''); }
+  function toWhen(ts) { return new Date(ts).toLocaleDateString('en-US', { timeZone: tz(), month: 'short', day: 'numeric' }); }
+  // Shifts and hours a request covers, and who else is off those days
+  function toCover(r, sched) {
+    if (!sched) return '';
+    var sf = C.empShiftFor(sched, r.employee_id), n = 0, mins = 0, others = {};
+    var names = {}; (sched.employees || []).forEach(function (e) { names[e.id] = e.name; });
+    for (var d = r.first; d <= r.last; d = C.addDays(d, 1)) {
+      var sh = sf(d);
+      if (sh) {
+        if (r.start) { var a = Math.max(C.timeToMin(sh.start), C.timeToMin(r.start)), b = Math.min(C.timeToMin(sh.end), C.timeToMin(r.end)); if (b > a) { n++; mins += b - a; } }
+        else { n++; mins += shiftMins(sh); }
+      }
+      (sched.timeoff || []).forEach(function (t) { if (t.employee_id !== r.employee_id && t.first <= d && t.last >= d && names[t.employee_id]) others[names[t.employee_id]] = true; });
+    }
+    var o = Object.keys(others);
+    return (r.start ? (n ? 'Part of a shift, ' + h2(mins) + ' hrs' : 'Not scheduled then') : (n ? n + ' shift' + (n === 1 ? '' : 's') + ' (' + h2(mins) + ' hrs)' : 'Not scheduled those days')) +
+      (o.length ? ' · <span style="color:#B42318">' + esc(o.join(' and ')) + (o.length === 1 ? ' is' : ' are') + ' also off</span>' : '');
+  }
+  async function toSched(list) {
+    if (!list.length) return null;
+    var a = list.reduce(function (m, r) { return r.first < m ? r.first : m; }, list[0].first), b = list.reduce(function (m, r) { return r.last > m ? r.last : m; }, list[0].last);
+    if (C.addDays(a, 120) < b) b = C.addDays(a, 120);
+    try { return VA.must(await sb.rpc('va_emp_schedule', { p_from: a, p_to: b })); } catch (e) { return null; }
+  }
+  function toDecide(r, approve, done) {
+    if (approve) { sb.rpc('va_timeoff_decide', { p_id: r.id, p_approve: true, p_note: null }).then(function (x) { if (x.error) { VA.toast(VA.errText(x.error), true); return; } VA.toast('Approved. ' + r.name + ' is off on the schedule.'); done(); }); return; }
+    var undo = r.status === 'approved';
+    var m = VA.modal('<h2>' + (undo ? 'Undo the approval?' : 'Not approved') + '</h2><div class="muted" style="margin-top:-6px">' + esc(r.name) + ', ' + esc(toDays(r)) + '</div>' +
+      (undo ? '<div style="font-size:15px">Their shifts come back on the schedule and the request shows as not approved.</div>' : '') +
+      '<div class="field"><label for="tdn">Note for ' + esc(r.name.split(' ')[0]) + ' (optional)</label><input id="tdn" maxlength="300" placeholder="For example: Two instructors are already off that day"></div>' +
+      '<div class="error-box" id="tde" hidden></div><div class="row"><button class="btn secondary" type="button" id="tdx">Cancel</button><button class="btn danger" type="button" id="tds">' + (undo ? 'Undo approval' : 'Not approved') + '</button></div>');
+    m.el.querySelector('#tdx').onclick = m.close; m.el.querySelector('#tdn').focus();
+    m.el.querySelector('#tds').onclick = async function () {
+      this.disabled = true;
+      var x = await sb.rpc('va_timeoff_decide', { p_id: r.id, p_approve: false, p_note: m.el.querySelector('#tdn').value });
+      if (x.error) { var e = m.el.querySelector('#tde'); e.textContent = VA.errText(x.error); e.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast(undo ? 'Approval undone' : 'Marked not approved'); done();
+    };
+  }
+  // Director: the requests (waiting with Approve / Not approved; approved with Undo)
+  async function drawTimeoffAdmin(box, waitingOnly, done) {
+    if (!box) return;
+    var list = [];
+    try { list = VA.must(await sb.rpc('va_timeoff_list', { p_waiting_only: !!waitingOnly })) || []; } catch (e) { box.innerHTML = waitingOnly ? '' : '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+    if (!document.body.contains(box)) return;
+    if (waitingOnly && !list.length) { box.remove(); return; }
+    var waiting = list.filter(function (r) { return r.status === 'waiting'; });
+    var sched = await toSched(waiting);
+    if (!document.body.contains(box)) return;
+    var row = function (r) {
+      var st = r.status === 'waiting' ? '<button class="btn secondary small" type="button" data-tono="' + r.id + '" style="color:#B42318">Not approved</button><button class="btn small" type="button" data-toyes="' + r.id + '">Approve</button>'
+        : r.status === 'approved' ? '<span class="tochip a">Approved</span><button class="btn secondary small" type="button" data-tono="' + r.id + '">Undo</button>'
+        : '<span class="tochip n">Not approved</span><button class="btn secondary small" type="button" data-toyes="' + r.id + '">Approve</button>';
+      return '<div class="toreq"><div><b>' + esc(r.name) + ' · ' + esc(toDays(r)) + '</b><span class="sm">' + (r.status === 'waiting' ? toCover(r, sched) : (r.status === 'approved' ? 'Approved' : 'Not approved') + ' by ' + esc(r.decided_by || '') + ', ' + esc(toWhen(r.decided_at)) + (r.note ? ': “' + esc(r.note) + '”' : '')) +
+        (r.reason ? ' · ' + esc(r.reason) : '') + ' · asked ' + esc(toWhen(r.asked_at)) + '</span></div><div class="toacts">' + st + '</div></div>';
+    };
+    if (waitingOnly) {
+      box.outerHTML = '<div class="ditem" id="dtoff"><i class="dot" style="background:#5B3E96"></i><div style="flex:1;min-width:0"><h3>' + list.length + ' time-off request' + (list.length === 1 ? '' : 's') + '</h3>' + list.map(row).join('') + '</div><div class="acts"><a class="btn secondary small" href="#schedule">Schedule</a></div></div>';
+      box = document.getElementById('dtoff');
+      var none = document.getElementById('dnone'); if (none) none.remove();
+    } else {
+      box.innerHTML = '<h2 style="margin:0 0 4px;font-size:18px">Time off requests</h2>' + (list.length ? list.map(row).join('') : '<div class="muted" style="padding:6px 0">No time off asked for. Instructors ask from their Work schedule page.</div>');
+    }
+    var byId = {}; list.forEach(function (r) { byId[r.id] = r; });
+    box.querySelectorAll('[data-toyes]').forEach(function (b) { b.onclick = function () { b.disabled = true; toDecide(byId[b.dataset.toyes], true, done); }; });
+    box.querySelectorAll('[data-tono]').forEach(function (b) { b.onclick = function () { toDecide(byId[b.dataset.tono], false, done); }; });
+  }
+
+  // ---------- Work schedule for employees (instructors): my shifts, time off, and who's working if allowed ----------
+  var msWeek = null;
+  async function viewMySchedule() {
+    var td = today(), w0 = weekStart(td), to = C.addDays(w0, 62), t = tz();
+    main.innerHTML = '<div class="noprint">' + head('Work schedule', 'Your shifts and time off', '<div style="display:flex;gap:8px"><button class="btn secondary" type="button" id="msprint">Print</button><button class="btn" type="button" id="msask">Request time off</button></div>') + '</div><div id="msbody"><section class="card"><div class="loading">Loading…</div></section></div>';
+    var data, mine = [];
+    try { data = VA.must(await sb.rpc('va_emp_schedule', { p_from: w0, p_to: to })); }
+    catch (x) { document.getElementById('msbody').innerHTML = '<section class="card"><div class="error-box">' + esc(VA.errText(x)) + '</div></section>'; document.getElementById('msask').hidden = true; return; }
+    try { mine = VA.must(await sb.rpc('va_timeoff_mine')) || []; } catch (x) { mine = []; }
+    if ((location.hash.slice(1) || '').split('/')[0] !== 'schedule') return;
+    var me = (data.employees || []).find(function (e) { return e.me; });
+    if (!me) { document.getElementById('msbody').innerHTML = '<section class="card"><div class="muted">Your login isn’t linked to an employee record yet. Ask your director.</div></section>'; return; }
+    var sf = C.empShiftFor(data, me.id), now = new Date();
+    var waitOn = function (d) { return mine.find(function (r) { return r.status === 'waiting' && r.first <= d && r.last >= d; }); };
+    var breakOn = function (d) { return (S.school.breaks || []).find(function (b) { return b.start <= d && (b.end || b.start) >= d; }); };
+    var long = function (d, sh) { return shiftTime(sh.start) + ' to ' + shiftTime(sh.end); };
+    var wday = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (+d.slice(8)); };
+    // Next shift
+    var nx = null;
+    for (var d = td; d <= to; d = C.addDays(d, 1)) { var sh = sf(d); if (sh && (d > td || now < C.zoned(d, sh.end, t))) { nx = { d: d, sh: sh }; break; } }
+    var next = '<div class="msnext"><span class="k">' + (nx && nx.d === td && now >= C.zoned(td, nx.sh.start, t) ? 'Your shift now' : 'Your next shift') + '</span>';
+    if (nx) {
+      var days = Math.round((new Date(nx.d + 'T12:00:00') - new Date(td + 'T12:00:00')) / 864e5), br = days > 1 ? breakOn(C.addDays(td, 1)) : null;
+      next += '<span class="d">' + esc(new Date(nx.d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</span><span class="h">' + esc(long(nx.d, nx.sh)) + '</span><span class="s">' +
+        (days === 0 ? 'Today.' : days === 1 ? 'Tomorrow.' : 'In ' + days + ' days.') + (br ? ' School is closed for ' + esc(br.name && br.name !== 'Closed' ? br.name : 'a break') + ' until then.' : '') + '</span>';
+    } else next += '<span class="d" style="font-size:20px">No shifts yet</span><span class="s">Nothing on your schedule in the next two months. Ask your director if that doesn’t look right.</span>';
+    next += '</div>';
+    // My shifts, four weeks
+    var list = '';
+    for (var k = 0; k < 5; k++) {
+      var ws = C.addDays(w0, 7 * k), we = C.addDays(ws, 6), mins = 0, rows = '', inClosed = false;
+      for (var i = 0; i < 7; i++) {
+        var dd = C.addDays(ws, i), inf = sf.info(dd); mins += shiftMins(sf(dd));
+        if (dd < td) continue;
+        var w = waitOn(dd), wchip = w ? '<span class="tochip w">Time off asked</span>' : '';
+        if (inf.closed) {
+          if (inClosed) continue; inClosed = true;
+          var last = dd; while (last < we && sf.info(C.addDays(last, 1)).closed) last = C.addDays(last, 1);
+          var b2 = breakOn(dd);
+          rows += '<div class="msr"><span class="dd">' + esc(wday(dd)) + '</span><span class="tm"><span class="muted2">' + esc(b2 && b2.name && b2.name !== 'Closed' ? b2.name + ', closed' : 'School closed') + (last > dd ? ' through ' + esc(C.fmtMD(last)) : '') + '</span></span></div>';
+          continue;
+        }
+        inClosed = false;
+        if (inf.off && inf.timeoff) rows += '<div class="msr"><span class="dd">' + esc(wday(dd)) + '</span><span class="tm"><span class="muted2">Off</span><span class="tochip">Time off approved</span></span></div>';
+        else if (inf.off && inf.changed) rows += '<div class="msr"><span class="dd">' + esc(wday(dd)) + '</span><span class="tm"><span class="muted2">Off</span><span class="tochip c">Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</span></span></div>';
+        else if (!inf.off) rows += '<div class="msr"><span class="dd">' + esc(wday(dd)) + '</span><span class="tm"><span>' + esc(long(dd, inf)) + '</span>' +
+          (inf.partOff ? '<span class="tochip">Time off approved, ' + esc(shiftTime(inf.timeoff.start)) + ' to ' + esc(shiftTime(inf.timeoff.end)) + '</span>' : inf.changed ? '<span class="tochip c">Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</span>' : wchip) + '</span></div>';
+      }
+      if (k === 0 && !rows) continue;
+      list += '<div class="mswk"><span>' + (k === 0 ? 'This week' : esc(C.fmtMD(ws)) + ' – ' + esc(C.fmtMD(we))) + '</span><b>' + (mins ? h2(mins) + ' hrs' : 'No shifts') + '</b></div>' + (rows || '<div class="msr"><span class="dd"></span><span class="tm"><span class="muted2">No shifts</span></span></div>');
+    }
+    // My requests
+    var stc = { waiting: '<span class="tochip w">Waiting for approval</span>', approved: '<span class="tochip a">Approved</span>', denied: '<span class="tochip n">Not approved</span>' };
+    var reqs = mine.length ? mine.map(function (r) {
+      var sub = r.status === 'waiting' ? (r.start ? '' : 'All day') + (r.reason ? (r.start ? '' : ' · ') + esc(r.reason) : '') + ' · asked ' + esc(toWhen(r.asked_at))
+        : r.status === 'approved' ? (r.reason ? esc(r.reason) + ' · ' : '') + 'approved by ' + esc(r.decided_by || '') + ', ' + esc(toWhen(r.decided_at))
+        : 'Not approved' + (r.note ? ': “' + esc(r.note) + '”' : '') + ' · ' + esc(r.decided_by || '') + ', ' + esc(toWhen(r.decided_at));
+      return '<div class="toreq"><div><b>' + esc(toDays(r)) + '</b><span class="sm">' + sub.replace(/^ · /, '') + '</span></div><div class="toacts">' + stc[r.status] + (r.status === 'waiting' ? '<button class="btn secondary small" type="button" data-tocan="' + r.id + '">Cancel</button>' : '') + '</div></div>';
+    }).join('') : '<div class="muted" style="padding:6px 0">No requests. Use Request time off at the top.</div>';
+    document.getElementById('msbody').innerHTML = '<section class="card"><h2 style="margin:0 0 14px">My shifts</h2><div class="msgrid">' + next + '<div>' + list + '</div></div></section>' +
+      '<section class="card noprint"><h2 style="margin:0 0 4px">My time off requests</h2>' + reqs + '</section>' +
+      (data.coworkers ? '<section class="card noprint" id="mswho"></section>' : '');
+    document.getElementById('msprint').onclick = function () { window.print(); };
+    document.getElementById('msask').onclick = function () { timeoffForm(data, sf); };
+    main.querySelectorAll('[data-tocan]').forEach(function (b) { b.onclick = async function () {
+      if (!confirm('Cancel this time off request?')) return;
+      var x = await sb.rpc('va_timeoff_cancel', { p_id: b.dataset.tocan }); if (x.error) { VA.toast(VA.errText(x.error), true); return; }
+      VA.toast('Request canceled'); viewMySchedule(); }; });
+    if (data.coworkers) drawWho(data, w0, to);
+  }
+  async function drawWho(data, w0, to) {
+    var box = document.getElementById('mswho'); if (!box) return;
+    var td = today(), ws = msWeek || weekStart(C.addDays(td, 1)), we = C.addDays(ws, 6), d2 = data;
+    if (ws < w0 || we > to) { try { d2 = VA.must(await sb.rpc('va_emp_schedule', { p_from: ws, p_to: we })); } catch (e) { box.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; } }
+    box = document.getElementById('mswho'); if (!box) return;
+    var emps = (d2.employees || []).slice().sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0) || a.name.localeCompare(b.name); });
+    var sfs = {}; emps.forEach(function (e) { sfs[e.id] = C.empShiftFor(d2, e.id); });
+    var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return C.addDays(ws, i); }).filter(function (d) { return emps.some(function (e) { var i = sfs[e.id].info(d); return !i.off || i.closed; }); });
+    var cell = function (e, d) { var i = sfs[e.id].info(d); return i.closed ? '<span class="muted" style="font-size:13px">Closed</span>' : i.off ? (i.timeoff ? '<span class="shc closed">Off</span>' : '<span class="shc none">—</span>') : '<span class="shc">' + esc(shiftText(d, i)) + '</span>'; };
+    var nav = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Who’s working</h2><div style="display:flex;gap:6px;align-items:center"><button class="btn secondary small" type="button" id="mwp" aria-label="Last week">‹</button><b style="font-size:15px">' + esc(C.fmtMD(ws)) + ' – ' + esc(C.fmtMD(we)) + '</b><button class="btn secondary small" type="button" id="mwn" aria-label="Next week">›</button></div></div>';
+    var body;
+    if (!days.length) body = '<div class="muted" style="padding:6px 0">No one is scheduled this week.</div>';
+    else if (window.innerWidth < 700) body = days.map(function (d) {
+      var on = emps.filter(function (e) { var i = sfs[e.id].info(d); return !i.off && !i.closed; });
+      return '<div class="pday2"><div class="h">' + esc(C.fmtDate(d)) + (d === td ? ' · Today' : '') + '</div>' + (on.length ? on.map(function (e) { return '<div class="r' + (e.me ? ' me' : '') + '"><span>' + (e.me ? 'You' : esc(e.name)) + '</span>' + cell(e, d) + '</div>'; }).join('') : '<div class="muted" style="font-size:13px">School closed</div>') + '</div>';
+    }).join('');
+    else body = '<div class="table-wrap"><table class="wg2"><thead><tr><th></th>' + days.map(function (d) { return '<th>' + esc(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (+d.slice(8))) + (d === td ? ' · Today' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      emps.map(function (e) { return '<tr' + (e.me ? ' class="me"' : '') + '><td>' + (e.me ? 'You' : esc(e.name)) + '</td>' + days.map(function (d) { return '<td>' + cell(e, d) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    box.innerHTML = nav + body + '<div class="muted" style="font-size:13px;margin-top:8px">Shift times only.</div>';
+    box.querySelector('#mwp').onclick = function () { msWeek = C.addDays(ws, -7); drawWho(data, w0, to); };
+    box.querySelector('#mwn').onclick = function () { msWeek = C.addDays(ws, 7); drawWho(data, w0, to); };
+  }
+  function timeoffForm(data, sf) {
+    var td = today(), part = false;
+    var m = VA.modal('<h2>Request time off</h2>' +
+      '<div class="row"><div class="field"><label for="tof">First day</label><input id="tof" type="date" min="' + td + '" value="' + td + '"></div><div class="field" id="tolw"><label for="tol">Last day</label><input id="tol" type="date" min="' + td + '" value="' + td + '"></div></div>' +
+      '<div class="field"><span class="label-caps">How much</span><div class="seg" role="group"><button type="button" class="on" id="toall">All day</button><button type="button" id="topart">Part of the day</button></div></div>' +
+      '<div class="row" id="totm" hidden><div class="field"><label for="tos">Off from</label><input id="tos" type="time" value="12:00"></div><div class="field"><label for="toe">Until</label><input id="toe" type="time" value="15:00"></div></div>' +
+      '<div class="field"><label for="tor">Reason (optional, only your director sees it)</label><input id="tor" maxlength="300" placeholder="For example: Doctor’s appointment"></div>' +
+      '<div class="muted" style="font-size:13px" id="tosum"></div>' +
+      '<div class="error-box" id="toerr" hidden></div><div class="row"><button class="btn secondary" type="button" id="tox">Cancel</button><button class="btn" type="button" id="tosend">Send request</button></div>'), el = m.el;
+    var q = function (x) { return el.querySelector(x); };
+    function sum() {
+      var a = q('#tof').value, b = part ? a : q('#tol').value, n = 0, mins = 0;
+      if (!a || !b || b < a) { q('#tosum').textContent = ''; return; }
+      for (var d = a; d <= b && d <= C.addDays(a, 70); d = C.addDays(d, 1)) { var sh = sf(d); if (!sh) continue;
+        if (part) { var x = Math.max(C.timeToMin(sh.start), C.timeToMin(q('#tos').value || '00:00')), y = Math.min(C.timeToMin(sh.end), C.timeToMin(q('#toe').value || '00:00')); if (y > x) { n++; mins += y - x; } }
+        else { n++; mins += shiftMins(sh); } }
+      q('#tosum').textContent = (n ? (part ? 'That’s ' + h2(mins) + ' hours of your shift.' : 'You’re scheduled ' + n + ' of ' + (n === 1 && a === b ? 'that day' : 'those days') + ', ' + h2(mins) + ' hours.') + ' Your schedule changes once it’s approved.' : 'You’re not scheduled then, as far as Vono knows.');
+    }
+    q('#toall').onclick = function () { part = false; this.classList.add('on'); q('#topart').classList.remove('on'); q('#totm').hidden = true; q('#tolw').hidden = false; sum(); };
+    q('#topart').onclick = function () { part = true; this.classList.add('on'); q('#toall').classList.remove('on'); q('#totm').hidden = false; q('#tolw').hidden = true; sum(); };
+    q('#tof').onchange = function () { if (q('#tol').value < this.value) q('#tol').value = this.value; sum(); };
+    q('#tol').onchange = sum; q('#tos').onchange = sum; q('#toe').onchange = sum;
+    q('#tox').onclick = m.close;
+    q('#tosend').onclick = async function () {
+      var e = q('#toerr'); e.hidden = true;
+      var a = q('#tof').value, b = part ? a : q('#tol').value;
+      if (!a || !b) { e.textContent = 'Choose the days.'; e.hidden = false; return; }
+      if (b < a) { e.textContent = 'The last day can’t be before the first day.'; e.hidden = false; return; }
+      if (part && !(q('#tos').value && q('#toe').value && q('#toe').value > q('#tos').value)) { e.textContent = 'Enter when you’ll be off, with the end after the start.'; e.hidden = false; return; }
+      this.disabled = true;
+      var x = await sb.rpc('va_timeoff_request', { p_first: a, p_last: b, p_start: part ? q('#tos').value : null, p_end: part ? q('#toe').value : null, p_reason: q('#tor').value });
+      if (x.error) { e.textContent = VA.errText(x.error); e.hidden = false; this.disabled = false; return; }
+      m.close(); VA.toast('Request sent. Your director will see it on their dashboard.'); viewMySchedule();
+    };
+    sum();
+  }
+
   var DOWN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function patternForm(emps, empId, data) {
     var from = C.addDays(weekStart(today()), 7);

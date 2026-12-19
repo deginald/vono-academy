@@ -445,24 +445,44 @@
     return { days: days, weeks: weeks, total: days.reduce(function (a, d) { return a + d.net; }, 0), missing: days.filter(function (d) { return d.missing; }).length };
   }
 
-  // A schedule lookup for one employee. sched = { patterns, changes, closed }
+  // A schedule lookup for one employee. sched = { patterns, changes, closed, timeoff }
+  // Approved time off: a whole day makes it off; part of a day trims the shift (or leaves it, marked, if the time off is in the middle).
   function empShiftFor(sched, empId) {
     sched = sched || {};
     var pats = (sched.patterns || []).filter(function (p) { return p.employee_id === empId; }).sort(function (a, b) { return a.effective_from < b.effective_from ? -1 : 1; });
     var chg = {}; (sched.changes || []).forEach(function (c) { if (c.employee_id === empId) chg[c.day] = c; });
     var closed = {}; (sched.closed || []).forEach(function (d) { closed[d] = true; });
-    var f = function (d) {
-      if (closed[d]) return null;
+    var offs = (sched.timeoff || []).filter(function (t) { return t.employee_id === empId; });
+    function offOn(d) { for (var i = 0; i < offs.length; i++) if (offs[i].first <= d && offs[i].last >= d) return offs[i]; return null; }
+    function base(d) {
       var c = chg[d]; if (c) return c.working ? { start: c.start, end: c.end, changed: true, note: c.note } : null;
       var p = null; for (var i = 0; i < pats.length; i++) if (pats[i].effective_from <= d) p = pats[i];
       var v = p && p.days ? p.days[String(dow(d))] : null;
       return v ? { start: v[0], end: v[1] } : null;
+    }
+    function withOff(d, r) {
+      var t = offOn(d); if (!t || !r) return r;
+      if (!t.start) return null;
+      var s0 = timeToMin(r.start), e0 = timeToMin(r.end), a = timeToMin(t.start), b = timeToMin(t.end);
+      var out = { start: r.start, end: r.end, changed: r.changed, note: r.note, timeoff: t, partOff: true };
+      if (a <= s0 && b >= e0) return null;
+      if (a <= s0 && b > s0) out.start = t.end;
+      else if (a < e0 && b >= e0) out.end = t.start;
+      return out;
+    }
+    var f = function (d) {
+      if (closed[d]) return null;
+      return withOff(d, base(d));
     };
     f.info = function (d) {
       if (closed[d]) return { closed: true };
-      var c = chg[d]; if (c) return c.working ? { start: c.start, end: c.end, changed: true, note: c.note } : { off: true, changed: true, note: c.note };
-      var r = f(d); return r || { off: true };
+      var b = base(d), t = offOn(d), r = withOff(d, b);
+      if (b && !r && t) return { off: true, timeoff: t, regular: b };
+      if (r) return r;
+      var c = chg[d]; if (c && !c.working) return { off: true, changed: true, note: c.note };
+      return { off: true };
     };
+    f.timeoffOn = offOn;
     f.regular = function (d) { var p = null; for (var i = 0; i < pats.length; i++) if (pats[i].effective_from <= d) p = pats[i]; return p; };
     return f;
   }
