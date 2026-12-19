@@ -219,38 +219,63 @@
     main.innerHTML = '<div class="loading">Loading…</div>';
     var r = await env.sb.rpc('va_appt_day', { p_day: day || null });
     if (r.error) { main.innerHTML = env.head('Appointments', '') + '<div class="error-box">' + esc(env.errText(r.error)) + '</div>'; return; }
-    var d = r.data, s = d.settings || {}, list = d.appts;
+    var d = r.data, s = d.settings || {}, list = d.appts, tk = d.tickets || {};
     env.today = d.today; env.remindOn = s.remind !== false;
     var live = list.filter(function (a) { return a.status === 'booked' || a.status === 'checked_in'; });
-    var chip = function (a) {
-      if (a.status === 'checked_in') return '<span class="chip ok">Checked in ' + esc(new Date(a.checked_in_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</span>';
-      if (a.status === 'no_show') return '<span class="chip bad">No-show</span>';
-      if (a.status === 'cancelled') return '<span class="chip">Cancelled</span>';
-      return '<span class="chip">Booked</span>';
+    var nowHM = (function () { var n = new Date(); return ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2); })();
+    var state = function (a) {
+      if (a.status === 'no_show') return ['no', 'No-show', 'r'];
+      if (a.status === 'cancelled') return ['cx', 'Cancelled', 'g'];
+      var t = tk[a.id];
+      if (t === 'done') return ['done', 'Done', 't'];
+      if (t === 'with') return ['in', 'In the chair', 'b'];
+      if (t === 'checkout') return ['in', 'Checking out', 'b'];
+      if (a.status === 'checked_in') return ['ci', 'Checked in' + (a.checked_in_at ? ' ' + new Date(a.checked_in_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''), 't'];
+      return ['bk', 'Booked', 'a'];
     };
-    main.innerHTML = env.head('Appointments', s.on ? '' : 'Appointments are turned off. Turn them on in School settings → Appointments.',
-      '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="btn secondary" id="aprev" type="button" aria-label="Day before">‹</button><div class="field" style="margin:0"><label for="aday" class="sr-only">Day</label><input type="date" id="aday" value="' + d.day + '"></div>' +
-      '<button class="btn secondary" id="anext" type="button" aria-label="Next day">›</button>' + (d.day !== d.today ? '<button class="btn secondary" id="atoday" type="button">Today</button>' : '') +
-      '<a class="btn secondary" href="#desk">Front desk</a>' + (s.on ? '<button class="btn" id="abook" type="button">+ Book</button>' : '') + '</div>') +
-      '<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">' + esc(new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })) + '</h2>' +
-      '<span class="d">' + live.length + ' booked' + (s.on ? ' · ' + d.open + ' open time' + (d.open === 1 ? '' : 's') + ' left' : '') + '</span></div>' +
-      (list.length ? '<div class="table-wrap"><table class="t appt"><tbody>' + list.map(function (a) {
-        var dim = a.status === 'cancelled' || a.status === 'no_show';
-        return '<tr class="clickable' + (dim ? ' dimrow' : '') + '" data-ap="' + a.id + '"><td class="at"><b>' + t12(a.at) + '</b></td><td><b>' + esc(lastFirst(a.client_name)) + '</b>' +
-          (a.no_shows && a.no_shows >= (s.noshow_warn || 2) && s.noshow_warn ? ' <span class="chip bad">' + a.no_shows + ' no-shows</span>' : '') +
-          '<div class="d">' + esc(a.service_names) + ' · ' + (a.student_name ? 'asked for ' + esc(a.student_name) : 'any student') + (a.consent_needed && a.consent_needed.length ? ' · <span style="color:var(--red)">consent needed</span>' : '') + (a.reminder_sent_at ? ' · ✓ reminder sent' : '') + (a.note ? ' · ' + esc(a.note) : '') + '</div></td>' +
-          '<td>' + chip(a) + '</td><td class="num">' + (a.status === 'booked' && d.day === d.today ? '<button type="button" class="btn small" data-aci="' + a.id + '">Check in</button>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<div class="muted">No appointments this day.</div>') + '</section>';
+    var card = function (a) {
+      var st = state(a);
+      return '<div class="apc ' + st[0] + '" data-ap="' + a.id + '" role="button" tabindex="0"><div class="tx"><b>' + esc(a.client_name) + '</b>' +
+        (a.no_shows && s.noshow_warn && a.no_shows >= s.noshow_warn ? ' <span class="sflag r">' + a.no_shows + ' no-shows</span>' : '') +
+        '<small>' + esc(a.service_names) + ' · ' + (a.student_name ? 'with ' + esc(a.student_name) : 'any student') + (a.consent_needed && a.consent_needed.length ? ' · <span style="color:var(--red)">consent needed</span>' : '') + (a.reminder_sent_at ? ' · reminder sent' : '') + '</small></div>' +
+        '<div class="ac"><span class="sflag ' + st[2] + '">' + esc(st[1]) + '</span>' + (a.status === 'booked' && !tk[a.id] && d.day === d.today ? '<button type="button" class="btn small" data-aci="' + a.id + '">Check in</button>' : '') + '</div></div>';
+    };
+    // Time slots: every bookable time, with the appointments at that time
+    var times = {}; (d.slots || []).forEach(function (x) { times[x.t] = times[x.t] || { ok: x.ok, list: [] }; });
+    list.forEach(function (a) { (times[a.at] = times[a.at] || { ok: false, list: [] }).list.push(a); });
+    var keys = Object.keys(times).sort();
+    var rows = keys.filter(function (k) { return times[k].list.length || (s.on && times[k].ok); }).map(function (k) {
+      return '<div class="aps"><span class="tm">' + t12(k) + '</span><div class="apl">' + (times[k].list.length ? times[k].list.map(card).join('') : '<span class="apopen">Open</span>') + '</div></div>';
+    }).join('');
+    var dn = function (x) { return new Date(x + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }); };
+    var week = (d.week || []).map(function (w) {
+      return '<button type="button" class="apd' + (w.day === d.day ? ' on' : '') + (w.day === d.today ? ' td' : '') + '" data-go="' + w.day + '"><span>' + dn(w.day) + (w.day === d.today ? ' · today' : '') + '</span><b>' + (+w.day.slice(8)) + '</b><em>' + (w.n ? w.n + ' booked' : '—') + '</em></button>';
+    }).join('');
+    var done = list.filter(function (a) { return a.status === 'checked_in' || tk[a.id]; }).length, ns = list.filter(function (a) { return a.status === 'no_show'; }).length;
+    var up = list.filter(function (a) { return a.status === 'booked' && !tk[a.id] && (d.day !== d.today || a.at >= nowHM); }).slice(0, 4);
+    main.innerHTML = env.head('Appointments', esc(new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })) + ' · ' + live.length + ' booked' + (s.on ? ' · ' + d.open + ' open time' + (d.open === 1 ? '' : 's') + ' left' : ''),
+      '<div class="shact"><button class="btn secondary" id="aprev" type="button" aria-label="Day before">‹</button>' + (d.day !== d.today ? '<button class="btn secondary" id="atoday" type="button">Today</button>' : '') + '<input type="date" id="aday" class="ssel" value="' + d.day + '" aria-label="Day"><button class="btn secondary" id="anext" type="button" aria-label="Next day">›</button>' +
+      (s.on ? '<button class="btn" id="abook" type="button">+ Book appointment</button>' : '') + '</div>') +
+      (s.on ? '' : '<div class="apoff"><b>Appointments are turned off.</b> Clients can still walk in. Turn appointments on in School settings, under Appointments. <a href="#settings">Open School settings</a></div>') +
+      (week ? '<div class="apweek">' + week + '</div>' : '') +
+      '<div class="apgrid"><section class="aptl">' + (rows || '<div class="muted" style="padding:18px 0">' + (s.on ? 'No appointments or open times this day.' : 'No appointments this day.') + '</div>') + '</section>' +
+      '<aside class="apside"><section class="lsp"><h3>' + (d.day === d.today ? 'Today' : 'This day') + ' at a glance</h3><div class="er"><span>Booked</span><b>' + live.length + '</b></div><div class="er"><span>Checked in or done</span><b>' + done + '</b></div><div class="er"><span>No-shows</span><b' + (ns ? ' style="color:var(--red)"' : '') + '>' + ns + '</b></div>' + (s.on ? '<div class="er"><span>Open times left</span><b>' + d.open + '</b></div>' : '') + '</section>' +
+      (up.length ? '<section class="lsp"><h3>Up next</h3>' + up.map(function (a) { return '<div class="er"><div>' + esc(a.client_name) + ' · ' + t12(a.at) + '<small>' + esc(a.service_names) + ' · ' + (a.student_name ? esc(a.student_name) : 'any student') + '</small></div></div>'; }).join('') + '</section>' : '') +
+      '<a class="btn secondary" href="#desk" style="justify-content:center">Open the front desk</a></aside></div>';
     var go = function (x) { location.hash = 'appts/' + x; };
     var again = function () { dayView(env, d.day); };
     var e2 = Object.assign({}, env, { after: again });
     main.querySelector('#aprev').onclick = function () { go(addDays(d.day, -1)); };
     main.querySelector('#anext').onclick = function () { go(addDays(d.day, 1)); };
     main.querySelector('#aday').onchange = function () { if (this.value) go(this.value); };
+    main.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
     var tb = main.querySelector('#atoday'); if (tb) tb.onclick = function () { go(d.today); };
     var bk = main.querySelector('#abook'); if (bk) bk.onclick = function () { book(Object.assign({}, e2, { after: function (x) { go(x.day); if (x.day === d.day) again(); } }), null, { day: d.day >= d.today ? d.day : d.today }); };
     main.querySelectorAll('[data-aci]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); checkin(e2, list.find(function (a) { return a.id === b.dataset.aci; })); }; });
-    main.querySelectorAll('[data-ap]').forEach(function (tr) { tr.onclick = function () { actions(e2, list.find(function (a) { return a.id === tr.dataset.ap; }), s.noshow_warn || 0); }; });
+    main.querySelectorAll('[data-ap]').forEach(function (tr) {
+      var open = function () { actions(e2, list.find(function (a) { return a.id === tr.dataset.ap; }), s.noshow_warn || 0); };
+      tr.onclick = open; tr.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } };
+    });
   }
 
   // ---------- Desk: "Coming up" in the Waiting column ----------
@@ -270,9 +295,9 @@
     if (r.error || !document.body.contains(box)) return;
     var today = env.today, up = r.data.filter(function (a) { return a.status === 'booked' && a.day >= today; }), past = r.data.filter(function (a) { return up.indexOf(a) === -1; });
     var ns = r.data.filter(function (a) { return a.status === 'no_show'; }).length;
-    box.innerHTML = '<div class="label-caps" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">Appointments' + (env.on ? '<button type="button" class="btn secondary small" id="cbk">+ Book</button>' : '') + '</div>' +
-      (up.length ? up.map(function (a) { return '<div class="cfrow"><span><b>' + esc(dLong(a.day)) + ' at ' + t12(a.at) + '</b> <span class="d">· ' + esc(a.service_names) + (a.student_name ? ' · ' + esc(a.student_name) : '') + '</span></span></div>'; }).join('') : '<div class="d">Nothing booked.</div>') +
-      (past.length ? '<div class="d" style="margin-top:4px">Past: ' + past.length + ' · ' + past.filter(function (a) { return a.status === 'checked_in'; }).length + ' kept' + (ns ? ' · <b style="color:var(--red)">' + ns + ' no-show' + (ns === 1 ? '' : 's') + '</b>' : '') + '</div>' : '');
+    box.innerHTML = '<div class="cc-h" style="margin:14px 0 6px">Appointments</div>' +
+      (up.length ? up.map(function (a) { return '<div class="cc-vr" style="cursor:default;grid-template-columns:96px 1fr"><span class="dt">' + esc(dLong(a.day)) + '</span><span class="sv"><b style="font-weight:500">' + t12(a.at) + ' · ' + esc(a.service_names) + '</b><small>' + (a.student_name ? esc(a.student_name) : 'any student') + '</small></span></div>'; }).join('') : '<div class="smut" style="font-size:13.5px">Nothing booked.</div>') +
+      (past.length ? '<div class="smut" style="font-size:13px;margin-top:4px">Past appointments: ' + past.length + ' · ' + past.filter(function (a) { return a.status === 'checked_in'; }).length + ' kept' + (ns ? ' · <b style="color:var(--red)">' + ns + ' no-show' + (ns === 1 ? '' : 's') + '</b>' : '') + '</div>' : '');
     var b = box.querySelector('#cbk'); if (b) b.onclick = function () { book(Object.assign({}, env, { after: function () { clientList(env, client, box); } }), null, { client: client }); };
   }
 
