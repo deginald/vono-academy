@@ -17,56 +17,148 @@
 <script src="transcript.js"></script>
 <script src="app.js"></script>
 <style>
-body { min-height: 100dvh; display: flex; flex-direction: column; }
+body { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .app { width: 100%; max-width: 560px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
-header { background: var(--navy); color: #fff; padding: 22px 20px 22px; padding-top: max(22px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; }
-header .where { font-size: 13px; color: var(--soft); margin-top: 12px; }
-header h1 { font-size: 28px; }
-.status { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.status .d { width: 10px; height: 10px; border-radius: 50%; background: var(--green-dot); }
+header { background: var(--navy); color: #fff; padding: 18px 20px 20px; padding-top: max(18px, env(safe-area-inset-top)); display: flex; flex-direction: column; }
+.hb { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.avb { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; flex: 0 0 auto; }
+.avb:focus-visible, .nbtn:focus-visible, .seg button:focus-visible, .fchips button:focus-visible { outline: 3px solid var(--gold, #C9A24A); outline-offset: 2px; }
+header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -.01em; margin: 16px 0 0; }
+header .where { font-size: 13px; color: var(--soft); margin-top: 3px; }
+.status { margin-top: 12px; display: inline-flex; align-self: flex-start; align-items: center; gap: 7px; background: rgba(255,255,255,.08); border-radius: 999px; padding: 5px 12px 5px 10px; font-size: 13px; color: #DCE1EA; }
+.status:empty { display: none; }
+.status .d { width: 8px; height: 8px; border-radius: 50%; background: var(--green-dot); flex: 0 0 auto; }
 .status .d.off { background: #64748B; }
-main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 100px; }
-.banner { border-radius: 14px; padding: 14px; display: flex; gap: 12px; border: 1px solid; }
-.banner.headsup { background: var(--blue-bg); border-color: #7DD3FC; color: var(--blue-ink); }
-.banner.serious { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber-deep); }
-.banner.alert { background: var(--red-bg); border-color: #FCA5A5; color: var(--red-ink); }
-.banner b { display: block; font-size: 15px; margin-bottom: 4px; }
-.banner p { margin: 0; font-size: 14px; line-height: 1.4; }
+main { flex: 1; padding: 14px 14px 104px; display: flex; flex-direction: column; gap: 12px; }
+.sc { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.sc h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lnk { border: 0; background: none; padding: 4px 0; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; }
+.banner { border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; border: 1px solid; }
+.banner.headsup { background: var(--blue-bg); border-color: #BAE6FD; color: var(--blue-ink); }
+.banner.serious { background: #FBF3E4; border-color: #EBD3A4; color: #7A5410; }
+.banner.alert { background: #FCEDEB; border-color: #F3C7C1; color: #7A1A12; }
+.banner.alert b { color: #B42318; }
+.banner b { display: block; font-size: 14px; margin-bottom: 2px; }
+.banner p { margin: 0; font-size: 13.5px; line-height: 1.45; }
 .big { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; }
-.bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
-.bar > div { height: 100%; background: var(--teal); }
-.cnot { background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.bar { height: 6px; border-radius: 3px; background: #EBEEF2; overflow: hidden; }
+.bar > div { height: 100%; background: var(--teal); border-radius: 3px; }
+.cnot { background: #FCEDEB; border: 1px solid #F3C7C1; color: #7A1A12; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
 .cyes { color: #15803D; font-weight: 600; font-size: 14px; }
-.hairnote { background: #FFF8E6; border: 1px solid #F2C46D; border-radius: 12px; padding: 10px 12px; }
-.myclient { margin: 14px 16px 0; background: #fff; border: 2px solid var(--teal); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(15,118,110,.15); }
-.mcname { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; }
-.gcard { display: flex; flex-direction: column; gap: 12px; }
-.gring { position: relative; width: 96px; height: 96px; flex: 0 0 auto; }
+.hairnote { background: #FFF8E6; border: 1px solid #F2DCA6; border-radius: 12px; padding: 10px 12px; }
+.myclient { margin: 14px 14px 0; background: #fff; border: 2px solid var(--teal); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 10px 24px -16px rgba(15,118,110,.5); }
+.mclb { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--teal); }
+.mclb span:last-child { color: var(--muted); font-weight: 500; }
+.mcname { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.mcbtns { display: flex; gap: 8px; }
+.mcbtns .btn { flex: 1; min-height: 48px; }
+.gcard { gap: 10px; }
+.gmore { display: flex; flex-direction: column; gap: 8px; }
+.ghero { display: flex; align-items: center; gap: 14px; }
+.gring { position: relative; width: 84px; height: 84px; flex: 0 0 auto; }
 .gring svg { transform: rotate(-90deg); display: block; }
-.gpct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; color: var(--teal); }
-.gdate { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.15; margin: 2px 0 8px; }
-.gchip { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
-.gchip.ok { background: #DCFCE7; color: #14532D; } .gchip.bad { background: #FEE2E2; color: #991B1B; }
-.glink { border: 0; background: none; padding: 0; text-align: left; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.tile { background: #fff; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
-.tile .k { font-size: 12px; color: var(--muted); }
-.tile .v { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-top: 4px; }
+.gpct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; color: var(--teal); }
+.gk { font-size: 12.5px; color: var(--muted); }
+.gdate { font-family: 'Space Grotesk', sans-serif; font-size: 23px; font-weight: 700; line-height: 1.15; margin: 2px 0 7px; letter-spacing: -.01em; }
+.gchip { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.gchip.ok { background: #E7F3F1; color: var(--teal); } .gchip.bad { background: #FCEDEB; color: #B42318; }
+.gsm { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.gsm b { color: var(--ink); font-weight: 600; }
+.glink { border: 0; background: none; padding: 2px 0; text-align: left; align-self: flex-start; color: var(--teal); font: 600 13px Inter, sans-serif; cursor: pointer; }
+body.hasclient #home .gcard .gring { width: 60px; height: 60px; }
+body.hasclient #home .gcard .gring svg { width: 60px; height: 60px; }
+body.hasclient #home .gcard .gpct { font-size: 15px; }
+body.hasclient #home .gcard .gdate { font-size: 19px; margin-bottom: 4px; }
+body.hasclient #home .gcard .gmore { display: none; }
+.st3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st3 > div { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.st3 span { font-size: 12px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st3 b { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+.wkg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.wkd { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.wkb { width: 100%; height: 56px; background: #F1F3F6; border-radius: 9px; position: relative; overflow: hidden; }
+.wkb i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--teal); border-radius: 9px 9px 0 0; }
+.wkb.ab { background: #FCEDEB; }
+.wkb.ab::after { content: 'Absent'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600; color: #B42318; }
+.wkb.off::after { content: 'Off'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10.5px; color: #9AA3B5; }
+.wkb.td { box-shadow: 0 0 0 2px var(--navy); }
+.wkd b { font-size: 12px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ln { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; }
+.ln:last-child { border-bottom: 0; }
+.ln small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.mb { width: 72px; height: 5px; background: #EBEEF2; border-radius: 3px; overflow: hidden; flex: 0 0 auto; }
+.mb i { display: block; height: 100%; background: #B7791F; }
+.nrow { width: 100%; border: 0; background: none; padding: 10px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; border-bottom: 1px solid #F0F2F5; display: flex; align-items: center; gap: 10px; }
+.nrow:last-child { border-bottom: 0; }
+.nrow .tx { flex: 1; min-width: 0; font-size: 14px; }
+.nrow small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.ndot { width: 8px; height: 8px; border-radius: 50%; background: transparent; flex: 0 0 auto; }
+.ndot.on { background: #3157A8; }
+.nst { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
-nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 12px; }
-nav button { border: 0; background: none; min-height: 48px; font: 500 13px Inter, sans-serif; color: var(--muted); cursor: pointer; }
-nav button.on { font-weight: 700; color: var(--teal); }
-.day { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; justify-content: space-between; gap: 12px; }
-.day .times { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+.seg { display: flex; background: #E8EBF0; border-radius: 11px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 0; font: 500 13.5px Inter, sans-serif; color: var(--ink2, #3B4660); cursor: pointer; }
+.seg button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20,33,61,.12); }
+.wkh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.wkh b { font-size: 14.5px; font-weight: 600; }
+.wkh span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.dl { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #F0F2F5; font-size: 13.5px; }
+.dl:last-child { border-bottom: 0; }
+.dl .dn { font-weight: 600; line-height: 1.25; }
+.dl .dn small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.tl { height: 8px; background: #F1F3F6; border-radius: 4px; position: relative; overflow: hidden; }
+.tl i { position: absolute; top: 0; bottom: 0; background: var(--teal); border-radius: 4px; min-width: 3px; }
+.tl i.ac { background: #94A3B8; }
+.tl i.on { background: #7CC4BB; }
+.dl .tx { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+.dl .tx .r { color: #B42318; } .dl .tx .t { color: var(--teal); font-weight: 600; }
+.dl em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+details.wf { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+details.wf > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 15px; cursor: pointer; font-size: 14px; }
+details.wf > summary::-webkit-details-marker { display: none; }
+details.wf > summary span { color: var(--muted); font-size: 12.5px; }
+details.wf > summary b { font-weight: 600; }
+details.wf > summary .ch { color: var(--muted); transition: transform .15s; display: inline-block; margin-left: 6px; }
+details.wf[open] > summary .ch { transform: rotate(90deg); }
+details.wf .wbody { padding: 0 15px 6px; border-top: 1px solid #F0F2F5; }
+.fchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fchips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font: 500 13px Inter, sans-serif; color: var(--ink2, #3B4660); cursor: pointer; min-height: 36px; }
+.fchips button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.cath { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); padding: 4px 4px 0; }
+.svl { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 2px 15px; }
+.svr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 11px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; align-items: center; }
+.svr:last-child { border-bottom: 0; }
+.svr .n { font-weight: 500; }
+.svr .c { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13.5px; white-space: nowrap; }
+.svr .bar { grid-column: 1 / 3; height: 5px; }
+.svr.lo .bar > div { background: #B7791F; }
+.svr.ok .c { color: var(--teal); }
+.svr small { color: var(--muted); font-size: 12px; font-weight: 400; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 4px 10px; }
+.nbtn { border: 0; background: none; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 500 12px Inter, sans-serif; color: var(--muted); cursor: pointer; border-radius: 10px; }
+.nbtn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nbtn.on { font-weight: 600; color: var(--teal); }
+.shbg { position: fixed; inset: 0; background: rgba(20,33,61,.38); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 40px -10px rgba(20,33,61,.25); }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: #D5DAE2; margin: 0 auto 16px; }
+.sheet .who { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.sheet .who .av { width: 46px; height: 46px; border-radius: 50%; background: #E7F3F1; color: var(--teal); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; }
+.sheet .who b { font-size: 16.5px; display: block; }
+.sheet .who span { font-size: 13px; color: var(--muted); }
+.sheet .it { width: 100%; display: flex; align-items: center; gap: 12px; padding: 15px 2px; border: 0; border-bottom: 1px solid #F0F2F5; background: none; font: 500 15px Inter, sans-serif; color: var(--ink); cursor: pointer; text-align: left; }
+.sheet .it:last-child { border-bottom: 0; }
+.sheet .it svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sheet .it.out { color: #B42318; }
+@media (prefers-reduced-motion: reduce) { details.wf > summary .ch { transition: none; } }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div id="brand"></div>
-    <div class="where" id="where"></div>
+    <div class="hb"><div id="brand"></div><button class="avb" id="avb" type="button" aria-label="Account">·</button></div>
     <h1 id="hello">Hi</h1>
+    <div class="where" id="where"></div>
     <div class="status" id="status"></div>
   </header>
   <section id="myclient" class="myclient" hidden aria-live="polite"></section>
@@ -74,12 +166,11 @@ nav button.on { font-weight: 700; color: var(--teal); }
   <main id="hours" hidden></main>
   <main id="services" hidden></main>
 </div>
-<nav><div class="in">
-  <button class="on" data-tab="home" type="button">Home</button>
-  <button data-tab="hours" type="button">Hours</button>
-  <button data-tab="services" type="button">Services</button>
-  <button id="acct" type="button">Account</button>
-  <button id="out" type="button">Sign out</button>
+<nav aria-label="Main"><div class="in">
+  <button class="nbtn on" data-tab="home" type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+  <button class="nbtn" data-tab="hours" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hours</button>
+  <button class="nbtn" data-tab="services" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18"/><path d="M6 6h11l-2 4 2 4H6"/></svg>Services</button>
+  <button class="nbtn" id="acct" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
 </div></nav>
 <script>
 (async function () {
@@ -88,17 +179,40 @@ nav button.on { font-weight: 700; color: var(--teal); }
   var who = await VA.requireRole(['student']);
   if (!who) return;
 
-  document.getElementById('out').onclick = VA.signOut;
-  document.getElementById('acct').onclick = function () { VA.accountModal(who); };
-  document.querySelectorAll('[data-tab]').forEach(function (b) {
-    b.onclick = function () {
-      document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      document.getElementById('home').hidden = b.dataset.tab !== 'home';
-      document.getElementById('hours').hidden = b.dataset.tab !== 'hours';
-      document.getElementById('services').hidden = b.dataset.tab !== 'services';
-      window.scrollTo(0, 0);
-    };
-  });
+  var HEAD = { home: {}, hours: {}, services: {} }, curTab = 'home';
+  var svFilter = 'all', lastSv = null, lastCls, lastSchool, lastTr = null;
+  function setHead() {
+    var h = HEAD[curTab] || {};
+    document.getElementById('hello').textContent = h.title || '';
+    document.getElementById('where').textContent = h.sub || '';
+    document.getElementById('status').innerHTML = curTab === 'home' ? (HEAD.home.status || '') : '';
+  }
+  function showTab(t) {
+    curTab = t;
+    document.querySelectorAll('[data-tab]').forEach(function (x) { var on = x.dataset.tab === t; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    ['home', 'hours', 'services'].forEach(function (k) { document.getElementById(k).hidden = k !== t; });
+    setHead(); window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  var meName = '', meCode = '', meClass = '';
+  function accountSheet() {
+    var bg = document.createElement('div'); bg.className = 'shbg';
+    var ini = meName.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Account"><div class="grab"></div>' +
+      '<div class="who"><div class="av">' + VA.esc(ini) + '</div><div><b>' + VA.esc(meName) + '</b><span>' + VA.esc([meCode ? 'Student ID ' + meCode : '', meClass].filter(Boolean).join(' · ')) + '</span></div></div>' +
+      '<button class="it" id="shacct" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>My account and password</button>' +
+      '<button class="it out" id="shout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/></svg>Sign out</button></div>';
+    var close = function () { bg.remove(); document.removeEventListener('keydown', esc); };
+    var esc = function (e) { if (e.key === 'Escape') close(); };
+    bg.onclick = function (e) { if (e.target === bg) close(); };
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(bg);
+    bg.querySelector('#shacct').onclick = function () { close(); VA.accountModal(who); };
+    bg.querySelector('#shout').onclick = VA.signOut;
+    bg.querySelector('#shacct').focus();
+  }
+  document.getElementById('acct').onclick = accountSheet;
+  document.getElementById('avb').onclick = accountSheet;
 
   var lastOk = 0, firstLoad = true, notices = [], showing = null;
   var KIND = { writeup: 'Write-up', progress: 'Progress report', checkin: 'Check-in', attendance: 'Attendance Reporting Notice', dismissal: 'Letter', midterm: 'Mid-term report', reportcard: 'Report card' };
@@ -177,9 +291,10 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var el = document.getElementById('nlist'); if (!el) return;
     var list = notices.filter(function (x) { return x.kind !== 'dismissal'; }).slice(0, 8);
     el.innerHTML = list.length ? list.map(function (n) {
-      var st = n.signed_at ? 'Signed' : n.read_at ? '' : n.must_ack === 'sign' ? '<span style="color:var(--red);font-weight:600">Needs your signature</span>' : '<span style="color:var(--teal);font-weight:600">New</span>';
-      return '<button type="button" class="line" data-n="' + n.id + '" style="width:100%;border:0;background:none;padding:8px 0;text-align:left;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)"><span>' + VA.esc(KIND[n.kind] || 'Notice') + (n.kind === 'writeup' ? ': ' + VA.esc(n.title) : (n.kind === 'midterm' || n.kind === 'reportcard') && n.data && n.data.label ? ': ' + VA.esc(n.data.label) : '') + '<br><span class="muted" style="font-size:12px">' + C.fmtDate(n.created_at.slice(0, 10)) + '</span></span><span style="font-size:13px">' + st + '</span></button>';
-    }).join('') : '<div class="muted" style="font-size:14px">No notices.</div>';
+      var unread = !n.read_at || (n.must_ack === 'sign' && !n.signed_at);
+      var st = n.signed_at ? '<span class="nst" style="color:var(--muted);font-weight:500">Signed</span>' : n.read_at ? '' : n.must_ack === 'sign' ? '<span class="nst" style="color:#B42318">Sign this</span>' : '<span class="nst" style="color:#3157A8">New</span>';
+      return '<button type="button" class="nrow" data-n="' + n.id + '"><span class="ndot' + (unread ? ' on' : '') + '"></span><span class="tx">' + VA.esc(KIND[n.kind] || 'Notice') + (n.kind === 'writeup' ? ': ' + VA.esc(n.title) : (n.kind === 'midterm' || n.kind === 'reportcard') && n.data && n.data.label ? ': ' + VA.esc(n.data.label) : '') + '<small>' + C.fmtDate(n.created_at.slice(0, 10)) + '</small></span>' + st + '</button>';
+    }).join('') : '<div class="muted" style="font-size:14px">No notices yet.</div>';
     el.querySelectorAll('[data-n]').forEach(function (b) {
       b.onclick = function () {
         var n = notices.find(function (x) { return x.id === b.dataset.n; });
@@ -249,18 +364,17 @@ nav button.on { font-weight: 700; color: var(--teal); }
         var past = VA.must(await sb.from('va_past_semesters').select('*').eq('student_id', me.id).order('start_date'));
         var rcs = VA.must(await sb.from('va_reportcards').select('*').eq('student_id', me.id).eq('status', 'sent'));
         var tr = VATranscript.build({ C: C, school: school, ns: VANotify.noticeSettings(school), student: me, cls: cls, punches: punches, summary: s, reportcards: rcs, past: past, services: svSum, official: false });
-        var hrsEl = document.getElementById('hours'), card = document.getElementById('trcard');
-        if (!card) { card = document.createElement('div'); card.id = 'trcard'; card.className = 'card'; card.style.cssText = 'display:flex;flex-direction:column;gap:10px'; }
-        hrsEl.appendChild(card);
-        card.innerHTML = '<div class="label-caps">My transcript</div>' +
-          '<div class="line" style="font-size:14px"><span>Overall average</span><b>' + (tr.overall == null ? '—' : tr.overall + '% · ' + VATranscript.letter(tr.overall)) + '</b></div>' +
+        var card = document.getElementById('trpane'); if (!card) throw 0;
+        card.innerHTML = '<div class="sc"><h3>My transcript</h3>' +
+          '<div class="ln"><span>Overall average</span><b>' + (tr.overall == null ? '—' : tr.overall + '% · ' + VATranscript.letter(tr.overall)) + '</b></div>' +
           (tr.rows.length ? '<div>' + tr.rows.slice().reverse().map(function (r) {
-            return '<div class="line" style="font-size:14px;padding:6px 0;border-top:1px solid var(--line)"><span>' + VA.esc(r.name) + '<br><span class="muted" style="font-size:12px">' + VA.esc(r.level || '') + (r.level ? ' · ' : '') + C.hrs(r.attended * 60) + ' hrs</span></span>' +
-              '<b style="text-align:right">' + (r.final == null ? '—' : r.final + '% ' + VATranscript.letter(r.final)) + '<br><span style="font-size:12px;color:' + (r.result === 'Passed' ? 'var(--teal)' : r.result === 'In progress' ? 'var(--muted)' : 'var(--red)') + '">' + VA.esc(r.result || '') + '</span></b></div>';
+            return '<div class="ln"><span>' + VA.esc(r.name) + '<small>' + VA.esc(r.level || '') + (r.level ? ' · ' : '') + C.hrs(r.attended * 60) + ' hrs</small></span>' +
+              '<b style="text-align:right">' + (r.final == null ? '—' : r.final + '% ' + VATranscript.letter(r.final)) + '<small style="color:' + (r.result === 'Passed' ? 'var(--teal)' : r.result === 'In progress' ? 'var(--muted)' : '#B42318') + ';font-weight:600">' + VA.esc(r.result || '') + '</small></b></div>';
           }).join('') + '</div>' : '<div class="muted" style="font-size:14px">No semesters yet.</div>') +
-          '<button class="btn secondary" id="trop" type="button">Open unofficial copy</button><div class="muted" style="font-size:12px;text-align:center">Need an official transcript? Ask the school office.</div>';
+          '<button class="btn secondary" id="trop" type="button">Open unofficial copy</button><div class="muted" style="font-size:12.5px;text-align:center">Need an official transcript? Ask the school office.</div></div>';
+        lastTr = tr;
         document.getElementById('trop').onclick = function () { if (!VATranscript.open(tr)) VA.toast('Your browser blocked the new tab. Allow pop-ups for this site, then try again.', true); };
-      } catch (e) { /* transcripts not set up yet */ }
+      } catch (e) { var tp = document.getElementById('trpane'); if (tp) tp.innerHTML = '<div class="sc"><div class="muted" style="font-size:14px">Your transcript isn\u2019t available yet. Ask the school office.</div></div>'; }
       notices = VA.must(await sb.from('va_notices').select('*').eq('student_id', me.id).order('created_at', { ascending: false }));
       drawNotices(); nextPopup();
       lastOk = Date.now(); firstLoad = false; showUpdated();
@@ -284,27 +398,26 @@ nav button.on { font-weight: 700; color: var(--teal); }
     var r = await sb.rpc('va_my_ticket');
     if (r.error) { if (/function|does not exist|schema cache/i.test(r.error.message || '')) ticketOff = true; return; }
     var t = r.data, box = document.getElementById('myclient');
-    if (!t) { box.hidden = true; box.innerHTML = ''; myTicketId = null; return; }
+    if (!t) { box.hidden = true; box.innerHTML = ''; myTicketId = null; document.body.classList.remove('hasclient'); return; }
     var svc = (t.services || []).join(', ');
     var tz = lastSchool ? lastSchool.timezone : 'America/New_York';
     var consent = (t.consent_needed || []).length ? '<div class="cnot"><b>Consent not signed:</b> ' + t.consent_needed.map(function (f) { return VA.esc(f.name); }).join(', ') + '. Don\u2019t start until the front desk gets it signed.</div>'
       : (t.consent_on_file || []).length ? '<div class="cyes">\u2713 Consent on file</div>' : '';
-    var hair = t.hair_note ? '<div class="hairnote"><div class="label-caps" style="color:#8A5A00">Last haircut</div><div style="font-size:15px;margin-top:4px;white-space:pre-wrap">' + VA.esc(t.hair_note) + '</div>' +
-      '<div class="muted" style="font-size:13px;margin-top:4px">' + VA.esc(t.hair_note_by || '') + (t.hair_note_at ? ' · ' + new Date(t.hair_note_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }) : '') + '</div></div>' : '';
-    box.innerHTML = '<div class="label-caps" style="color:var(--teal)">Your client</div>' +
-      '<div class="mcname">' + VA.esc(t.client_name) + '</div><div style="font-size:16px">' + VA.esc(svc) + '</div>' +
-      (t.notes ? '<div class="muted" style="font-size:14px"><b style="color:var(--ink)">Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') + consent + hair +
+    var hair = t.hair_note ? '<div class="hairnote"><div style="font-size:12.5px;font-weight:600;color:#8A6410">Last haircut' + (t.hair_note_at ? ' · ' + new Date(t.hair_note_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }) : '') + (t.hair_note_by ? ', ' + VA.esc(t.hair_note_by) : '') + '</div><div style="font-size:14.5px;margin-top:3px;white-space:pre-wrap">' + VA.esc(t.hair_note) + '</div></div>' : '';
+    var first0 = (t.client_name || '').split(' ')[0];
+    box.innerHTML = '<div class="mclb"><span>Your client' + (t.requested ? ' · asked for you' : '') + '</span><span>' + (t.assigned_at ? 'since ' + VA.esc(C.fmtTime(t.assigned_at, tz)) : '') + '</span></div>' +
+      '<div><div class="mcname">' + VA.esc(t.client_name) + '</div><div style="font-size:14.5px;color:var(--ink2,#3B4660);margin-top:3px">' + VA.esc(svc) + '</div>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:3px">' + (t.visits ? t.visits + ' visit' + (t.visits === 1 ? '' : 's') + ' before' : 'First visit') + '</div></div>' +
+      (t.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') + consent + hair +
       '<div id="mcpics"></div>' +
-      '<div class="muted" style="font-size:13px">' + (t.requested ? 'Asked for you · ' : '') + (t.assigned_at ? 'Assigned ' + VA.esc(C.fmtTime(t.assigned_at, lastSchool ? lastSchool.timezone : 'America/New_York')) : '') +
-      (t.visits ? ' · ' + t.visits + ' visit' + (t.visits === 1 ? '' : 's') + ' before' : ' · First visit') + '</div>' +
-      (t.has_client !== false ? '<button class="btn secondary" id="mcpic" type="button">\ud83d\udcf7 Add photos of today\u2019s cut</button>' : '') +
-      '<button class="btn" id="mcdone" type="button" style="min-height:52px;font-size:17px">Done with client</button>';
-    box.hidden = false;
+      '<div class="mcbtns">' + (t.has_client !== false ? '<button class="btn secondary" id="mcpic" type="button">Add photos</button>' : '') +
+      '<button class="btn" id="mcdone" type="button">Done with ' + VA.esc(first0 || 'client') + '</button></div>';
+    box.hidden = false; document.body.classList.add('hasclient');
     // Last visit's photos (fetched once per client visit, then kept)
     var drawPics = function () {
       var el = document.getElementById('mcpics'); if (!el) return;
       if (!pics || !pics.photos || !pics.photos.length) { el.innerHTML = ''; return; }
-      el.innerHTML = '<div class="label-caps" style="margin-bottom:6px">' + (pics.today ? 'Today\u2019s photos' : 'Last cut photos') + (pics.by ? ' · ' + VA.esc(pics.by) : '') +
+      el.innerHTML = '<div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px">' + (pics.today ? 'Today\u2019s photos' : 'Last cut photos') + (pics.by ? ' · ' + VA.esc(pics.by) : '') +
         (pics.at && !pics.today ? ' · ' + new Date(pics.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }) : '') + '</div>' + VA.photoRow(pics.photos, 92);
       VA.bindPhotoRow(el, pics.photos);
     };
@@ -341,7 +454,7 @@ nav button.on { font-weight: 700; color: var(--teal); }
         if (d.error) { btn.disabled = false; VA.toast(VA.errText(d.error), true); return; }
         m.close();
         VA.toast('Nice work. You\u2019re back in the rotation.');
-        box.hidden = true; box.innerHTML = '';
+        box.hidden = true; box.innerHTML = ''; document.body.classList.remove('hasclient');
         loadAll();
       };
     };
@@ -405,19 +518,46 @@ nav button.on { font-weight: 700; color: var(--teal); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) loadTicket(); });
 
   function renderServices(v) {
+    lastSv = v;
     var el = document.getElementById('services');
-    if (!v.items.length) { el.innerHTML = '<h2 style="font-size:20px">My services</h2><div class="muted">Your school hasn\u2019t set up required services yet.</div>'; return; }
-    el.innerHTML = '<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="label-caps">Services toward graduation</div>' +
-      '<div class="big">' + (v.pct == null ? '\u2014' : v.pct + '%') + '</div><div class="bar"><div style="width:' + (v.pct || 0) + '%"></div></div></div>' +
-      v.categories.map(function (c) {
-        return '<div class="card" style="display:flex;flex-direction:column;gap:12px;padding:14px 16px"><div class="label-caps" style="font-size:12px">' + VA.esc(c.name || 'Services') + '</div>' +
-          c.items.map(function (i) {
-            var pct = i.required ? Math.min(100, i.done / i.required * 100) : 0;
-            return '<div style="display:flex;flex-direction:column;gap:5px"><div class="line"><span style="font-weight:600">' + VA.esc(i.name) + '</span>' +
-              '<span style="font-weight:600;color:' + (i.complete ? 'var(--green)' : 'var(--muted)') + '">' + (i.required ? (i.complete ? 'Done' : i.done + ' of ' + i.required) : i.done) + '</span></div>' +
-              (i.required ? '<div style="height:5px;border-radius:3px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + pct.toFixed(0) + '%;background:' + (i.complete ? 'var(--green)' : 'var(--teal)') + '"></div></div>' : '') + '</div>';
-          }).join('') + '</div>';
+    var got = 0, need = 0; v.items.forEach(function (i) { if (i.required) { need += i.required; got += Math.min(i.done, i.required); } });
+    HEAD.services = { title: 'My services', sub: v.pct == null ? '' : v.pct + '% toward graduation · ' + got + ' of ' + need + ' done' };
+    if (curTab === 'services') setHead();
+    var sp = document.getElementById('svpct'); if (sp) sp.textContent = v.pct == null ? '—' : v.pct + '%';
+    var nc = document.getElementById('needcard');
+    if (nc) {
+      nc.hidden = !v.mostNeeded.length;
+      nc.innerHTML = '<h3>Services needed most <button class="lnk" type="button" id="svall">See all</button></h3><div>' + v.mostNeeded.map(function (i) {
+        return '<div class="ln"><span>' + VA.esc(i.name) + '<small>' + i.done + ' of ' + i.required + '</small></span><div class="mb"><i style="width:' + Math.min(100, Math.round(i.done * 100 / i.required)) + '%"></i></div></div>';
+      }).join('') + '</div>';
+      var sa = document.getElementById('svall'); if (sa) sa.onclick = function () { showTab('services'); };
+    }
+    if (!v.items.length) { el.innerHTML = '<div class="sc"><div class="muted" style="font-size:14px">Your school hasn\u2019t set up required services yet.</div></div>'; return; }
+    var doneN = v.items.filter(function (i) { return i.complete; }).length;
+    var row = function (i) {
+      var pct = i.required ? Math.min(100, i.done / i.required * 100) : 0;
+      var lo = i.required && !i.complete && v.pct != null && pct < v.pct - 10;
+      return '<div class="svr' + (i.complete ? ' ok' : lo ? ' lo' : '') + '"><span class="n">' + VA.esc(i.name) + (svFilter === 'need' && i.category && v.categories.length > 1 ? ' <small>· ' + VA.esc(i.category) + '</small>' : '') + '</span>' +
+        '<span class="c">' + (i.required ? (i.complete ? '\u2713 ' + i.done + ' of ' + i.required : i.done + ' of ' + i.required) : i.done + ' done') + '</span>' +
+        (i.required ? '<div class="bar"><div style="width:' + pct.toFixed(0) + '%"></div></div>' : '') + '</div>';
+    };
+    var body;
+    if (svFilter === 'need') {
+      var need2 = v.items.filter(function (i) { return i.left > 0; }).sort(function (a, b) { return (b.left / b.required) - (a.left / a.required); });
+      body = need2.length ? '<div class="svl">' + need2.map(row).join('') + '</div>' : '<div class="sc"><div class="muted" style="font-size:14px">Every required service is done.</div></div>';
+    } else {
+      var cats = v.categories.map(function (c) {
+        var items = svFilter === 'done' ? c.items.filter(function (i) { return i.complete; }) : c.items;
+        if (!items.length) return '';
+        var cg = 0, cn = 0; c.items.forEach(function (i) { if (i.required) { cn += i.required; cg += Math.min(i.done, i.required); } });
+        return (v.categories.length > 1 || c.name ? '<div class="cath"><span>' + VA.esc(c.name || 'Other services') + '</span><span>' + (cn ? cg + ' of ' + cn : '') + '</span></div>' : '') + '<div class="svl">' + items.map(row).join('') + '</div>';
       }).join('');
+      body = cats || '<div class="sc"><div class="muted" style="font-size:14px">None done yet. Keep going.</div></div>';
+    }
+    el.innerHTML = '<div class="fchips" role="group" aria-label="Show"><button type="button" data-sf="all"' + (svFilter === 'all' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All · ' + v.items.length + '</button>' +
+      '<button type="button" data-sf="need"' + (svFilter === 'need' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Needed most</button>' +
+      '<button type="button" data-sf="done"' + (svFilter === 'done' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Done · ' + doneN + '</button></div>' + body;
+    el.querySelectorAll('[data-sf]').forEach(function (b) { b.onclick = function () { svFilter = b.dataset.sf; renderServices(lastSv); }; });
   }
 
   // ---------- Projected graduation (laid out like Pace in the Vono app) ----------
@@ -430,22 +570,20 @@ nav button.on { font-weight: 700; color: var(--teal); }
     return '<span class="gchip ok">On pace</span>';
   }
   function gradRing(pct) {
-    var off = (314.159 * (1 - pct / 100)).toFixed(1), ticks = '';
-    for (var a = 0; a < 360; a += 45) ticks += '<line x1="60" y1="0" x2="60" y2="20" transform="rotate(' + a + ' 60 60)"></line>';
-    return '<div class="gring"><svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"></circle>' +
-      '<circle cx="60" cy="60" r="50" fill="none" stroke="var(--teal)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.159" stroke-dashoffset="' + off + '"></circle><g stroke="#fff" stroke-width="6">' + ticks + '</g></svg>' +
+    var off = (226.19 * (1 - pct / 100)).toFixed(1);
+    return '<div class="gring"><svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="36" fill="none" stroke="#EBEEF2" stroke-width="8"></circle>' +
+      '<circle cx="42" cy="42" r="36" fill="none" stroke="var(--teal)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.19" stroke-dashoffset="' + off + '"></circle></svg>' +
       '<div class="gpct">' + Math.floor(pct) + '%</div></div>';
   }
   var lastGrad;
   function gradCard(gp, s) {
     lastGrad = { gp: gp, s: s };
-    var left = Math.ceil(gp.leftMinutes / 60);
-    return '<div class="card gcard"><div style="display:flex;align-items:center;gap:16px">' + gradRing(gp.pct) +
-      '<div style="flex:1;min-width:0"><div class="label-caps">Projected graduation</div>' + (gp.date ? '<div class="gdate">' + longDate(gp.date) + '</div>' + gradChip(gp)
-        : '<div class="gdate" style="font-size:20px">Not enough attendance to estimate</div>') + '</div></div>' +
-      '<div><div class="bar"><div style="width:' + gp.pct.toFixed(1) + '%"></div></div><div class="line" style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:6px"><span>' + C.hx(s.totalHours) + ' / ' + C.hrs(s.requiredHours * 60, 0) + ' hrs</span><span>' + C.hx(gp.leftMinutes / 60) + ' to go</span></div></div>' +
-      ((gp.status === 'behind' || !gp.date) && gp.perfect ? '<div style="font-size:13px;color:var(--muted)">With perfect attendance from today: <b style="color:var(--ink)">' + shortDate(gp.perfect) + '</b></div>' : '') +
-      '<button type="button" class="glink" id="ghow">How this is figured ›</button></div>';
+    return '<div class="sc gcard"><div class="ghero">' + gradRing(gp.pct) +
+      '<div style="flex:1;min-width:0"><div class="gk">Projected graduation</div>' + (gp.date ? '<div class="gdate">' + longDate(gp.date) + '</div>' + gradChip(gp)
+        : '<div class="gdate" style="font-size:19px">Not enough attendance to estimate</div>') + '</div></div>' +
+      '<div class="gmore"><div><div class="bar"><div style="width:' + gp.pct.toFixed(1) + '%"></div></div><div class="gsm" style="margin-top:6px"><span><b>' + C.hx(s.totalHours) + '</b> of ' + C.hrs(s.requiredHours * 60, 0) + ' hrs</span><span>' + C.hx(gp.leftMinutes / 60) + ' to go</span></div></div>' +
+      ((gp.status === 'behind' || !gp.date) && gp.perfect ? '<div class="gsm"><span>With perfect attendance from today: <b>' + shortDate(gp.perfect) + '</b></span></div>' : '') +
+      '<button type="button" class="glink" id="ghow">How this is figured ›</button></div></div>';
   }
   function gradDetails() {
     if (!lastGrad) return;
@@ -463,91 +601,153 @@ nav button.on { font-weight: 700; color: var(--teal); }
       '<div class="row"><button class="btn" id="gx" type="button">Done</button></div>');
     m.el.querySelector('#gx').onclick = m.close;
   }
-  var lastCls, lastSchool;
 
   function render(school, me, cls, punches, s) {
     lastCls = cls; lastSchool = school;
-    var tz = school.timezone;
-    document.getElementById('where').textContent = school.name + (cls ? ' · ' + cls.name : '');
-    document.getElementById('hello').textContent = 'Hi, ' + me.first_name;
+    var tz = school.timezone, now = new Date(), today = C.localDate(now, tz), E = VA.esc;
+    meName = me.first_name + ' ' + me.last_name; meCode = me.student_code || ''; meClass = cls ? cls.name : '';
+    document.getElementById('avb').textContent = (me.first_name.charAt(0) + me.last_name.charAt(0)).toUpperCase();
     var gone = { leave: 'On leave of absence since ', graduated: 'Graduated ' }[me.status];
-    document.getElementById('status').innerHTML = gone && me.status_date
+    var status = gone && me.status_date
       ? '<span class="d off"></span><span>' + gone + C.fmtDate(me.status_date) + (me.status === 'graduated' ? '. You can sign in here until ' + C.fmtDate(C.addDays(me.status_date, 30)) + '.' : '') + '</span>'
-      : s.clockedIn
-      ? '<span class="d"></span><span>Clocked in at ' + C.fmtTime(s.clockedIn, tz) + '</span>'
+      : s.clockedIn ? '<span class="d"></span><span>Clocked in at ' + C.fmtTime(s.clockedIn, tz) + '</span>'
       : '<span class="d off"></span><span>Not clocked in</span>';
+    var pctAll = s.requiredHours ? Math.min(100, s.totalHours / s.requiredHours * 100) : 0;
+    HEAD.home = { title: 'Hi, ' + me.first_name, sub: school.name + (cls ? ' · ' + cls.name : ''), status: status };
+    HEAD.hours = { title: 'My hours', sub: C.hx(s.totalHours) + ' of ' + C.hrs(s.requiredHours * 60, 0) + ' hours · ' + Math.floor(pctAll) + '%' };
+    setHead();
 
     var used = s.absenceMinutes, limit = s.absenceLimitMinutes, left = Math.max(0, limit - used);
     var banner = '';
     if (s.level) {
-      var title = { headsup: 'Attendance heads-up', serious: 'Attendance warning', alert: 'Absence limit alert' }[s.level];
+      var title = { headsup: 'Attendance heads-up', serious: 'Attendance warning', alert: used > limit ? 'Over the absence limit' : 'Absence limit alert' }[s.level];
       var msg = used > limit
-        ? 'You’ve used ' + C.hrs(used) + ' absence hours, which is over the ' + C.hrs(limit) + ' allowed this semester. See your director.'
+        ? C.hrs(used) + ' of ' + C.hrs(limit) + ' allowed absence hours used this semester. See your director.'
         : used === limit
         ? 'You’ve used all ' + C.hrs(limit) + ' allowed absence hours this semester. See your director.'
         : 'You’ve used ' + C.hrs(used) + ' of ' + C.hrs(limit) + ' allowed absence hours this semester. ' + C.hrs(left) + ' hours left.' + (s.level === 'alert' ? ' See your director.' : '');
-      banner = '<div class="banner ' + s.level + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg><div><b>' + title + '</b><p>' + msg + '</p></div></div>';
+      banner = '<div class="banner ' + s.level + '" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg><div><b>' + title + '</b><p>' + msg + '</p></div></div>';
     }
 
-    var pct = s.requiredHours ? Math.min(100, s.totalHours / s.requiredHours * 100) : 0;
     var toGo = Math.max(0, s.requiredHours - s.totalHours);
     var pace = '';
     if (cls) {
-      if (s.behindMinutes > 30) pace = '<span style="color:var(--red);font-weight:600">' + C.hrs(s.behindMinutes) + ' hrs behind schedule</span>';
-      else if (s.behindMinutes < -30) pace = '<span style="color:var(--green);font-weight:600">' + C.hrs(-s.behindMinutes) + ' hrs ahead</span>';
-      else pace = '<span style="color:var(--green);font-weight:600">On schedule</span>';
+      if (s.behindMinutes > 30) pace = '<span style="color:#B42318;font-weight:600">' + C.hrs(s.behindMinutes) + ' hrs behind</span>';
+      else if (s.behindMinutes < -30) pace = '<span style="color:var(--teal);font-weight:600">' + C.hrs(-s.behindMinutes) + ' hrs ahead</span>';
+      else pace = '<span style="color:var(--teal);font-weight:600">On schedule</span>';
     }
-
-    var absList = s.absenceDays.slice(0, 6).map(function (a) {
-      return '<div class="line"><span>' + C.fmtDate(a.date) + '</span><span style="font-weight:600">' +
-        (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : VA.esc(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + (a.excused ? ' · Excused' + (a.counts ? '' : ', not counted') : '') + '</span></div>';
-    }).join('') || '<div class="muted" style="font-size:14px">No absences this semester.</div>';
-
-    var gp = (me.status === 'enrolled' || !me.status) ? C.gradProjection(me, cls, school, punches, s, new Date()) : null;
+    var gp = (me.status === 'enrolled' || !me.status) ? C.gradProjection(me, cls, school, punches, s, now) : null;
     var hoursCard = gp && (gp.date || gp.perfect) ? gradCard(gp, s) :
-      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Total hours</div>' +
-      '<div style="display:flex;align-items:baseline;gap:6px"><span class="big">' + C.hx(s.totalHours) + '</span><span class="muted" style="font-size:16px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
-      '<div class="bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<div class="line" style="font-size:13px;color:var(--muted)"><span>' + C.hx(toGo) + ' hours to go</span>' + pace + '</div></div>';
-    document.getElementById('home').innerHTML = banner + hoursCard +
-      '<div class="tiles"><div class="tile"><div class="k">This week</div><div class="v">' + C.hrs(s.weekMinutes) + ' hrs</div></div>' +
-      '<div class="tile"><div class="k">Absence hours left</div><div class="v">' + (limit ? C.hrs(left) : '—') + '</div></div></div>' +
-      '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label-caps">Recent absences' + (school.semester_name ? ' · ' + VA.esc(school.semester_name) : '') + '</div>' + absList +
-      '<div class="muted" id="lastsem" style="font-size:13px"></div></div>' +
-      '<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="label-caps">Notices</div><div id="nlist"><div class="muted" style="font-size:14px">Loading…</div></div></div>' +
-      '<div class="muted" id="updated" style="font-size:12px;text-align:center;padding:4px 0 8px">' + VA.updatedText(Date.now()) + '</div>';
+      '<div class="sc"><div class="gk">Total hours</div><div style="display:flex;align-items:baseline;gap:6px"><span class="big" style="font-size:34px">' + C.hx(s.totalHours) + '</span><span class="muted" style="font-size:15px">of ' + C.hrs(s.requiredHours * 60, 0) + '</span></div>' +
+      '<div class="bar"><div style="width:' + pctAll.toFixed(1) + '%"></div></div><div class="gsm"><span>' + C.hx(toGo) + ' hours to go</span>' + pace + '</div></div>';
 
-    var gh = document.getElementById('ghow'); if (gh) gh.onclick = gradDetails;
-
-    // Hours tab: last 30 days
-    var byDay = C.groupByDay(punches, tz), online = {};
+    // Days: punches, online days, absences
+    var byDay = C.groupByDay(punches, tz), online = {}, absBy = {};
     s.onlineDays.forEach(function (o) { online[o.date] = o; });
-    var days = Object.keys(byDay).concat(Object.keys(online).filter(function (d) { return !byDay[d]; }))
-      .sort().reverse().slice(0, 30);
-    var html = '<h2 style="font-size:20px">Recent days</h2>';
-    if (s.onlineCapMinutes != null && s.onlineDays.length) html += '<div class="muted" style="font-size:14px">' + C.hrs(s.onlineMinutes) + ' of ' + C.hrs(s.onlineCapMinutes, 0) + ' allowed online hours used</div>';
-    html += days.map(function (d) {
-      if (!byDay[d]) {
-        var o = online[d];
-        var note = o.removal ? '<span style="color:var(--red);font-weight:600">Credit removed</span> · ' + VA.esc(o.removal.reason)
-          : o.capped ? 'Online limit reached' : 'Credited automatically';
-        return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + ' · <span style="color:var(--teal)">Online day</span></div><div class="times">' + note + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(o.minutes) + ' hrs</div></div>';
+    s.absenceDays.forEach(function (a) { absBy[a.date] = a; });
+    var dayMin = function (d) {
+      var m = byDay[d] ? C.dayWorked(byDay[d], cls, now) : 0, od = online[d];
+      if (od && (!byDay[d] || !od.clockedIn)) m += od.removal ? 0 : od.minutes;
+      return m;
+    };
+    var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var reqMin = cls ? C.requiredMinutes(cls) : 480;
+
+    // This week strip
+    var wkStart = C.addDays(today, -C.dow(today));
+    var wdays = cls && (cls.days || []).length ? cls.days.slice().sort() : [1, 2, 3, 4, 5];
+    var strip = wdays.map(function (k) {
+      var d = C.addDays(wkStart, k), m = dayMin(d), a = absBy[d], closed = C.isClosed(d, school);
+      var cl = 'wkb' + (d === today ? ' td' : '');
+      var inner = '';
+      if (closed && !m) cl += ' off';
+      else if (a && a.label === 'Absent' && !m) cl += ' ab';
+      else if (m) inner = '<i style="height:' + Math.max(6, Math.min(100, m * 100 / (reqMin || 480))).toFixed(0) + '%"></i>';
+      return '<div class="wkd"><div class="' + cl + '">' + inner + '</div><b>' + (m ? C.hrs(m) : '—') + '</b>' + DN[k] + '</div>';
+    }).join('');
+
+    var absAll = s.absenceDays.slice(0, 6);
+    var absRow = function (a) {
+      return '<div class="ln"><span>' + C.fmtDate(a.date) + '</span><span style="font-weight:600;font-size:13.5px;text-align:right">' +
+        (a.label === 'Absent' ? C.hrs(a.missing) + ' hrs absent' : E(a.label) + ' · ' + C.hrs(a.missing) + ' hrs') + (a.excused ? '<small>Excused' + (a.counts ? '' : ', not counted') + '</small>' : '') + '</span></div>';
+    };
+
+    document.getElementById('home').innerHTML = banner + hoursCard +
+      '<div class="st3"><div><span>This week</span><b>' + C.hrs(s.weekMinutes) + ' hrs</b></div>' +
+      '<div><span>Absence left</span><b' + (limit && left === 0 ? ' style="color:#B42318"' : '') + '>' + (limit ? C.hrs(left) : '—') + '</b></div>' +
+      '<div><span>Services</span><b id="svpct">' + (lastSv && lastSv.pct != null ? lastSv.pct + '%' : '—') + '</b></div></div>' +
+      (cls ? '<div class="sc"><h3>This week <button class="lnk" type="button" id="hrsall">All hours</button></h3><div class="wkg">' + strip + '</div></div>' : '') +
+      '<div class="sc" id="needcard" hidden></div>' +
+      '<div class="sc"><h3>Notices</h3><div id="nlist"><div class="muted" style="font-size:14px">Loading…</div></div></div>' +
+      '<div class="sc"><h3>Recent absences' + (school.semester_name ? ' <span class="muted" style="font-size:12.5px;font-weight:500">' + E(school.semester_name) + '</span>' : '') + '</h3>' +
+      (absAll.length ? '<div id="abslist">' + absAll.slice(0, 3).map(absRow).join('') + '</div>' + (absAll.length > 3 ? '<button class="lnk" type="button" id="absmore" style="align-self:flex-start">Show all ' + absAll.length + '</button>' : '') : '<div class="muted" style="font-size:14px">No absences this semester.</div>') +
+      '<div class="muted" id="lastsem" style="font-size:12.5px"></div></div>' +
+      '<div class="muted" id="updated" style="font-size:12px;text-align:center;padding:4px 0 8px">' + VA.updatedText(Date.now()) + '</div>';
+    if (lastSv) renderServices(lastSv);
+    drawNotices();
+    var gh = document.getElementById('ghow'); if (gh) gh.onclick = gradDetails;
+    var ha = document.getElementById('hrsall'); if (ha) ha.onclick = function () { showTab('hours'); };
+    var am = document.getElementById('absmore'); if (am) am.onclick = function () { document.getElementById('abslist').innerHTML = absAll.map(absRow).join(''); am.remove(); };
+
+    // ---- Hours tab: days grouped by week ----
+    var days = {};
+    Object.keys(byDay).forEach(function (d) { days[d] = 1; });
+    Object.keys(online).forEach(function (d) { days[d] = 1; });
+    s.absenceDays.forEach(function (a) { if (a.label === 'Absent') days[a.date] = 1; });
+    var list = Object.keys(days).filter(function (d) { return d <= today; }).sort().reverse();
+    var cutoff = C.addDays(wkStart, -7 * 9);
+    list = list.filter(function (d) { return d >= cutoff; });
+    // timeline window: class day, stretched to fit every punch
+    var lo = cls ? C.timeToMin(cls.start_time) : 480, hi = cls ? C.timeToMin(cls.end_time) : 1020;
+    list.forEach(function (d) { (byDay[d] || []).forEach(function (p) { lo = Math.min(lo, C.localMinutes(new Date(p.in_at), tz)); var e2 = p.out_at ? C.localMinutes(new Date(p.out_at), tz) : C.localMinutes(now, tz); if (e2 < lo) e2 = 1440; hi = Math.max(hi, e2); }); });
+    lo = Math.max(0, Math.floor(lo / 30) * 30); hi = Math.min(1440, Math.ceil(hi / 30) * 30); var span = Math.max(60, hi - lo);
+    var dayRow = function (d) {
+      var ps = byDay[d] || [], od = online[d], a = absBy[d], m = dayMin(d);
+      var segs = ps.map(function (p) {
+        var st = C.localMinutes(new Date(p.in_at), tz), en = p.out_at ? C.localMinutes(new Date(p.out_at), tz) : C.localMinutes(now, tz);
+        if (en < st) en = 1440;
+        var l = Math.max(0, (st - lo) / span * 100), r = Math.min(100, (en - lo) / span * 100);
+        return '<i class="' + (p.auto_closed ? 'ac' : '') + '" style="left:' + l.toFixed(1) + '%;width:' + Math.max(1, r - l).toFixed(1) + '%"></i>';
+      }).join('');
+      if (!ps.length && od && !od.removal) segs = '<i class="on" style="left:0;width:100%"></i>';
+      var tx = ps.map(function (p) { return C.fmtTime(p.in_at, tz) + ' – ' + (p.out_at ? C.fmtTime(p.out_at, tz) : 'now') + (p.auto_closed ? ' · auto clock-out' : ''); }).join('<br>');
+      if (od) tx += (tx ? '<br>' : '') + '<span class="t">Online day</span> · ' + (od.clockedIn ? 'came in person, clocked hours count' : od.removal ? '<span class="r">credit removed</span> · ' + E(od.removal.reason || '') : od.capped ? 'online limit reached' : C.hrs(od.minutes) + ' hrs credited');
+      if (a && a.missing > 0) tx += (tx ? '<br>' : '') + '<span class="r">' + (a.label === 'Absent' ? 'Absent' : E(a.label)) + ' · ' + C.hrs(a.missing) + ' hrs</span>' + (a.excused ? ' · Excused' + (a.counts ? '' : ', not counted') : '');
+      return '<div class="dl"><div class="dn">' + DN[C.dow(d)] + '<small>' + C.fmtMD(d) + '</small></div><div><div class="tl">' + segs + '</div><div class="tx">' + tx + '</div></div><em>' + (m ? C.hrs(m) : '—') + '</em></div>';
+    };
+    var weeks = [], wmap = {};
+    list.forEach(function (d) { var ws = C.addDays(d, -C.dow(d)); if (!wmap[ws]) { wmap[ws] = []; weeks.push(ws); } wmap[ws].push(d); });
+    var wLabel = function (ws) { var we = C.addDays(ws, 6); return C.fmtMD(ws) + '–' + (ws.slice(5, 7) === we.slice(5, 7) ? String(+we.slice(8)) : C.fmtMD(we)); };
+    var sched = function (ws) { var n = 0; for (var i = 0; i < 7; i++) { var d = C.addDays(ws, i); if (C.isClassDay(d, cls, school)) n++; } return n * reqMin; };
+    var html = '<div class="seg" role="tablist" aria-label="Hours view"><button type="button" role="tab" id="segw" class="on" aria-selected="true">By week</button><button type="button" role="tab" id="segt" aria-selected="false">Transcript</button></div><div id="wkpane" style="display:flex;flex-direction:column;gap:12px">';
+    if (s.onlineCapMinutes != null && s.onlineDays.length) html += '<div class="muted" style="font-size:13px;padding:0 4px">' + C.hrs(s.onlineMinutes) + ' of ' + C.hrs(s.onlineCapMinutes, 0) + ' allowed online hours used</div>';
+    html += weeks.map(function (ws, i) {
+      var tot = wmap[ws].reduce(function (t, d) { return t + dayMin(d); }, 0), sc = cls ? sched(ws) : 0;
+      var isNow = ws === wkStart;
+      var head = (isNow ? 'This week · ' : '') + wLabel(ws);
+      var rows = wmap[ws].map(dayRow).join('');
+      if (i === 0) {
+        var p2 = sc ? Math.min(100, tot * 100 / sc) : 0;
+        return '<div class="sc" style="gap:4px;padding-bottom:6px"><div class="wkh"><b>' + head + '</b><span>' + C.hrs(tot) + (sc ? ' of ' + C.hrs(sc) : '') + ' hrs</span></div>' +
+          (sc ? '<div class="bar" style="margin:6px 0 2px"><div style="width:' + p2.toFixed(0) + '%' + (isNow || p2 >= 90 ? '' : ';background:#B7791F') + '"></div></div>' : '') + '<div>' + rows + '</div></div>';
       }
-      var ps = byDay[d];
-      var times = ps.map(function (p) {
-        return C.fmtTime(p.in_at, tz) + ' – ' + (p.out_at ? C.fmtTime(p.out_at, tz) : 'now') + (p.auto_closed ? ' (auto clock-out)' : '');
-      }).join('<br>');
-      var dayMin = C.dayWorked(ps, cls, new Date());
-      var od = online[d];
-      if (od) {
-        times += '<br><span style="color:var(--teal);font-weight:600">Online day</span> · ' +
-          (od.clockedIn ? 'came in person, clocked hours count' : od.removal ? '<span style="color:var(--red)">credit removed</span>' : C.hrs(od.minutes) + ' hrs credited');
-        dayMin += od.minutes;
-      }
-      return '<div class="day"><div><div style="font-weight:600">' + C.fmtDate(d) + '</div><div class="times">' + times + '</div></div><div style="font-weight:700;white-space:nowrap">' + C.hrs(dayMin) + ' hrs</div></div>';
-    }).join('') || '<div class="muted">No clock-ins yet.</div>';
-    html += '<p class="muted" style="font-size:13px;line-height:1.5">See something wrong? Ask your instructor to correct it. Every correction is recorded.</p>';
-    document.getElementById('hours').innerHTML = html;
+      var nd = wmap[ws].filter(function (d) { return dayMin(d) > 0; }).length;
+      return '<details class="wf"><summary><span><b style="color:var(--ink)">' + head + '</b> · ' + nd + ' day' + (nd === 1 ? '' : 's') + '</span><span><b style="color:var(--ink)">' + C.hrs(tot) + ' hrs</b><span class="ch" aria-hidden="true">›</span></span></summary><div class="wbody">' + rows + '</div></details>';
+    }).join('') || '<div class="sc"><div class="muted" style="font-size:14px">No clock-ins yet.</div></div>';
+    html += '<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0;padding:0 4px">See something wrong? Ask your instructor to fix it. Every fix is recorded.</p></div>';
+    var oldTr = document.getElementById('trpane');
+    html += '<div id="trpane" hidden style="display:flex;flex-direction:column;gap:12px">' + (oldTr ? oldTr.innerHTML : '<div class="sc"><div class="muted" style="font-size:14px">Loading…</div></div>') + '</div>';
+    var hrsEl = document.getElementById('hours'), onT = !!(document.getElementById('segt') && document.getElementById('segt').classList.contains('on'));
+    hrsEl.innerHTML = html;
+    var segw = document.getElementById('segw'), segt = document.getElementById('segt');
+    var pick = function (t) {
+      segw.classList.toggle('on', !t); segt.classList.toggle('on', t); segw.setAttribute('aria-selected', String(!t)); segt.setAttribute('aria-selected', String(t));
+      document.getElementById('wkpane').hidden = t; document.getElementById('trpane').hidden = !t;
+      document.getElementById('wkpane').style.display = t ? 'none' : 'flex'; document.getElementById('trpane').style.display = t ? 'flex' : 'none';
+    };
+    segw.onclick = function () { pick(false); }; segt.onclick = function () { pick(true); };
+    pick(onT);
+    var trb = document.getElementById('trop'); if (trb && lastTr) trb.onclick = function () { if (!VATranscript.open(lastTr)) VA.toast('Your browser blocked the new tab. Allow pop-ups for this site, then try again.', true); };
   }
 })();
 </script>
