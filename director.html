@@ -980,26 +980,39 @@ body.kiosk main { padding: 20px 22px; }
     function hide() { res.hidden = true; hi = -1; }
     async function find() {
       var v = q.value.trim().toLowerCase(); if (v.length < 2) { hide(); return; }
-      var st = can('students_view') ? S.students.filter(function (s) { return (s.first_name + ' ' + s.last_name + ' ' + s.last_name + ' ' + (s.student_code || '')).toLowerCase().indexOf(v) !== -1; }).slice(0, 6) : [];
+      // Without Students access, staff still find a student to log services or write up (no full record)
+      var full = can('students_view'), act2 = full ? null : (can('services_log') ? 'log' : can('notices_send') ? 'wu' : null);
+      var st = full || act2 ? S.students.filter(function (s) { return (full || statusOf(s) === 'enrolled') && (s.first_name + ' ' + s.last_name + ' ' + s.last_name + ' ' + (s.student_code || '')).toLowerCase().indexOf(v) !== -1; }).slice(0, 6) : [];
       var cl = [];
       if (can('clinic')) { try { cl = (VA.must(await sb.rpc('va_clients_search', { p_q: q.value.trim() })) || []).slice(0, 5); } catch (e) { cl = []; } }
       if (q.value.trim().toLowerCase() !== v) return;
-      res.innerHTML = (st.length ? '<div class="dsh">Students</div>' + st.map(function (s) { var c = S.classById[s.class_id]; return '<a href="#student/' + s.id + '"><span>' + esc(listName(s)) + '</span><span class="muted">' + esc(c ? c.name : '') + (statusOf(s) !== 'enrolled' ? ', ' + esc(statusOf(s)) : '') + '</span></a>'; }).join('') : '') +
+      res.innerHTML = (st.length ? '<div class="dsh">Students</div>' + st.map(function (s) { var c = S.classById[s.class_id];
+        if (!full) return '<a href="' + (act2 === 'log' ? '#log/' + s.id : '#') + '"' + (act2 === 'wu' ? ' data-dswu="' + s.id + '"' : '') + '><span>' + esc(listName(s)) + '</span><span class="muted">' + esc(c ? c.name : '') + ', ' + (act2 === 'log' ? 'log services' : 'write-up') + '</span></a>';
+        return '<a href="#student/' + s.id + '"><span>' + esc(listName(s)) + '</span><span class="muted">' + esc(c ? c.name : '') + (statusOf(s) !== 'enrolled' ? ', ' + esc(statusOf(s)) : '') + '</span></a>'; }).join('') : '') +
         (cl.length ? '<div class="dsh">Clients</div>' + cl.map(function (c) { return '<a href="#clients/' + c.id + '"><span>' + esc(c.last_name + ', ' + c.first_name) + '</span><span class="muted">' + esc(c.phone || '') + '</span></a>'; }).join('') : '') +
         (!st.length && !cl.length ? '<div class="dsh">No one matches “' + esc(q.value.trim()) + '”</div>' : '');
       res.hidden = false; hi = -1;
+      res.querySelectorAll('[data-dswu]').forEach(function (a) { a.onmousedown = function (e) { e.preventDefault(); }; a.onclick = function (e) { e.preventDefault(); hide(); q.value = ''; writeupForm(S.studentById[a.dataset.dswu]); }; });
     }
     q.oninput = function () { clearTimeout(timer); timer = setTimeout(find, 200); };
     q.onkeydown = function (e) {
       var links = res.querySelectorAll('a'); if (res.hidden || !links.length) { if (e.key === 'Escape') { q.value = ''; hide(); } return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach(function (a, k) { a.classList.toggle('hi', k === hi); }); }
-      else if (e.key === 'Enter') { e.preventDefault(); location.hash = (links[hi < 0 ? 0 : hi]).getAttribute('href'); }
+      else if (e.key === 'Enter') { e.preventDefault(); var L = links[hi < 0 ? 0 : hi]; if (L.dataset.dswu) L.click(); else location.hash = L.getAttribute('href'); }
       else if (e.key === 'Escape') hide();
     };
     q.onblur = function () { setTimeout(hide, 150); };
   }
   // ---------- Instructor dashboard: who's with a client, my class, my work, my hours ----------
   var instTab = 'with', instTimer = null;
+  function unlinkStudents() {
+    if (!S.me || can('students_view')) return;
+    document.querySelectorAll('a[href^="#student/"]').forEach(function (a) {
+      if (a.classList.contains('stu-full')) { a.remove(); return; }
+      var sp = document.createElement('span'); sp.className = a.className; sp.innerHTML = a.innerHTML; if (a.getAttribute('style')) sp.setAttribute('style', a.getAttribute('style')); a.replaceWith(sp);
+    });
+  }
+  new MutationObserver(function () { unlinkStudents(); }).observe(document.body, { childList: true, subtree: true });
   function instructorView() { return !support && isStaffLogin() && !can('settings'); }
   async function viewInstructorDash() {
     var t = tz(), td = today(), now = new Date();
@@ -1121,6 +1134,7 @@ body.kiosk main { padding: 20px 22px; }
     main.innerHTML = html;
     bindDash();
     bindOverLimit();
+    drawReorderAsks();
   }
   // Instructors see the class in session now (or the next one today); directors see every class meeting today.
   function myClasses() {
@@ -1226,6 +1240,7 @@ body.kiosk main { padding: 20px 22px; }
     var nLocked = (S.locked.staff || 0) + (S.locked.students || 0);
     if (nLocked) item('#B42318', nLocked + ' login' + (nLocked === 1 ? ' is' : 's are') + ' locked', '<p>' + (S.locked.staff ? S.locked.staff + ' staff' + (can('staff') ? ': unlock on the <a href="#staff">Staff page</a>.' : '.') + ' ' : '') +
       (S.locked.students ? S.locked.students + ' student' + (S.locked.students === 1 ? '' : 's') + (can('students_edit') ? ': open the student to unlock.' : '.') : '') + '</p>');
+    if (can('inventory_setup')) items.push('<div id="dreask" hidden></div>');
     if (S.ns.midterm_on && S.midterms && can('notices_send')) {
       var c = mtCounts(activeStudents().filter(function (x) { return statusOf(x) === 'enrolled'; }));
       if (c.due && c.sent < c.due) item('#3157A8', (c.due - c.sent) + ' mid-term report' + (c.due - c.sent === 1 ? '' : 's') + ' to send', '<p>' + c.sent + ' sent, ' + c.draft + ' started, ' + c.none + ' not started. Attendance and services are already filled in.</p>', '<button class="btn small" id="mtfill" type="button">Fill in</button><a class="btn secondary small" href="#midterms">See list</a>');
@@ -1234,7 +1249,17 @@ body.kiosk main { padding: 20px 22px; }
       var keep = rcFilt.cls; rcFilt.cls = ''; var rc = rcCounts(rcStudents()); rcFilt.cls = keep;
       if (rc.due && rc.sent < rc.due) item('#3157A8', (rc.due - rc.sent) + ' report card' + (rc.due - rc.sent === 1 ? '' : 's') + ' to send', '<p>' + (S.school.semester_end ? esc(S.school.semester_name || 'This semester') + ' ends ' + esc(C.fmtDate(S.school.semester_end)) + '. ' : '') + 'Hours, absences and mid-term grades are already filled in.</p>', '<button class="btn small" id="rcfill" type="button">Fill in</button><a class="btn secondary small" href="#reportcards">See list</a>');
     }
-    return '<section class="dpan"><div class="dph"><h2>Needs your attention</h2></div>' + (items.length ? items.join('') : '<div class="muted" style="padding:10px 0">Nothing needs you right now.</div>') + '</section>';
+    var real = items.filter(function (x) { return x.indexOf('id="dreask"') === -1; }).length;
+    return '<section class="dpan"><div class="dph"><h2>Needs your attention</h2></div>' + items.join('') + (real ? '' : '<div class="muted" id="dnone" style="padding:10px 0">Nothing needs you right now.</div>') + '</section>';
+  }
+  async function drawReorderAsks() {
+    var box = document.getElementById('dreask'); if (!box) return;
+    var list = [];
+    try { list = VA.must(await sb.rpc('va_reorder_asks')) || []; } catch (e) { list = []; }
+    box = document.getElementById('dreask'); if (!box || !list.length) return;
+    box.outerHTML = '<div class="ditem" id="dreask"><i class="dot" style="background:#6B3FA0"></i><div><h3>' + list.length + ' product' + (list.length === 1 ? '' : 's') + ' asked to reorder</h3><p>' +
+      list.map(function (x) { return esc(x.name) + ' (' + (x.on_hand <= 0 ? 'out' : x.on_hand + ' left') + '), asked by ' + esc(x.asked_by || 'someone'); }).join('. ') + '.</p></div><div class="acts"><a class="btn secondary small" href="#inventory/reorder">Reorder list</a></div></div>';
+    var none = document.getElementById('dnone'); if (none) none.remove();
   }
   async function drawWeek() {
     var box = document.getElementById('dweekb'); if (!box) return;
@@ -2681,7 +2706,7 @@ body.kiosk main { padding: 20px 22px; }
         '<div class="muted" style="font-size:13px">Services toward graduation</div><div class="display" style="font-size:32px;font-weight:700">' + (v.pct == null ? '—' : v.pct + '%') + '</div>' +
         '<div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + (v.pct || 0) + '%;background:var(--teal)"></div></div>' +
         (v.mostNeeded.length ? '<div class="muted" style="font-size:13px;line-height:1.5">Most needed: ' + v.mostNeeded.map(function (i) { return esc(i.name) + ' (' + i.done + ' of ' + i.required + ')'; }).join(', ') + '</div>' : '') +
-        '<a href="#student/' + s.id + '" style="font-size:14px">Full record</a></section>' +
+        '<a href="#student/' + s.id + '" class="stu-full" style="font-size:14px">Full record</a></section>' +
         '<section class="card" style="display:flex;flex-direction:column;gap:6px"><div class="label-caps">Logged earlier</div><div id="earlier" class="muted" style="font-size:14px">Loading…</div></section>';
       try {
         var logs = VA.must(await sb.from('va_service_logs').select('batch_id,qty,logged_at,logged_by_name').eq('student_id', s.id).order('logged_at', { ascending: false }).limit(200));
@@ -5008,7 +5033,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
-    else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0 }); }
+    else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name }); }
     else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });
