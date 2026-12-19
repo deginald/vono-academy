@@ -513,7 +513,7 @@ body.kiosk main { padding: 20px 22px; }
   function setupTabs(cur) { return can('settings') && can('services_setup') ? tabsHtml([['#settings', 'School settings'], ['#services', 'Required services']], cur) : ''; }
   function staffTabs(cur) { return can('staff') && empOn() ? tabsHtml([['#staff', 'Logins'], ['#schedule', 'Work schedule']], cur) : ''; }
   var HIDE = {
-    students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', notices_send: '#wu, #prs, #bulkpr, #mtb, #mtfill, #rcb, #rcfill',
+    students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', writeups: '#wu', notices_send: '#prs, #bulkpr, #mtb, #mtfill, #rcb, #rcfill',
     online_credit: '[data-remove], [data-restore]', services_log: 'a[href^="#log"]', services_fix: '[data-fixsvc]', flags_review: '[data-ok], [data-rev]'
   };
   var css = Object.keys(HIDE).filter(function (p) { return !can(p); }).map(function (p) { return HIDE[p].split(', ').map(function (x) { return '#main ' + x; }).join(', ') + ' { display: none !important; }'; }).join('\n');
@@ -787,7 +787,7 @@ body.kiosk main { padding: 20px 22px; }
     { id: 'add', p: 'students_edit', c: 'blue', t: 'Add a student', d: 'New enrollment', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>' },
     { id: 'log', p: 'services_log', c: 'teal', t: 'Log services', d: 'For one or more students', icon: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>' },
     { id: 'time', p: 'time_fix', c: 'indigo', t: 'Fix a time entry', d: 'Or excuse an absence', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
-    { id: 'wu', p: 'notices_send', c: 'purple', t: 'Write-up', d: 'For a student', icon: '<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/>' },
+    { id: 'wu', p: 'writeups', c: 'purple', t: 'Write-up', d: 'For a student', icon: '<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/>' },
     { id: 'hours', p: 'reports', c: 'slate', t: 'Monthly hours', d: 'Last month’s report', desk: true, icon: '<path d="M3 20h18M6 16V10M11 16V5M16 16v-8"/>' },
     { id: 'walkin', p: 'clinic', c: 'teal', t: 'Check in a walk-in', d: 'Front desk', icon: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
     { id: 'take', p: 'inventory', c: 'indigo', t: 'Inventory take out', d: 'A product from storage', icon: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>' },
@@ -981,7 +981,7 @@ body.kiosk main { padding: 20px 22px; }
     async function find() {
       var v = q.value.trim().toLowerCase(); if (v.length < 2) { hide(); return; }
       // Without Students access, staff still find a student to log services or write up (no full record)
-      var full = can('students_view'), act2 = full ? null : (can('services_log') ? 'log' : can('notices_send') ? 'wu' : null);
+      var full = can('students_view'), act2 = full ? null : (can('services_log') ? 'log' : can('writeups') ? 'wu' : null);
       var st = full || act2 ? S.students.filter(function (s) { return (full || statusOf(s) === 'enrolled') && (s.first_name + ' ' + s.last_name + ' ' + s.last_name + ' ' + (s.student_code || '')).toLowerCase().indexOf(v) !== -1; }).slice(0, 6) : [];
       var cl = [];
       if (can('clinic')) { try { cl = (VA.must(await sb.rpc('va_clients_search', { p_q: q.value.trim() })) || []).slice(0, 5); } catch (e) { cl = []; } }
@@ -1049,7 +1049,7 @@ body.kiosk main { padding: 20px 22px; }
     var free = inRows.filter(function (r) { return !byStu[r.s.id]; });
     var icLog = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20"/></svg>';
     var icWu = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg>';
-    var acts = function (s, present) { return '<div class="ic">' + (present && can('services_log') ? '<a class="ib" href="#log/' + s.id + '">' + icLog + (byStu[s.id] ? 'Log other services' : 'Log services') + '</a>' : '') + (can('notices_send') ? '<button type="button" class="ib" data-iwu="' + s.id + '">' + icWu + 'Write-up</button>' : '') + '</div>'; };
+    var acts = function (s, present) { return '<div class="ic">' + (present && can('services_log') ? '<a class="ib" href="#log/' + s.id + '">' + icLog + (byStu[s.id] ? 'Log other services' : 'Log services') + '</a>' : '') + (can('writeups') ? '<button type="button" class="ib" data-iwu="' + s.id + '">' + icWu + 'Write-up</button>' : '') + '</div>'; };
     var header = '<div class="rh2"><div><h2>' + (instTab === 'with' ? 'With a client now' : instTab === 'free' ? 'Free on the floor' : esc(cls.name) + ' today') + '</h2><div class="meta">' + esc(cls.name) + (started ? ' on the floor: <b>' + withRows.length + '</b> with clients, ' + free.length + ' free, ' + inRows.length + ' in' : ' starts at ' + fmtClock(cls.start_time) + ', ' + d.exp + ' expected') + '</div></div>' +
       '<div class="iseg" role="tablist">' + [['with', 'With a client ' + withRows.length], ['free', 'Free ' + free.length], ['all', 'Whole class ' + d.exp]].map(function (x) { return '<button type="button" role="tab" data-itab="' + x[0] + '"' + (instTab === x[0] ? ' class="on" aria-selected="true"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div></div>';
     var rows = '';
@@ -1079,7 +1079,7 @@ body.kiosk main { padding: 20px 22px; }
     if (lg) lg.innerHTML = '<div class="dph"><h2>Services I logged today</h2>' + (can('services_log') ? '<a class="lk" href="#log">Log services</a>' : '') + '</div>' +
       ((fl.my_logs || []).length ? fl.my_logs.slice(0, 8).map(function (l) { var s = S.studentById[l.student_id]; return '<div class="dli"><span>' + esc(s ? listName(s) : 'Student') + ': ' + esc(l.service || 'Service') + (l.qty > 1 ? ' ×' + l.qty : '') + '</span><span class="muted">' + esc(C.fmtTime(l.at, t)) + '</span></div>'; }).join('') : '<div class="muted" style="padding:6px 0">Nothing logged yet today.</div>') +
       '<div class="muted" style="font-size:12.5px;margin-top:10px">' + (fl.my_logs || []).reduce(function (n, l) { return n + l.qty; }, 0) + ' today, ' + (fl.my_logs_week || 0) + ' this week. Clinic clients’ services are logged automatically when they’re finished.</div>';
-    if (wu) wu.innerHTML = '<div class="dph"><h2>Write-ups this week</h2>' + (can('notices_send') ? '<button class="lk" type="button" id="iwunew">Write-up</button>' : '') + '</div>' +
+    if (wu) wu.innerHTML = '<div class="dph"><h2>Write-ups this week</h2>' + (can('writeups') ? '<button class="lk" type="button" id="iwunew">Write-up</button>' : '') + '</div>' +
       ((fl.my_writeups || []).length ? fl.my_writeups.slice(0, 8).map(function (n) { var s = S.studentById[n.student_id]; return '<div class="dli"><span>' + esc(s ? listName(s) : 'Student') + ': ' + esc(n.title) + '</span><span class="muted">' + esc(new Date(n.at).toLocaleDateString('en-US', { timeZone: t, weekday: 'short' })) + '</span></div>'; }).join('') : '<div class="muted" style="padding:6px 0">None this week.</div>') +
       '<div class="muted" style="font-size:12.5px;margin-top:10px">Only write-ups you sent show here.</div>';
     var nb = document.getElementById('iwunew'); if (nb) nb.onclick = function () { pickStudent('Write-up', function (s) { writeupForm(s); }); };
@@ -1807,7 +1807,7 @@ body.kiosk main { padding: 20px 22px; }
 
   function noticesSection(s) {
     return '<section class="card"><div class="head" style="margin-bottom:8px"><h2 style="margin:0">Notices</h2>' +
-      (can('notices_send') && statusOf(s) === 'enrolled' ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="prs" type="button">Send progress report</button>' + (S.ns.midterm_on && S.midterms ? '<a class="btn secondary small" id="mtb" href="#midterm/' + s.id + '">Mid-term report</a>' : '') + (S.ns.reportcard_on && S.reportcards ? '<a class="btn secondary small" id="rcb" href="#reportcard/' + s.id + '">Report card</a>' : '') + '<button class="btn small" id="wu" type="button">Write-up</button></div>' : '') +
+      ((can('notices_send') || can('writeups')) && statusOf(s) === 'enrolled' ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (can('notices_send') ? '<button class="btn secondary small" id="prs" type="button">Send progress report</button>' + (S.ns.midterm_on && S.midterms ? '<a class="btn secondary small" id="mtb" href="#midterm/' + s.id + '">Mid-term report</a>' : '') + (S.ns.reportcard_on && S.reportcards ? '<a class="btn secondary small" id="rcb" href="#reportcard/' + s.id + '">Report card</a>' : '') : '') + (can('writeups') ? '<button class="btn small" id="wu" type="button">Write-up</button>' : '') + '</div>' : '') +
       '</div><div id="nlist" class="muted">Loading…</div></section>';
   }
   async function drawNotices(s) {
