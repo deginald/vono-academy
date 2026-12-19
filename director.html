@@ -44,6 +44,49 @@ table.sg td.tot { text-align: right; font-weight: 700; font-variant-numeric: tab
 button.shc { cursor: pointer; } button.shc:hover { outline: 2px solid var(--teal); }
 .shc i { font-style: normal; font-size: 10.5px; font-weight: 600; opacity: .85; }
 .shc.to { background: #EEE9F8; color: #5B3E96; }
+.shact { display: flex; gap: 8px; align-items: center; } .smore { position: relative; }
+.smenu { position: absolute; right: 0; top: calc(100% + 6px); width: 250px; background: #fff; border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(20,33,61,.3), 0 0 0 1px rgba(20,33,61,.08); padding: 6px; z-index: 30; }
+.smenu button, .smenu a { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; text-decoration: none; }
+.smenu button:hover, .smenu a:hover, .smenu button:focus, .smenu a:focus { background: #F5F6F8; }
+.smenu span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.stiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+.stile { position: relative; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font-family: inherit; color: #14213D; }
+.stile:hover { border-color: #C9D0DC; } .stile.on { border-color: #14213D; box-shadow: inset 0 0 0 1px #14213D; } .stile:disabled { cursor: default; opacity: .55; }
+.stile b { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; } .stile span { font-size: 13px; color: var(--muted); }
+.stile i { position: absolute; top: 16px; right: 16px; width: 8px; height: 8px; border-radius: 50%; }
+.stb { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.ssrch { flex: 0 1 300px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; height: 42px; }
+.ssrch svg { width: 16px; height: 16px; stroke: #9AA3B5; fill: none; stroke-width: 2; flex: 0 0 auto; } .ssrch input { border: 0; outline: 0; min-height: 0; height: 40px; padding: 0; flex: 1; min-width: 0; font: 500 14.5px Inter, sans-serif; background: none; }
+.ssegc { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.ssegc button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font: 600 13.5px Inter, sans-serif; color: #3B4660; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.ssegc button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .ssegc button em { font-style: normal; font-weight: 500; color: var(--muted); }
+.ssegc button.on { background: #14213D; color: #fff; } .ssegc button.on em { color: #B9C2D3; }
+.sgrow { flex: 1; } .ssel { height: 42px; min-height: 42px; width: auto; border-radius: 10px; border: 1px solid var(--line); padding: 0 34px 0 12px; font: 500 14px Inter, sans-serif; background-color: #fff; }
+.stcard { padding: 4px 22px 8px; }
+table.t.stt thead th, .stt thead th .sorth { font-size: 12.5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.stt thead th .sorth.on { font-weight: 600; } .swho b { white-space: nowrap; }
+.stb .btn { min-height: 42px; height: 42px; padding: 0 16px; }
+.stt tbody th, .stt td { padding-top: 11px; padding-bottom: 11px; vertical-align: middle; }
+.swho { display: flex; align-items: center; gap: 12px; } .swho b { display: block; font-weight: 600; } .swho small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sav { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 13px Inter, sans-serif; flex: 0 0 auto; }
+.scls { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #3B4660; } .scls i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.shb { min-width: 180px; } .shb .ht { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; margin-bottom: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; } .shb .ht b { font-weight: 600; } .shb .ht span { color: var(--muted); }
+.shb .bar { height: 6px; border-radius: 4px; background: #EEF0F4; position: relative; } .shb .bar .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--teal); } .shb .bar .f.lag { background: #B7791F; }
+.sabs { font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #3B4660; } .sabs.zero { color: #C2C8D3; } .sabs.warn { color: #B7791F; font-weight: 600; } .sabs.bad { color: #B42318; font-weight: 600; }
+.sflags { display: flex; flex-wrap: wrap; gap: 6px; } .snone { color: #C2C8D3; }
+.sflag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; border-radius: 7px; padding: 4px 9px; white-space: nowrap; }
+.sflag.r { background: #FCEDEB; color: #B42318; } .sflag.a { background: #FBF3E4; color: #B7791F; } .sflag.t { background: #E7F3F1; color: #0F766E; } .sflag.b { background: #EBF0FA; color: #3157A8; } .sflag.n { background: #EBF0FA; color: #3157A8; }
+.sflag .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.sftr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); padding: 10px 4px 0; }
+.smut { color: var(--muted); }
+@media (max-width: 700px) {
+  .stt thead { display: none; } .stt, .stt tbody { display: block; } .stcard .table-wrap { overflow: visible; }
+  .stt tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid #F0F2F5; }
+  table.t.stt tbody th, table.t.stt td { padding: 0; border: 0; } .stt tbody th { grid-column: 1 / -1; }
+  .stt td[data-k] { display: none; } .stt td[data-k="hrs"] { display: block; grid-column: 1 / -1; } .stt td[data-k="abs"] { display: block; grid-column: 1 / -1; font-size: 12.5px; } .stt td[data-k="abs"]::before { content: 'Absences '; color: var(--muted); font-weight: 400; }
+  .stt td[data-k="status"] { display: block; grid-column: 1 / -1; } .stt td[data-k="status"] .snone { display: none; } .shb { min-width: 0; }
+}
+@media (max-width: 900px) { .stiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; padding-bottom: 4px; } .ssrch { flex: 1 1 100%; } .sgrow { display: none; } .stcard { padding: 4px 12px 8px; } }
 .mhclk { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px 7px 7px 14px; font-size: 14px; }
 .mhclk i { width: 8px; height: 8px; border-radius: 50%; background: #AEB5C2; flex: 0 0 auto; } .mhclk i.on { background: var(--teal); box-shadow: 0 0 0 4px #E7F3F1; }
 .mhclk b { font-weight: 600; } .mhclk .btn { min-height: 36px; }
@@ -819,27 +862,41 @@ body.kiosk main { padding: 20px 22px; }
   function head(title, sub, right) {
     return '<div class="head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<div class="muted" style="margin-top:4px;font-size:15px">' + sub + '</div>' : '') + '</div>' + (right || '') + '</div>';
   }
-  function studentRows(list, cols) {
-    cols = cols || DEFAULT_COLS;
+  function studentRows(list, cols, att) {
+    cols = cols || DEFAULT_COLS; att = att || stuAttention();
+    var over = {}; att.over.forEach(function (id) { over[id] = true; });
     return list.map(function (s) {
-      var m = (S.sum || {})[s.id] || {}, cls = S.classById[s.class_id], sv = (S.svc || {})[s.id] || {}, pro = statusOf(s) === 'prospective';
+      var m = (S.sum || {})[s.id] || {}, cls = S.classById[s.class_id], sv = (S.svc || {})[s.id] || {}, st = statusOf(s), pro = st === 'prospective';
       var starts = pro ? 'Starts ' + C.fmtDate(s.start_date) + (can('students_edit') ? ' <button class="btn small" type="button" data-activate="' + s.id + '">Make active</button>' : '') : '';
+      var req = Number(m.requiredHours || S.school.required_hours || 0), tot = Number(m.totalHours) || 0, behind = m.behindMinutes >= 60;
       var cell = function (k) {
-        if (k === 'id') return '<td>' + esc(s.student_code) + '</td>';
-        if (k === 'cls') return '<td>' + esc(cls ? cls.name : '—') + '</td>';
-        if (k === 'email') return '<td>' + esc(s.email || '—') + '</td>';
+        if (k === 'cls') return '<td><span class="scls"><i style="background:' + classColor(s.class_id) + '"></i>' + esc(cls ? cls.name : 'No class') + '</span></td>';
+        if (k === 'email') return '<td class="smut">' + esc(s.email || '—') + '</td>';
         if (k === 'start') return '<td style="white-space:nowrap">' + (s.start_date ? C.fmtDate(s.start_date) : '—') + '</td>';
-        if (pro) return k === 'status' ? '<td style="white-space:nowrap">' + starts + '</td>' : '<td' + (COLDEF[k].num ? ' class="num"' : '') + '>—</td>';
-        if (k === 'hrs') return '<td class="num">' + C.hx(m.totalHours) + '</td>';
-        if (k === 'abs') return '<td class="num">' + C.hrs(m.absenceMinutes) + ' of ' + C.hrs(m.absenceLimitMinutes) + '</td>';
-        if (k === 'behind') return '<td class="num">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) : '—') + '</td>';
-        if (k === 'svc') return '<td class="num">' + (sv.pct == null ? '—' : sv.pct + '%') + '</td>';
-        if (k === 'grad') { var g = gpOf(s); return '<td style="white-space:nowrap">' + (!g ? '—' : g.status === 'done' ? 'Hours complete' : g.date ? C.fmtDate(g.date) + (g.status === 'behind' ? ' <span class="chip serious">behind</span>' : '') : '—') + '</td>'; }
-        if (k === 'status') return '<td>' + chip(m.level) + (clockedInNow(s.id) ? ' <span class="chip ok">In now</span>' : '') + '</td>';
+        if (k === 'status') {
+          var fl = [];
+          if (pro) fl.push('<span class="sflag b">' + starts + '</span>');
+          if (st !== 'enrolled' && !pro) fl.push(statusChip(s).replace(/^ /, ''));
+          if (over[s.id]) fl.push('<span class="sflag r">Over the absence limit</span>');
+          else if (m.level === 'alert' || m.level === 'serious') fl.push('<span class="sflag a">' + (m.level === 'alert' ? 'Near the absence limit' : 'Absences adding up') + '</span>');
+          if (att.missed[s.id]) fl.push('<span class="sflag a">Missed ' + att.missed[s.id] + ' days in a row</span>');
+          if (behind && st === 'enrolled') fl.push('<span class="sflag a">Behind ' + C.hrs(m.behindMinutes) + ' hrs</span>');
+          var g = att.grads[s.id]; if (g) fl.push('<span class="sflag t">' + (g.status === 'done' ? 'Hours complete' : 'Graduates ' + esc(C.fmtMD(g.date))) + '</span>');
+          if (clockedInNow(s.id)) fl.push('<span class="sflag n">In now</span>');
+          if (s.locked_at) fl.push('<span class="sflag a">Login locked</span>');
+          return '<td><div class="sflags">' + (fl.length ? fl.join('') : '<span class="snone">—</span>') + '</div></td>';
+        }
+        if (pro) return '<td class="snone">—</td>';
+        if (k === 'hrs') { var pct = req ? Math.min(100, tot / req * 100) : 0;
+          return '<td><div class="shb"><div class="ht"><b>' + C.hx(tot) + '</b>' + (req ? '<span>of ' + req.toLocaleString('en-US') + ' · ' + Math.round(pct) + '%</span>' : '') + '</div>' + (req ? '<div class="bar"><div class="f' + (behind ? ' lag' : '') + '" style="width:' + pct.toFixed(1) + '%"></div></div>' : '') + '</div></td>'; }
+        if (k === 'abs') { var a = m.absenceMinutes || 0, lim = m.absenceLimitMinutes || 0;
+          return '<td class="sabs' + (lim && a > lim ? ' bad' : lim && a >= lim * 0.7 ? ' warn' : !a ? ' zero' : '') + '">' + C.hrs(a) + (lim ? ' of ' + C.hrs(lim) : '') + '</td>'; }
+        if (k === 'behind') return '<td class="num">' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) : '<span class="snone">—</span>') + '</td>';
+        if (k === 'svc') return '<td class="num">' + (sv.pct == null ? '<span class="snone">—</span>' : sv.pct + '%') + '</td>';
+        if (k === 'grad') { var g2 = gpOf(s); return '<td style="white-space:nowrap">' + (!g2 ? '—' : g2.status === 'done' ? 'Hours complete' : g2.date ? C.fmtDate(g2.date) + (g2.status === 'behind' ? ' <span class="chip serious">behind</span>' : '') : '—') + '</td>'; }
         return '<td></td>';
       };
-      return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(listName(s)) + statusChip(s) + (s.locked_at ? ' <span class="chip serious">Locked</span>' : '') +
-        (pro && cols.indexOf('status') === -1 ? ' <span class="muted" style="font-weight:400">' + starts + '</span>' : '') + '</th>' + cols.map(cell).join('') + '</tr>';
+      return '<tr class="clickable" data-sid="' + s.id + '"><th scope="row"><div class="swho">' + avatar(s) + '<div><b>' + esc(listName(s)) + '</b><small>' + esc(s.student_code || '') + '</small></div></div></th>' + cols.map(function (k) { return cell(k).replace(/^<td/, '<td data-k="' + k + '"'); }).join('') + '</tr>';
     }).join('');
   }
   var TABLE_HEAD = '<thead><tr><th scope="col">Student</th><th scope="col">ID</th><th scope="col">Class</th><th scope="col" class="num">Total hrs</th><th scope="col" class="num">Absence hrs used</th><th scope="col" class="num">Hrs behind</th><th scope="col" class="num">Services</th><th scope="col">Status</th></tr></thead>';
@@ -1400,11 +1457,31 @@ body.kiosk main { padding: 20px 22px; }
     return GPC[s.id];
   }
   var COLDEF = {
-    id: { t: 'ID' }, cls: { t: 'Class' }, hrs: { t: 'Total hrs', num: 1 }, abs: { t: 'Absence hrs used', num: 1 }, behind: { t: 'Hrs behind', num: 1 },
-    svc: { t: 'Services', num: 1 }, grad: { t: 'Projected graduation' }, start: { t: 'Start date' }, email: { t: 'Email' }, status: { t: 'Status' }
+    cls: { t: 'Class' }, hrs: { t: 'Hours toward graduation' }, abs: { t: 'Absence hours' }, behind: { t: 'Hrs behind', num: 1 },
+    svc: { t: 'Services', num: 1 }, grad: { t: 'Projected graduation' }, start: { t: 'Start date' }, email: { t: 'Email' }, status: { t: 'Needs attention' }
   };
-  var DEFAULT_COLS = ['id', 'cls', 'hrs', 'abs', 'behind', 'svc', 'status'];
-  function stuCols() { var c = Array.isArray(PREF.cols) && PREF.cols.length ? PREF.cols : DEFAULT_COLS; return c.filter(function (k) { return COLDEF[k]; }); }
+  var DEFAULT_COLS = ['cls', 'hrs', 'abs', 'svc', 'status'];
+  function stuCols() { var c = Array.isArray(PREF.cols) && PREF.cols.length ? PREF.cols : DEFAULT_COLS; c = c.filter(function (k) { return COLDEF[k]; }); if (c.indexOf('status') === -1) c.push('status'); return c; }
+  // Colors: one per class, and a soft one per student for their initials
+  var CLS_COLORS = ['#0F766E', '#3157A8', '#6B3FA0', '#B7791F', '#B42318', '#3B4660'];
+  var AV_COLORS = [['#E7F3F1', '#0F766E'], ['#EBF0FA', '#3157A8'], ['#F3EEFB', '#6B3FA0'], ['#FBF3E4', '#B7791F'], ['#FCEDEB', '#B42318'], ['#EEF0F4', '#3B4660']];
+  function classColor(id) { var i = S.classes.findIndex(function (c) { return c.id === id; }); return i < 0 ? '#AEB5C2' : CLS_COLORS[i % CLS_COLORS.length]; }
+  function avatar(s) { var h = 0, k = String(s.id); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; var c = AV_COLORS[h % AV_COLORS.length];
+    return '<span class="sav" style="background:' + c[0] + ';color:' + c[1] + '" aria-hidden="true">' + esc(((s.first_name || '')[0] || '') + ((s.last_name || '')[0] || '')).toUpperCase() + '</span>'; }
+  // Who needs attention right now (enrolled students): over the limit, missed days in a row, behind, graduating soon
+  function stuAttention() {
+    var all = function () { return true; }, missed = {}, grads = {}, until = C.addDays(today(), 42), now = new Date();
+    missedInRow(all).forEach(function (x) { missed[x.s.id] = x.n; });
+    activeStudents().forEach(function (s) {
+      if (statusOf(s) !== 'enrolled' || notTracking(s)) return;
+      var cls = S.classById[s.class_id], m = S.sum[s.id]; if (!cls || !m) return;
+      var gp = gpOf(s); if (gp && (gp.status === 'done' || (gp.date && gp.date <= until))) grads[s.id] = gp;
+    });
+    var enr = S.students.filter(function (x) { return statusOf(x) === 'enrolled'; });
+    return { missed: missed, grads: grads,
+      over: enr.filter(overLimit).map(function (x) { return x.id; }),
+      behind: enr.filter(function (x) { var m = (S.sum || {})[x.id] || {}; return m.behindMinutes >= 60; }).map(function (x) { return x.id; }) };
+  }
   function stuColsHead() { return [['name', 'Student']].concat(stuCols().map(function (k) { return [k, COLDEF[k].t, COLDEF[k].num]; })); }
   var ssort = sortGet('students', { k: 'name', d: 1 });
   var LEVEL_RANK = { alert: 3, serious: 2, headsup: 1 };
@@ -1424,36 +1501,66 @@ body.kiosk main { padding: 20px 22px; }
     return '';
   }
   function viewStudents() {
-    main.innerHTML = head('Students', activeStudents().length + ' active', '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (isStaffLogin() && !support ? '<button class="btn secondary" id="stcols" type="button">Columns</button>' : '') + (can('notices_send') ? '<button class="btn secondary" id="bulkpr" type="button">Send progress reports</button>' : '') + (can('students_edit') ? '<a class="btn secondary" href="#import/current">Import</a><button class="btn" id="add" type="button">Add student</button>' : '') + '</div>') +
-      '<div class="toolbar"><div class="field"><label for="q">Search</label><input id="q" placeholder="Name or ID" value="' + esc(filt.q) + '"></div>' +
-      '<div class="field"><label for="fc">Class</label><select id="fc"><option value="">All classes</option>' +
-      S.classes.map(function (c) { return '<option value="' + c.id + '"' + (filt.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="field"><label for="fi">Status</label><select id="fi">' + [['enrolled', 'Enrolled'], ['prospective', 'Prospective'], ['leave', 'On leave'], ['graduated', 'Graduated'], ['left', 'Dropped / left'], ['all', 'All']].map(function (o) {
+    var att = stuAttention(), enr = S.students.filter(function (x) { return statusOf(x) === 'enrolled'; });
+    var tiles = [['', enr.length, 'Enrolled', ''], ['over', att.over.length, 'Over the absence limit', '#B42318'], ['missed', Object.keys(att.missed).length, 'Missed ' + Math.max(1, Number(S.school.flag_days) || 2) + '+ days in a row', '#B7791F'],
+      ['behind', att.behind.length, 'Behind on hours', '#B7791F'], ['grad', Object.keys(att.grads).length, 'Graduating in 6 weeks', '#0F766E']];
+    if (filt.tile === undefined) filt.tile = '';
+    var more = [];
+    if (can('notices_send')) more.push('<button type="button" role="menuitem" id="bulkpr">Send progress reports<span>Email each student their hours</span></button>');
+    if (can('students_edit')) more.push('<a role="menuitem" href="#import/current">Import students<span>From a spreadsheet</span></a>');
+    more.push('<button type="button" role="menuitem" id="stprint">Print the list<span>What you see, as a page</span></button>');
+    var sem = S.school.semester_end && S.school.semester_end < today() ? ' · ' + esc(curSemName()) + ' ended ' + esc(C.fmtMD(S.school.semester_end)) : '';
+    main.innerHTML = '<div class="noprint">' + head('Students', enr.length + ' enrolled' + sem, '<div class="shact"><div class="smore"><button class="btn secondary" type="button" id="stmore" aria-haspopup="true" aria-expanded="false">More ▾</button><div class="smenu" id="stmenu" role="menu" hidden>' + more.join('') + '</div></div>' +
+      (can('students_edit') ? '<button class="btn" id="add" type="button">+ Add student</button>' : '') + '</div>') + '</div>' +
+      '<div class="stiles noprint">' + tiles.map(function (t) { return '<button type="button" class="stile' + (filt.tile === t[0] ? ' on' : '') + '" data-tile="' + t[0] + '"' + (t[0] && !t[1] ? ' disabled' : '') + '>' + (t[3] ? '<i style="background:' + t[3] + '"></i>' : '') + '<b>' + t[1] + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="stb noprint"><div class="ssrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search name or ID" aria-label="Search students" value="' + esc(filt.q) + '"></div>' +
+      '<div class="ssegc" role="group" aria-label="Class" id="fcs"></div><span class="sgrow"></span>' +
+      '<select id="fi" class="ssel" aria-label="Status">' + [['enrolled', 'Enrolled'], ['prospective', 'Prospective'], ['leave', 'On leave'], ['graduated', 'Graduated'], ['left', 'Dropped / left'], ['all', 'All']].map(function (o) {
         var n = S.students.filter(function (x) { return stMatch(x, o[0]); }).length;
         return '<option value="' + o[0] + '"' + (filt.st === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + n + ')</option>';
-      }).join('') + '</select></div></div>' +
-      '<section class="card"><div class="table-wrap"><table class="t" id="stable"><thead></thead><tbody id="rows"></tbody></table></div><div id="empty" class="muted" hidden style="padding:12px 0">No students match.</div></section>';
+      }).join('') + '</select>' + (isStaffLogin() && !support ? '<button class="btn secondary" id="stcols" type="button">Columns</button>' : '') + '</div>' +
+      '<section class="card stcard"><div class="table-wrap"><table class="t stt" id="stable"><thead></thead><tbody id="rows"></tbody></table></div><div id="empty" class="muted" hidden style="padding:16px 0">No students match.</div></section>' +
+      '<div class="sftr noprint" id="sftr"></div>';
+    function inTile(x) {
+      if (!filt.tile) return true;
+      if (filt.tile === 'over') return att.over.indexOf(x.id) !== -1;
+      if (filt.tile === 'missed') return !!att.missed[x.id];
+      if (filt.tile === 'behind') return att.behind.indexOf(x.id) !== -1;
+      if (filt.tile === 'grad') return !!att.grads[x.id];
+      return true;
+    }
     function draw() {
       var q = filt.q.toLowerCase();
-      var list = S.students.filter(function (s) {
-        if (!stMatch(s, filt.st)) return false;
-        if (filt.cls && s.class_id !== filt.cls) return false;
-        return !q || fullName(s).toLowerCase().indexOf(q) !== -1 || listName(s).toLowerCase().indexOf(q) !== -1 || String(s.student_code).toLowerCase().indexOf(q) !== -1;
+      var base = S.students.filter(function (x) {
+        if (!stMatch(x, filt.tile ? 'enrolled' : filt.st) || !inTile(x)) return false;
+        return !q || fullName(x).toLowerCase().indexOf(q) !== -1 || listName(x).toLowerCase().indexOf(q) !== -1 || String(x.student_code).toLowerCase().indexOf(q) !== -1;
       });
+      var cnt = function (id) { return base.filter(function (x) { return !id || x.class_id === id; }).length; };
+      document.getElementById('fcs').innerHTML = '<button type="button" data-fc=""' + (!filt.cls ? ' class="on"' : '') + '>All <em>' + cnt('') + '</em></button>' +
+        S.classes.filter(function (c) { return c.active !== false || filt.cls === c.id; }).map(function (c) { return '<button type="button" data-fc="' + c.id + '"' + (filt.cls === c.id ? ' class="on"' : '') + '><i style="background:' + classColor(c.id) + '"></i>' + esc(c.name.replace(/^Barbering /, '')) + ' <em>' + cnt(c.id) + '</em></button>'; }).join('');
+      main.querySelectorAll('[data-fc]').forEach(function (b) { b.onclick = function () { filt.cls = b.dataset.fc; draw(); }; });
+      var list = base.filter(function (x) { return !filt.cls || x.class_id === filt.cls; });
       list = sortBy(list, stuVal, ssort);
       if (!COLDEF[ssort.k] && ssort.k !== 'name') ssort.k = 'name';
       var th = document.querySelector('#stable thead'); th.outerHTML = sortHead(stuColsHead(), ssort);
       bindSort(document.getElementById('stable'), ssort, 'students', draw);
-      document.getElementById('rows').innerHTML = studentRows(list, stuCols());
+      document.getElementById('rows').innerHTML = studentRows(list, stuCols(), att);
       document.getElementById('empty').hidden = list.length > 0;
+      var t0 = tiles.find(function (t) { return t[0] === filt.tile; });
+      document.getElementById('sftr').innerHTML = '<span>Showing ' + list.length + ' of ' + base.length + (filt.tile ? ' · ' + esc(t0[2].toLowerCase()) + ' <button class="linkbtn" type="button" id="stclr">Show everyone</button>' : '') + '</span><span>Click a tile to see just those students</span>';
+      var cl = document.getElementById('stclr'); if (cl) cl.onclick = function () { filt.tile = ''; viewStudents(); };
       bindRows();
     }
+    main.querySelectorAll('[data-tile]').forEach(function (b) { b.onclick = function () { filt.tile = filt.tile === b.dataset.tile ? '' : b.dataset.tile; viewStudents(); }; });
     var scb = document.getElementById('stcols'); if (scb) scb.onclick = function () { prefsForm(); };
     document.getElementById('q').oninput = function () { filt.q = this.value; draw(); };
-    document.getElementById('fc').onchange = function () { filt.cls = this.value; draw(); };
-    document.getElementById('fi').onchange = function () { filt.st = this.value; draw(); };
+    document.getElementById('fi').onchange = function () { filt.st = this.value; filt.tile = ''; viewStudents(); };
     if (can('students_edit')) document.getElementById('add').onclick = function () { studentForm(null); };
-    var bp = document.getElementById('bulkpr'); if (bp) bp.onclick = bulkProgressForm;
+    var mb = document.getElementById('stmore'), mn = document.getElementById('stmenu');
+    mb.onclick = function (e) { e.stopPropagation(); mn.hidden = !mn.hidden; mb.setAttribute('aria-expanded', String(!mn.hidden)); };
+    document.addEventListener('click', function close(e) { if (!document.body.contains(mn)) { document.removeEventListener('click', close); return; } if (!mn.contains(e.target)) { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); } });
+    var bp = document.getElementById('bulkpr'); if (bp) bp.onclick = function () { mn.hidden = true; bulkProgressForm(); };
+    document.getElementById('stprint').onclick = function () { mn.hidden = true; window.print(); };
     draw();
   }
 
