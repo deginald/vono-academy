@@ -366,6 +366,53 @@ body { min-height: 100dvh; }
 .iroster { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
 .rh2 { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid var(--line); }
 .rh2 h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.rtabs2 { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 2px 0 16px; overflow-x: auto; }
+.rtabs2 button { border: 0; background: none; padding: 11px 14px; font: 500 14.5px Inter, sans-serif; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.rtabs2 button.on { color: #14213D; font-weight: 600; border-color: #14213D; }
+.rtabs2 button:focus-visible, .rmon button:focus-visible, .fchp button:focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+.rtool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rtool .sp { flex: 1; }
+.rmon { display: flex; align-items: center; gap: 6px; }
+.rmon button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 17px; color: #3B4660; cursor: pointer; }
+.rmon button:disabled { color: #C9CFD8; cursor: default; }
+.rmon select { border: 0; background: transparent; font: 700 16px Inter, sans-serif; color: #14213D; padding: 6px 4px; cursor: pointer; text-align: center; }
+.rtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.rtiles.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rtl { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rtl span { font-size: 13px; color: var(--muted); } .rtl b { font: 700 27px 'Space Grotesk', sans-serif; line-height: 1.15; } .rtl small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rwho { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rwho a { font-weight: 600; color: #14213D; text-decoration: none; } .rwho a:hover { text-decoration: underline; }
+.rwho small { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.rwho small i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.rbar { height: 7px; border-radius: 4px; background: #EBEEF2; overflow: hidden; } .rbar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); } .rbar i.lo { background: #B7791F; }
+.rbar + small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+table.rt { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.rt th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 10px 10px 9px; border-bottom: 1px solid var(--line); }
+table.rt td { padding: 10px; border-bottom: 1px solid #F0F2F5; vertical-align: middle; }
+table.rt .num { text-align: right; font-variant-numeric: tabular-nums; } table.rt td.num { font-weight: 600; } table.rt td.mu { color: var(--muted); font-weight: 500; }
+table.rt tfoot td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 700; font-size: 14.5px; }
+.rfoot { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.rchip { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.rchip.a { background: #FBF3E4; color: #8A5A10; } .rchip.t { background: #E7F3F1; color: #0F766E; } .rchip.r { background: #FCEDEB; color: #B42318; } .rchip.b { background: #EBF0FA; color: #3157A8; } .rchip.g { background: #EEF0F4; color: #5B6478; }
+.nprog { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 26px; margin-bottom: 14px; }
+.nprog .bg { font: 700 34px 'Space Grotesk', sans-serif; line-height: 1; white-space: nowrap; } .nprog .bg small { font: 500 16px Inter, sans-serif; color: var(--muted); }
+.nprog .sb { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nprog .tk { height: 10px; border-radius: 5px; background: #EEF0F4; display: flex; overflow: hidden; } .nprog .tk i { display: block; height: 100%; }
+.nprog .lg { display: flex; gap: 18px; font-size: 13px; color: #3B4660; flex-wrap: wrap; } .nprog .lg span { display: inline-flex; align-items: center; gap: 7px; } .nprog .lg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.fchp { display: flex; gap: 6px; flex-wrap: wrap; }
+.fchp button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font: 500 13px Inter, sans-serif; color: #3B4660; cursor: pointer; }
+.fchp button.on { background: #14213D; border-color: #14213D; color: #fff; }
+.fgrp { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.frow { display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0F2F5; }
+.frow:last-child { border-bottom: 0; }
+.ftl { position: relative; height: 8px; border-radius: 4px; background: #F1F3F6; }
+.ftl .c { position: absolute; top: 0; bottom: 0; background: #DDE3EB; border-radius: 4px; }
+.ftl .w { position: absolute; top: 0; bottom: 0; background: var(--teal); border-radius: 4px; min-width: 3px; } .ftl .w.out { background: #B7791F; }
+.ftl .x { position: absolute; top: -4px; width: 3px; height: 16px; background: #B42318; border-radius: 2px; }
+.ftx { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.frow .acts { display: flex; gap: 8px; }
+@media (max-width: 1000px) { .rtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .frow { grid-template-columns: 1fr; gap: 8px; } .nprog { flex-direction: column; align-items: stretch; gap: 12px; } }
+@media (max-width: 700px) { table.rt .hm { display: none; } .rtiles.c3 { grid-template-columns: 1fr 1fr; } table.rt td, table.rt th { padding-left: 6px; padding-right: 6px; } .rtool .sp { display: none; } }
 .svrw { display: grid; grid-template-columns: minmax(0, 1fr) 140px 100px; gap: 12px; align-items: center; padding: 6px 0; }
 .svrw .nm { font-size: 14px; font-weight: 500; }
 .svrw .nm small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 1px; }
@@ -1620,6 +1667,18 @@ body.kiosk main { padding: 20px 22px; }
   // Colors: one per class, and a soft one per student for their initials
   var CLS_COLORS = ['#0F766E', '#3157A8', '#6B3FA0', '#B7791F', '#B42318', '#3B4660'];
   var AV_COLORS = [['#E7F3F1', '#0F766E'], ['#EBF0FA', '#3157A8'], ['#F3EEFB', '#6B3FA0'], ['#FBF3E4', '#B7791F'], ['#FCEDEB', '#B42318'], ['#EEF0F4', '#3B4660']];
+  // Class buttons with counts (All · N, then one per class that has anyone)
+  function clsSegHtml(cur, list, attr) {
+    var cnt = {}; list.forEach(function (x) { cnt[x.class_id] = (cnt[x.class_id] || 0) + 1; });
+    return '<div class="ssegc" role="group" aria-label="Class"><button type="button" ' + attr + '=""' + (!cur ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All <em>' + list.length + '</em></button>' +
+      S.classes.filter(function (k) { return cnt[k.id] || cur === k.id; }).map(function (k) {
+        return '<button type="button" ' + attr + '="' + k.id + '"' + (cur === k.id ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><i style="background:' + classColor(k.id) + '"></i>' + esc(k.name) + ' <em>' + (cnt[k.id] || 0) + '</em></button>';
+      }).join('') + '</div>';
+  }
+  function whoCell(s, sub) {
+    return '<div class="rwho">' + avatar(s) + '<div style="min-width:0"><a href="#student/' + s.id + '">' + esc(s.last_name + ', ' + s.first_name) + '</a><small>' + (sub != null ? sub : '<i style="background:' + classColor(s.class_id) + '"></i>' + esc(S.classById[s.class_id] ? S.classById[s.class_id].name : 'No class')) + '</small></div></div>';
+  }
+  function rtile(k, v, sub, color) { return '<div class="rtl"><span>' + k + '</span><b' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>'; }
   function classColor(id) { var i = S.classes.findIndex(function (c) { return c.id === id; }); return i < 0 ? '#AEB5C2' : CLS_COLORS[i % CLS_COLORS.length]; }
   function avatar(s) { var h = 0, k = String(s.id); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; var c = AV_COLORS[h % AV_COLORS.length];
     return '<span class="sav" style="background:' + c[0] + ';color:' + c[1] + '" aria-hidden="true">' + esc(((s.first_name || '')[0] || '') + ((s.last_name || '')[0] || '')).toUpperCase() + '</span>'; }
@@ -2296,7 +2355,7 @@ body.kiosk main { padding: 20px 22px; }
   var MT_GRADES = ['Participation', 'Homework', 'Quiz', 'Test', 'Exams'];
   var MT_PROF = ['Punctuality', 'Professional Appearance', 'Communication', 'Client Interaction', 'Teamwork', 'Initiative', 'Workstation Cleanliness', 'Following Instructions', 'Time Management', 'Accountability'];
   var MT_FOLLOW = ['No Follow-Up Required', 'Follow-Up Conference Recommended', 'Attendance Improvement Plan Required', 'Academic Improvement Plan Required', 'Practical Skills Improvement Plan Required', 'Professionalism Improvement Plan Required'];
-  var mtFilt = { cls: '' };
+  var mtFilt = { cls: '', st: '' };
   // The report period: this semester, or the whole program when the school has no semester dates
   function mtPeriod(s) {
     var sc = S.school, pct = (Number(S.ns.midterm_pct) || 50) / 100, t = today();
@@ -2371,24 +2430,53 @@ body.kiosk main { padding: 20px 22px; }
     };
   }
 
+  // Shared list page for mid-term reports and report cards
+  function noticeListPage(o) {
+    var F = o.filt, keep = F.cls; F.cls = '';
+    var all = o.students(); F.cls = keep;
+    var list = o.students(), c = o.counts(list);
+    var info = list.map(function (s) {
+      var p = o.period(s), r = o.row(s, p.key);
+      var st = r && r.status === 'sent' ? 'sent' : r ? 'draft' : p.due ? 'none' : 'later';
+      return { s: s, p: p, r: r, st: st };
+    });
+    var shown = info.filter(function (x) { return !F.st || x.st === F.st; });
+    var later = info.filter(function (x) { return x.st === 'later'; }).length;
+    var nxt = o.next();
+    var pct = function (n) { return c.due ? (n * 100 / c.due).toFixed(1) : 0; };
+    var chip = function (x) {
+      return x.st === 'sent' ? '<span class="rchip t">Sent ' + C.fmtDate(C.localDate(new Date(x.r.sent_at), tz())) + '</span>'
+        : x.st === 'draft' ? '<span class="rchip b">Draft · ' + esc((x.r.updated_by_name || '').split(' ')[0]) + ' ' + C.fmtDate(C.localDate(new Date(x.r.updated_at), tz())) + '</span>'
+        : x.st === 'none' ? '<span class="rchip a">Not started</span>' : '<span class="rchip g">Not due yet' + (x.p.sem || !x.p.needHours ? '' : ' · at ' + x.p.needHours + ' hrs') + '</span>';
+    };
+    var hoursCell = function (s) {
+      var m = S.sum[s.id]; if (!m || !m.requiredHours) return '<span class="muted">—</span>';
+      var hp = Math.min(100, m.totalHours * 100 / m.requiredHours), wk = m.behindMinutes > 30 ? m.behindMinutes / 60 / (weeklyHours(s) || 1) : 0;
+      return '<div class="rbar"><i' + (wk >= 2 ? ' class="lo"' : '') + ' style="width:' + hp.toFixed(0) + '%"></i></div><small>' + Math.round(m.totalHours).toLocaleString('en-US') + ' of ' + Math.round(m.requiredHours).toLocaleString('en-US') + ' · ' + (m.behindMinutes > 30 ? C.hrs(m.behindMinutes) + ' hrs behind' : 'on schedule') + '</small>';
+    };
+    var stBtn = function (k, label, n) { return '<button type="button" data-nst="' + k + '"' + (F.st === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + (n != null ? ' · ' + n : '') + '</button>'; };
+    main.innerHTML = head(o.title, o.sub, nxt && can('notices_send') ? '<a class="btn" href="#' + o.route + '/' + nxt.id + '">Fill in next: ' + esc(nxt.first_name + ' ' + nxt.last_name) + '</a>' : '') +
+      (c.due ? '<div class="nprog"><div class="bg">' + c.sent + ' <small>of ' + c.due + ' sent</small></div><div class="sb"><div class="tk" role="img" aria-label="' + c.sent + ' sent, ' + c.draft + ' drafts, ' + c.none + ' not started"><i style="width:' + pct(c.sent) + '%;background:var(--teal)"></i><i style="width:' + pct(c.draft) + '%;background:#9DB4E0"></i></div>' +
+        '<div class="lg"><span><i style="background:var(--teal)"></i>Sent ' + c.sent + '</span><span><i style="background:#9DB4E0"></i>Drafts ' + c.draft + '</span><span><i style="background:#DDE3EB"></i>Not started ' + c.none + '</span>' + (later ? '<span class="muted">Not due yet ' + later + '</span>' : '') + '</div></div></div>' : '') +
+      '<div class="rtool"><div class="fchp" role="group" aria-label="Status">' + stBtn('', 'All', info.length) + stBtn('none', 'Not started', c.none) + stBtn('draft', 'Drafts', c.draft) + stBtn('sent', 'Sent', c.sent) + (later ? stBtn('later', 'Not due yet', later) : '') + '</div><span class="sp"></span>' + clsSegHtml(F.cls, all, 'data-ncls') + '</div>' +
+      '<section class="card" style="padding:6px 20px">' + (shown.length ? '<div class="table-wrap"><table class="rt"><thead><tr><th scope="col">Student</th><th scope="col" class="hm" style="width:24%">' + o.hoursLabel + '</th><th scope="col">Status</th><th scope="col" class="hm">' + o.lastLabel + '</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead><tbody>' +
+        shown.map(function (x) {
+          var b = x.st === 'sent' ? '<a class="btn secondary small" href="#' + o.route + '/' + x.s.id + '">View</a>' : x.st === 'draft' ? '<a class="btn secondary small" href="#' + o.route + '/' + x.s.id + '">Continue</a>' : x.st === 'none' ? '<a class="btn small" href="#' + o.route + '/' + x.s.id + '">Fill in</a>' : '<a class="btn secondary small" href="#' + o.route + '/' + x.s.id + '">Start early</a>';
+          return '<tr><td>' + whoCell(x.s, statusOf(x.s) === 'graduated' ? '<i style="background:' + classColor(x.s.class_id) + '"></i>' + esc(S.classById[x.s.class_id] ? S.classById[x.s.class_id].name : '') + ' · graduated' : null) + '</td><td class="hm">' + hoursCell(x.s) + '</td><td>' + chip(x) + '</td><td class="hm">' + o.last(x) + '</td><td style="text-align:right">' + b + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="muted" style="padding:16px 0">' + (F.st ? 'No one with this status' : o.empty) + (F.cls ? ' in this class' : '') + '.</div>') + '</section>';
+    main.querySelectorAll('[data-nst]').forEach(function (b) { b.onclick = function () { F.st = b.dataset.nst; o.redraw(); }; });
+    main.querySelectorAll('[data-ncls]').forEach(function (b) { b.onclick = function () { F.cls = b.dataset.ncls; o.redraw(); }; });
+  }
+  function weeklyHours(s) { var c = S.classById[s.class_id]; return c ? C.requiredMinutes(c) / 60 * ((c.days || []).length || 5) : 0; }
+
   function viewMidterms() {
     if (!S.midterms) { main.innerHTML = head('Mid-term reports', '') + '<section class="card"><div class="error-box">Run update-midterm.sql in Supabase to turn on mid-term reports.</div></section>'; return; }
-    var list = mtStudents(), c = mtCounts(list), sc = S.school;
-    var p0 = sc.semester_start && sc.semester_end ? mtPeriod({}) : null;
-    var sub = p0 ? esc(p0.label) + ' · drafts open ' + C.fmtDate(p0.opens) + ' (' + S.ns.midterm_pct + '% of the semester)' : 'Each student’s report opens at ' + S.ns.midterm_pct + '% of the hours needed to graduate';
-    main.innerHTML = head('Mid-term reports', sub) +
-      '<section class="card"><div class="toolbar" style="align-items:flex-end"><div class="field" style="max-width:260px"><label for="mtc">Class</label><select id="mtc"><option value="">All classes</option>' +
-      S.classes.map(function (k) { return '<option value="' + k.id + '"' + (mtFilt.cls === k.id ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div style="display:flex;gap:16px;font-size:15px;margin-left:auto;flex-wrap:wrap"><span><b>' + c.sent + '</b> sent</span><span><b>' + c.draft + '</b> drafts</span><span><b>' + c.none + '</b> not started</span>' + (list.length - c.due ? '<span><b>' + (list.length - c.due) + '</b> not due yet</span>' : '') + '</div></div>' +
-      (list.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>Class</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(function (s) {
-        var p = mtPeriod(s), r = mtRow(s, p.key), cls = S.classById[s.class_id];
-        var st = r && r.status === 'sent' ? '<span class="chip ok">Sent ' + C.fmtDate(C.localDate(new Date(r.sent_at), tz())) + '</span>'
-          : r ? '<span class="chip headsup">Draft · ' + esc(r.updated_by_name || '') + ' ' + C.fmtDate(C.localDate(new Date(r.updated_at), tz())) + '</span>'
-          : p.due ? '<span class="chip serious">Not started</span>' : '<span class="muted" style="font-size:14px">Not due yet' + (p.sem ? '' : ' (at ' + p.needHours + ' hrs)') + '</span>';
-        var btn = '<a class="btn ' + (r && r.status === 'sent' ? 'secondary ' : '') + 'small" href="#midterm/' + s.id + '">' + (r && r.status === 'sent' ? 'View' : r ? 'Continue' : p.due ? 'Fill in' : 'Start early') + '</a>';
-        return '<tr><td><a href="#student/' + s.id + '">' + esc(s.last_name + ', ' + s.first_name) + '</a></td><td>' + esc(cls ? cls.name : '—') + '</td><td>' + st + '</td><td style="text-align:right">' + btn + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<div class="muted">No enrolled students' + (mtFilt.cls ? ' in this class' : '') + '.</div>') + '</section>';
-    document.getElementById('mtc').onchange = function () { mtFilt.cls = this.value; viewMidterms(); };
+    var sc = S.school, p0 = sc.semester_start && sc.semester_end ? mtPeriod({}) : null;
+    var ov = { 'Satisfactory': 't', 'Needs Improvement': 'a', 'At Risk': 'r' };
+    noticeListPage({ title: 'Mid-term reports', route: 'midterm', filt: mtFilt, students: mtStudents, counts: mtCounts, period: mtPeriod, row: mtRow, next: function () { return mtNext(); }, redraw: viewMidterms,
+      sub: p0 ? esc(p0.label) + ' · drafts open ' + C.fmtDate(p0.opens) + ' (' + S.ns.midterm_pct + '% of the semester)' : 'Each student’s report opens at ' + S.ns.midterm_pct + '% of the hours needed to graduate',
+      hoursLabel: 'Hours', lastLabel: 'Overall', empty: 'No enrolled students',
+      last: function (x) { var v = x.r && x.r.data && x.r.data.overall; return v ? '<span class="rchip ' + (ov[v] || 'g') + '">' + esc(v) + '</span>' : '<span class="muted">—</span>'; } });
   }
 
   function viewMidterm(id) {
@@ -2497,7 +2585,7 @@ body.kiosk main { padding: 20px 22px; }
   }
 
   // ---------- End of course report cards ----------
-  var rcFilt = { cls: '' };
+  var rcFilt = { cls: '', st: '' };
   function rcLetter(g) { return g >= 90 ? 'A' : g >= 80 ? 'B' : g >= 70 ? 'C' : g >= 60 ? 'D' : 'F'; }
   function rcPeriod(s) {
     var sc = S.school, t = today(), st = statusOf(s);
@@ -2563,22 +2651,15 @@ body.kiosk main { padding: 20px 22px; }
 
   function viewReportcards() {
     if (!S.reportcards) { main.innerHTML = head('Report cards', '') + '<section class="card"><div class="error-box">Run update-reportcards.sql in Supabase to turn on report cards.</div></section>'; return; }
-    var list = rcStudents(), c = rcCounts(list), sc = S.school;
-    var sub = sc.semester_start && sc.semester_end ? esc(sc.semester_name || 'This semester') + ' · report cards open ' + C.fmtDate(addDaysStr(sc.semester_end, -(Number(S.ns.reportcard_days) || 0))) : 'A report card opens when a student graduates';
-    main.innerHTML = head('Report cards', sub) +
-      '<section class="card"><div class="toolbar" style="align-items:flex-end"><div class="field" style="max-width:260px"><label for="rcc">Class</label><select id="rcc"><option value="">All classes</option>' +
-      S.classes.map(function (k) { return '<option value="' + k.id + '"' + (rcFilt.cls === k.id ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div style="display:flex;gap:16px;font-size:15px;margin-left:auto;flex-wrap:wrap"><span><b>' + c.sent + '</b> sent</span><span><b>' + c.draft + '</b> drafts</span><span><b>' + c.none + '</b> not started</span>' + (list.length - c.due ? '<span><b>' + (list.length - c.due) + '</b> not due yet</span>' : '') + '</div></div>' +
-      (list.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>Grade</th><th></th></tr></thead><tbody>' + list.map(function (s) {
-        var p = rcPeriod(s), r = rcRow(s, p.key), cls = S.classById[s.class_id];
-        var st = r && r.status === 'sent' ? '<span class="chip ok">Sent ' + C.fmtDate(C.localDate(new Date(r.sent_at), tz())) + '</span>'
-          : r ? '<span class="chip headsup">Draft · ' + esc(r.updated_by_name || '') + ' ' + C.fmtDate(C.localDate(new Date(r.updated_at), tz())) + '</span>'
-          : p.due ? '<span class="chip serious">Not started</span>' : '<span class="muted" style="font-size:14px">Not due yet</span>';
-        var gr = r && r.data && r.data.final != null && r.data.final !== '' ? r.data.final + '% (' + esc(r.data.letter || '') + ')' + (r.status === 'sent' ? ' · ' + esc(r.data.result || '') : '') : '—';
-        var btn = '<a class="btn ' + (r && r.status === 'sent' ? 'secondary ' : '') + 'small" href="#reportcard/' + s.id + '">' + (r && r.status === 'sent' ? 'View' : r ? 'Continue' : p.due ? 'Fill in' : 'Start early') + '</a>';
-        return '<tr><td><a href="#student/' + s.id + '">' + esc(s.last_name + ', ' + s.first_name) + '</a>' + (statusOf(s) === 'graduated' ? ' <span class="muted" style="font-size:13px">(graduated)</span>' : '') + '</td><td>' + esc(cls ? cls.name : '—') + '</td><td>' + st + '</td><td>' + gr + '</td><td style="text-align:right">' + btn + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<div class="muted">No students' + (rcFilt.cls ? ' in this class' : '') + '.</div>') + '</section>';
-    document.getElementById('rcc').onchange = function () { rcFilt.cls = this.value; viewReportcards(); };
+    var sc = S.school;
+    noticeListPage({ title: 'Report cards', route: 'reportcard', filt: rcFilt, students: rcStudents, counts: rcCounts, period: rcPeriod, row: rcRow, next: function () { return rcNext(); }, redraw: viewReportcards,
+      sub: sc.semester_start && sc.semester_end ? esc(sc.semester_name || 'This semester') + ' · report cards open ' + C.fmtDate(addDaysStr(sc.semester_end, -(Number(S.ns.reportcard_days) || 0))) : 'A report card opens when a student graduates',
+      hoursLabel: 'Hours', lastLabel: 'Grade', empty: 'No students',
+      last: function (x) {
+        var d = x.r && x.r.data; if (!d || d.final == null || d.final === '') return '<span class="muted">—</span>';
+        var res = x.r.status === 'sent' ? d.result || '' : '';
+        return '<b style="font-variant-numeric:tabular-nums">' + d.final + '%</b> <span class="muted">' + esc(d.letter || '') + '</span>' + (res ? ' <span class="rchip ' + (res === 'Passed' ? 't' : res === 'Did not pass' ? 'r' : 'g') + '" style="margin-left:4px">' + esc(res) + '</span>' : '');
+      } });
   }
 
   function viewReportcard(id) {
@@ -3394,20 +3475,52 @@ body.kiosk main { padding: 20px 22px; }
 
   // ---------- Flags ----------
   function viewFlags() {
-    var t = tz();
+    var t = tz(), auto = S.autoFlags.slice().sort(function (a, b) { return a.in_at < b.in_at ? 1 : -1; });
+    var hm = function (iso) { var x = new Date(iso); var p = new Intl.DateTimeFormat('en-US', { timeZone: t, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(x); var g = function (k) { return Number((p.find(function (q) { return q.type === k; }) || {}).value || 0); }; return g('hour') * 60 + g('minute'); };
+    var info = auto.map(function (p) {
+      var s = S.studentById[p.student_id], d = C.localDate(new Date(p.in_at), t), c = s ? classOnFor(s)(d) : null;
+      var a = hm(p.in_at), z = hm(p.out_at); if (z < a) z = 1440;
+      var cs = c ? C.timeToMin(c.start_time) : null, ce = c ? C.timeToMin(c.end_time) : null;
+      var outside = c ? (a >= ce || z <= cs) : false;
+      return { p: p, s: s, d: d, c: c, a: a, z: z, cs: cs, ce: ce, outside: outside };
+    });
+    var groups = [], gmap = {};
+    info.forEach(function (x) { if (!gmap[x.d]) { gmap[x.d] = []; groups.push(x.d); } gmap[x.d].push(x); });
+    var outN = info.filter(function (x) { return x.outside; }).length;
+    var fmtM = function (m) { var h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + ':' + ('0' + mm).slice(-2) + ' ' + (h < 12 ? 'AM' : 'PM'); };
+    var row = function (x) {
+      var lo = Math.min(x.a, x.cs != null ? x.cs : x.a) - 30, hi = Math.max(x.z, x.ce != null ? x.ce : x.z) + 30; lo = Math.max(0, lo); hi = Math.min(1440, hi);
+      var sp = Math.max(60, hi - lo), L = function (m) { return ((m - lo) / sp * 100).toFixed(1) + '%'; }, W = function (a2, b2) { return ((b2 - a2) / sp * 100).toFixed(1) + '%'; };
+      var hrs = (x.z - x.a) / 60;
+      return '<div class="frow">' + (x.s ? whoCell(x.s, '<i style="background:' + classColor(x.s.class_id) + '"></i>' + esc(x.c ? x.c.name + ' · ' + fmtM(x.cs) + '–' + fmtM(x.ce) : 'No class that day')) : '<div>Unknown student</div>') +
+        '<div><div class="ftl" aria-hidden="true">' + (x.c ? '<span class="c" style="left:' + L(x.cs) + ';width:' + W(x.cs, x.ce) + '"></span>' : '') + '<span class="w' + (x.outside ? ' out' : '') + '" style="left:' + L(x.a) + ';width:' + W(x.a, x.z) + '"></span><span class="x" style="left:calc(' + L(x.z) + ' - 1px)"></span></div>' +
+        '<div class="ftx">' + (x.outside ? '<span class="rchip r" style="margin-right:6px">Outside class hours</span>' : '') + 'In ' + C.fmtTime(x.p.in_at, t) + ' · clocked out automatically ' + C.fmtTime(x.p.out_at, t) + ' · ' + (Math.round(hrs * 10) / 10) + ' hrs</div></div>' +
+        '<div class="acts"><button class="btn secondary small" data-fix="' + x.p.id + '" type="button">Fix time</button><button class="btn secondary small" data-ok="' + x.p.id + '" type="button">Looks right</button></div></div>';
+    };
     main.innerHTML = head('Flags to review', 'Auto clock-outs and time changes that need a second look') +
-      '<section class="card"><h2>Auto clock-outs</h2>' + (S.autoFlags.length ? S.autoFlags.map(function (p) {
-        var s = S.studentById[p.student_id];
-        return '<div class="flag"><div><div class="t">' + esc(fullName(s)) + '</div><div class="d">' + C.fmtDate(C.localDate(new Date(p.in_at), t)) + ' · In ' + C.fmtTime(p.in_at, t) + ', clocked out automatically at ' + C.fmtTime(p.out_at, t) + '</div></div>' +
-          '<div class="row" style="flex:0 0 auto"><button class="btn secondary small" data-fix="' + p.id + '" type="button">Fix time</button><button class="btn small" data-ok="' + p.id + '" type="button">Looks right</button></div></div>';
-      }).join('') : '<div class="muted">Nothing to review.</div>') + '</section>' +
-      '<section class="card"><h2>Time changes</h2>' + (S.editFlags.length ? S.editFlags.map(function (e) {
+      '<div class="rtiles c3">' + rtile('Auto clock-outs', auto.length, auto.length ? 'oldest ' + C.fmtDate(info[info.length - 1].d) : 'nothing to review') +
+        rtile('Outside class hours', outN, outN ? 'clocked in when their class wasn’t meeting' : 'none', outN ? '#B42318' : '') +
+        rtile('Time changes', S.editFlags.length, S.editFlags.length ? 'made by staff, waiting for a look' : 'nothing to review') + '</div>' +
+      '<section class="card" style="padding:4px 20px 10px"><h2 style="margin:14px 0 0;font-size:17px">Auto clock-outs</h2>' + (groups.length ? groups.map(function (d) {
+        var g = gmap[d], clean = g.filter(function (x) { return !x.outside; });
+        return '<div class="fgrp"><span>' + C.fmtDate(d) + ' · ' + g.length + ' auto clock-out' + (g.length === 1 ? '' : 's') + '</span>' + (clean.length > 1 ? '<button class="btn secondary small" type="button" data-okall="' + d + '" style="color:var(--teal)">All ' + clean.length + ' look right</button>' : '') + '</div>' + g.map(row).join('');
+      }).join('') : '<div class="muted" style="padding:12px 0">Nothing to review.</div>') +
+      (groups.length ? '<div class="rfoot" style="margin:6px 0 4px">The gray band is the class day. Teal is the time counted, amber when it falls outside the class. The red tick is the automatic clock-out.</div>' : '') + '</section>' +
+      '<section class="card" style="padding:4px 20px 10px"><h2 style="margin:14px 0 4px;font-size:17px">Time changes</h2>' + (S.editFlags.length ? S.editFlags.map(function (e) {
         var s = S.studentById[e.student_id];
-        return '<div class="flag"><div><div class="t">' + esc(fullName(s)) + '</div><div class="d">' + esc(editWhat(e)) + '<br>' + editDetail(e) + '</div></div>' +
-          '<button class="btn small" data-rev="' + e.id + '" type="button">Mark reviewed</button></div>';
-      }).join('') : '<div class="muted">Nothing to review.</div>') + '</section>';
+        return '<div class="frow">' + (s ? whoCell(s) : '<div>Unknown student</div>') + '<div style="font-size:14px"><b style="font-weight:600">' + esc(editWhat(e)) + '</b><div class="ftx" style="margin-top:2px">' + editDetail(e) + '</div></div>' +
+          '<div class="acts"><button class="btn secondary small" data-rev="' + e.id + '" type="button">Mark reviewed</button></div></div>';
+      }).join('') : '<div class="muted" style="padding:8px 0 10px">Nothing to review.</div>') + '</section>';
     main.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = function () { review('auto', b.dataset.ok); }; });
     main.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { review('edit', b.dataset.rev); }; });
+    main.querySelectorAll('[data-okall]').forEach(function (b) {
+      b.onclick = async function () {
+        var ids = gmap[b.dataset.okall].filter(function (x) { return !x.outside; }).map(function (x) { return x.p.id; });
+        b.disabled = true; b.textContent = 'Saving…';
+        for (var i = 0; i < ids.length; i++) { var r = await sb.rpc('va_review_flag', { p_kind: 'auto', p_id: ids[i] }); if (r.error) { VA.toast(VA.errText(r.error), true); break; } }
+        reload('flags');
+      };
+    });
     main.querySelectorAll('[data-fix]').forEach(function (b) {
       b.onclick = function () {
         var p = S.autoFlags.find(function (x) { return x.id === b.dataset.fix; });
@@ -4375,9 +4488,10 @@ body.kiosk main { padding: 20px 22px; }
     var months = [];
     var base = today().slice(0, 7).split('-').map(Number);
     for (var i = 0; i < 18; i++) months.push(new Date(Date.UTC(base[0], base[1] - 1 - i, 1)).toISOString().slice(0, 7));
-    var clsSel = '<div class="field" style="max-width:220px"><label for="rc">Class</label><select id="rc"><option value="">All classes</option>' + S.classes.map(function (c) { return '<option value="' + c.id + '"' + (rep.cls === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
+    var clsSel = clsSegHtml(rep.cls || '', S.students.filter(function (x) { var st = statusOf(x); return st === 'enrolled' || st === 'leave'; }), 'data-rcls');
     main.innerHTML = '<div class="noprint">' + head('Reports', '') + '</div>' +
-      '<div class="toolbar noprint"><div class="seg" role="tablist"><button type="button" data-rt="hours" class="' + (rep.tab === 'hours' ? 'on' : '') + '">Monthly hours</button><button type="button" data-rt="services" class="' + (rep.tab === 'services' ? 'on' : '') + '">Services progress</button><button type="button" data-rt="semester" class="' + (rep.tab === 'semester' ? 'on' : '') + '">Semester close-out</button><button type="button" data-rt="outcomes" class="' + (rep.tab === 'outcomes' ? 'on' : '') + '">Outcomes</button>' + (tuitionOn() ? '<button type="button" data-rt="tuition" class="' + (rep.tab === 'tuition' ? 'on' : '') + '">Tuition</button>' : '') + '<button type="button" data-rt="forms" class="' + (rep.tab === 'forms' ? 'on' : '') + '">State forms</button>' + (can('staff') && empOn() ? '<button type="button" data-rt="employees" class="' + (rep.tab === 'employees' ? 'on' : '') + '">Employee hours</button>' : '') + '</div></div>' +
+      '<div class="rtabs2 noprint" role="tablist">' + [['hours', 'Monthly hours'], ['services', 'Services progress'], ['semester', 'Semester close-out'], ['outcomes', 'Outcomes']].concat(tuitionOn() ? [['tuition', 'Tuition']] : []).concat([['forms', 'State forms']]).concat(can('staff') && empOn() ? [['employees', 'Employee hours']] : []).map(function (x) {
+        return '<button type="button" role="tab" data-rt="' + x[0] + '" aria-selected="' + (rep.tab === x[0]) + '"' + (rep.tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
@@ -4386,11 +4500,11 @@ body.kiosk main { padding: 20px 22px; }
     if (rep.tab === 'outcomes') { setPageOrient('landscape'); await viewOutcomes(body); return; }
     if (rep.tab === 'employees') { setPageOrient('portrait'); await viewEmpHours(body, null); return; }
     function tools(extra) {
-      var paper = rep.tab !== 'services' ? '' : '<div class="field" style="flex:0 0 auto"><label>Paper</label><div class="seg" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait" class="' + (rep.orient === 'portrait' ? 'on' : '') + '">Portrait</button><button type="button" data-or="landscape" class="' + (rep.orient === 'landscape' ? 'on' : '') + '">Landscape</button></div></div>';
-      return '<div class="toolbar noprint" style="align-items:flex-end">' + extra + clsSel + paper + '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="rp" type="button">Print</button><button class="btn" id="rx" type="button">Download Excel</button></div></div>';
+      var paper = rep.tab !== 'services' ? '' : '<div class="ssegc" role="group" aria-label="Paper orientation"><button type="button" data-or="portrait"' + (rep.orient === 'portrait' ? ' class="on"' : '') + '>Portrait</button><button type="button" data-or="landscape"' + (rep.orient === 'landscape' ? ' class="on"' : '') + '>Landscape</button></div>';
+      return '<div class="rtool noprint">' + extra + clsSel + '<span class="sp"></span>' + paper + '<button class="btn secondary" id="rp" type="button">Print</button><button class="btn secondary" id="rx" type="button">Download Excel</button></div>';
     }
     function bindTools(sheetName, header, rows, fileName) {
-      document.getElementById('rc').onchange = function () { rep.cls = this.value; viewReports(); };
+      main.querySelectorAll('[data-rcls]').forEach(function (b) { b.onclick = function () { rep.cls = b.dataset.rcls; viewReports(); }; });
       document.getElementById('rp').onclick = function () { window.print(); };
       main.querySelectorAll('[data-or]').forEach(function (b) { b.onclick = function () { rep.orient = b.dataset.or; try { localStorage.setItem('va_svc_orient', rep.orient); } catch (e) {} viewReports(); }; });
       setPageOrient(rep.tab === 'services' ? rep.orient : rep.tab === 'semester' ? 'landscape' : 'portrait');
@@ -4409,7 +4523,7 @@ body.kiosk main { padding: 20px 22px; }
       if (!sems.length) { body.innerHTML = '<h2 style="margin:0 0 6px">Semester close-out</h2><div class="muted">Set semester dates in School settings to use this report.</div>'; return; }
       if (!rep.sem || !sems.some(function (x) { return x.key === rep.sem; })) rep.sem = sems[0].key;
       var sem = sems.find(function (x) { return x.key === rep.sem; });
-      var semSel = '<div class="field" style="max-width:300px"><label for="rsem">Semester</label><select id="rsem">' + sems.map(function (x) { return '<option value="' + x.key + '"' + (x.key === rep.sem ? ' selected' : '') + '>' + esc(x.name) + (x.current ? ' (current)' : '') + ' · ' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + '</option>'; }).join('') + '</select></div>';
+      var semSel = '<div class="field" style="max-width:340px"><label for="rsem" class="sr-only">Semester</label><select id="rsem">' + sems.map(function (x) { return '<option value="' + x.key + '"' + (x.key === rep.sem ? ' selected' : '') + '>' + esc(x.name) + (x.current ? ' (current)' : '') + ' · ' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + '</option>'; }).join('') + '</select></div>';
       var s0 = C.zoned(sem.start_date, '00:00', t).toISOString(), s1 = C.zoned(sem.end_date, '23:59', t).toISOString();
       var allP = await VA.fetchAll(function () { return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,source').gte('in_at', s0).lte('in_at', s1).order('in_at'); });
       var allL = await VA.fetchAll(function () { return sb.from('va_service_logs').select('student_id,qty,logged_at').eq('carried', false).gte('logged_at', s0).lte('logged_at', s1); });
@@ -4447,11 +4561,11 @@ body.kiosk main { padding: 20px 22px; }
       var grads = srows.filter(function (r) { return /^Graduated/.test(r.status); }).length, leftN = srows.filter(function (r) { return r.left; }).length;
       var h1 = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
       var chip = function (r) { return !r.result ? '' : r.result === 'Passed' ? '<span class="chip ok">Passed</span>' : r.result === 'Did not pass' ? '<span class="chip serious">Did not pass</span>' : r.result === 'Incomplete' ? '<span class="chip">Incomplete</span>' : '<span class="chip headsup">' + esc(r.result) + '</span>'; };
-      var box = function (k, v, sub) { return '<div style="background:var(--bg);border-radius:12px;padding:12px 14px"><div class="muted" style="font-size:12px;font-weight:600">' + k + '</div><div style="font:700 22px \'Space Grotesk\',sans-serif">' + v + '</div><div class="muted" style="font-size:13px">' + sub + '</div></div>'; };
+      var box = function (k, v, sub) { return rtile(k, v, sub); };
       var sub = C.fmtDate(sem.start_date) + ' – ' + C.fmtDate(sem.end_date) + ' · ' + (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' students · absence limit ' + limitH + ' hrs';
       body.innerHTML = tools(semSel) + phead('Semester Close-out Report: ' + sem.name, sub) +
         '<h2 class="noprint" style="margin:6px 0 2px">Semester close-out: ' + esc(sem.name) + '</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">' + sub + (sem.current ? ' · so far' : '') + '</div>' +
-        '<div class="noprint" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px">' +
+        '<div class="noprint rtiles" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' +
           box('Students', srows.length, (srows.length - leftN) + ' finished · ' + leftN + ' left') + box('Hours attended', Math.round(tot.att).toLocaleString('en-US'), (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled') +
           box('Over the absence limit', over, 'limit ' + limitH + ' hrs') + box('Passed', passed + ' of ' + withG.length, avg ? 'average ' + avg + '%' : 'no report cards yet') + box('Graduated', grads, 'this semester') + '</div>' +
         '<div class="printonly" style="font-size:9pt;margin-bottom:6px"><b>' + Math.round(tot.att).toLocaleString('en-US') + '</b> hours attended (' + (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled) · <b>' + over + '</b> over absence limit · <b>' + passed + ' of ' + withG.length + '</b> passed' + (avg ? ' · avg ' + avg + '%' : '') + ' · <b>' + grads + '</b> graduated</div>' +
@@ -4474,23 +4588,46 @@ body.kiosk main { padding: 20px 22px; }
       });
       if (location.hash.slice(1).split('/')[0] !== 'reports' || rep.tab !== 'hours') return;
       var by = {}; ps.forEach(function (p) { (by[p.student_id] = by[p.student_id] || []).push(p); });
-      // Everyone enrolled at any point in the month
-      var rows = list.filter(function (x) {
+      // Everyone enrolled at any point in the month, with the hours their class was scheduled (through today for this month)
+      var upto = b[1] < today() ? b[1] : today(), curMonth = b[1] >= today();
+      var hrows = list.filter(function (x) {
         if (x.start_date > b[1]) return false;
         var st = statusOf(x);
+        if (st === 'prospective') return false;
         if (st === 'enrolled' || st === 'leave') return true;
         return x.status_date && x.status_date >= b[0];
-      }).map(function (x) { return [x.last_name + ', ' + x.first_name, Math.round(hoursBetween(x, by[x.id] || [], b[0], b[1]) / 6) / 10]; })
-        .sort(function (a, b2) { return a[0] < b2[0] ? -1 : 1; });
-      var total = rows.reduce(function (n, r) { return n + r[1]; }, 0);
-      body.innerHTML = tools('<div class="field" style="max-width:220px"><label for="rm">Month</label><select id="rm">' + months.map(function (ym) { return '<option value="' + ym + '"' + (ym === rep.ym ? ' selected' : '') + '>' + monthLabel(ym) + '</option>'; }).join('') + '</select></div>') +
-        phead('Hours attended: ' + monthLabel(rep.ym), (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + rows.length + ' student' + (rows.length === 1 ? '' : 's')) +
-        '<h2 class="noprint" style="margin:6px 0 2px">Hours attended: ' + monthLabel(rep.ym) + '</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">' + esc(S.school.name) + (rep.cls ? ' · ' + esc(S.classById[rep.cls].name) : '') + ' · ' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</div>' +
-        '<div class="table-wrap"><table class="t" style="max-width:560px"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Hours attended</th></tr></thead><tbody>' +
-        rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + r[1].toFixed(1) + '</td></tr>'; }).join('') +
-        '<tr><td style="font-weight:700">Total</td><td class="num" style="font-weight:700">' + total.toFixed(1) + '</td></tr></tbody></table></div>' +
-        '<div class="muted" style="font-size:13px;margin-top:10px">Hours attended = clocked hours that month (after lunch rules) plus online-day credit.</div>';
+      }).map(function (x) {
+        var st = statusOf(x), stop = st !== 'enrolled' && st !== 'leave' && x.status_date ? addDaysStr(x.status_date, -1) : upto;
+        if (stop > upto) stop = upto;
+        var from = x.start_date > b[0] ? x.start_date : b[0], on = classOnFor(x), sch = 0;
+        for (var d = from; d <= stop; d = addDaysStr(d, 1)) { var c = on(d); if (!c) continue; if (C.isClassDay(d, c, S.school)) sch += C.requiredMinutes(c); sch += (C.onlineHours(d, c, S.school) || 0) * 60; }
+        return { s: x, att: Math.round(hoursBetween(x, by[x.id] || [], b[0], b[1]) / 6) / 10, sch: Math.round(sch / 6) / 10 };
+      }).sort(function (a, b2) { return byName(a.s, b2.s); });
+      var rows = hrows.map(function (r) { return [r.s.last_name + ', ' + r.s.first_name, r.att]; });
+      var total = hrows.reduce(function (n, r) { return n + r.att; }, 0), tsch = hrows.reduce(function (n, r) { return n + r.sch; }, 0);
+      var low = hrows.filter(function (r) { return r.sch > 0 && r.att > 0 && r.att / r.sch < 0.75; }), none = hrows.filter(function (r) { return r.att === 0 && r.sch > 0; });
+      var mi = months.indexOf(rep.ym);
+      var monNav = '<div class="rmon"><button type="button" id="rmp" aria-label="Month before"' + (mi >= months.length - 1 ? ' disabled' : '') + '>‹</button><label for="rm" class="sr-only">Month</label><select id="rm">' + months.map(function (ym) { return '<option value="' + ym + '"' + (ym === rep.ym ? ' selected' : '') + '>' + monthLabel(ym) + '</option>'; }).join('') + '</select><button type="button" id="rmn" aria-label="Next month"' + (mi <= 0 ? ' disabled' : '') + '>›</button></div>';
+      var h1 = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+      body.innerHTML = tools(monNav) +
+        phead('Hours attended: ' + monthLabel(rep.ym), (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + hrows.length + ' student' + (hrows.length === 1 ? '' : 's')) +
+        '<div class="rtiles noprint">' + rtile('Hours attended', h1(total), hrows.length + ' student' + (hrows.length === 1 ? '' : 's') + (curMonth ? ' so far' : '')) +
+          rtile('Average per student', hrows.length ? h1(total / hrows.length) : '—', hrows.length && tsch ? 'of ' + h1(tsch / hrows.length) + ' scheduled' + (curMonth ? ' so far' : '') : 'no class days') +
+          rtile('Below 75% of schedule', low.length, 'student' + (low.length === 1 ? '' : 's'), low.length ? '#B7791F' : '') +
+          rtile('No hours this month', none.length, none.length ? esc(none.slice(0, 3).map(function (r) { return r.s.first_name + ' ' + r.s.last_name; }).join(', ') + (none.length > 3 ? ' and ' + (none.length - 3) + ' more' : '')) : 'everyone came in', none.length ? '#B42318' : '') + '</div>' +
+        (hrows.length ? '<div class="table-wrap screenonly"><table class="rt"><thead><tr><th scope="col">Student</th><th scope="col" class="hm" style="width:34%">Toward ' + (curMonth ? 'the schedule so far' : 'this month’s schedule') + '</th><th scope="col" class="num">Scheduled</th><th scope="col" class="num">Attended</th></tr></thead><tbody>' +
+          hrows.map(function (r) {
+            var pc = r.sch ? Math.min(100, r.att * 100 / r.sch) : 0;
+            return '<tr><td>' + whoCell(r.s) + '</td><td class="hm">' + (r.att === 0 && r.sch > 0 ? '<span class="rchip r">No hours this month</span>' : r.sch ? '<div class="rbar"><i' + (pc < 75 ? ' class="lo"' : '') + ' style="width:' + pc.toFixed(0) + '%"></i></div>' : '<span class="muted" style="font-size:13px">No class days</span>') + '</td>' +
+              '<td class="num mu">' + h1(r.sch) + '</td><td class="num"' + (r.att === 0 ? ' style="color:var(--muted)"' : '') + '>' + h1(r.att) + '</td></tr>';
+          }).join('') + '</tbody><tfoot><tr><td>Total · ' + hrows.length + ' student' + (hrows.length === 1 ? '' : 's') + '</td><td class="hm"></td><td class="num mu">' + h1(tsch) + '</td><td class="num">' + h1(total) + '</td></tr></tfoot></table></div>' : '<div class="muted">No students this month.</div>') +
+        '<div class="printonly"><table class="t" style="max-width:560px"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Hours attended</th></tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + r[1].toFixed(1) + '</td></tr>'; }).join('') +
+          '<tr><td style="font-weight:700">Total</td><td class="num" style="font-weight:700">' + total.toFixed(1) + '</td></tr></tbody></table></div>' +
+        '<div class="rfoot">Hours attended are clocked hours that month, after lunch rules, plus online-day credit. Scheduled is the student’s class days that month' + (curMonth ? ' through today' : '') + ', not counting days the school was closed.</div>';
       document.getElementById('rm').onchange = function () { rep.ym = this.value; viewReports(); };
+      document.getElementById('rmp').onclick = function () { if (mi < months.length - 1) { rep.ym = months[mi + 1]; viewReports(); } };
+      document.getElementById('rmn').onclick = function () { if (mi > 0) { rep.ym = months[mi - 1]; viewReports(); } };
       bindTools('Hours ' + rep.ym, ['Student', 'Hours attended'], rows.concat([['Total', Math.round(total * 10) / 10]]), 'Hours attended ' + monthLabel(rep.ym) + '.xlsx');
     } else {
       var types = S.stypes.filter(function (x) { return Number(x.required) > 0; });
@@ -4506,8 +4643,8 @@ body.kiosk main { padding: 20px 22px; }
         '</tbody></table><div style="font-size:8.5pt;color:#444;margin-top:6px">' + (land ? 'Each box: completed / required.' : 'Numbers are services completed.') + ' Shaded boxes = requirement met. Students furthest behind are listed first.</div></div>';
       body.innerHTML = tools('') + phead('Services progress', (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' enrolled student' + (srows.length === 1 ? '' : 's')) + ptable +
         '<h2 class="noprint" style="margin:6px 0 2px">Services progress</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">Completed / required, enrolled students, furthest behind first</div>' +
-        (types.length ? '<div class="table-wrap screenonly"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-          srows.map(function (r) { return '<tr data-sid="' + r.s.id + '" style="cursor:pointer"><td>' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td class="num" style="font-weight:700">' + r.pct + '%</td>' + r.cells.map(function (c) { return '<td class="num">' + c[0] + ' / ' + c[1] + '</td>'; }).join('') + '</tr>'; }).join('') +
+        (types.length ? '<div class="table-wrap screenonly"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          srows.map(function (r) { return '<tr data-sid="' + r.s.id + '" style="cursor:pointer"><td style="min-width:220px">' + whoCell(r.s) + '</td><td style="min-width:120px"><div style="display:flex;align-items:center;gap:8px"><div class="rbar" style="flex:1"><i' + (r.pct < 50 ? ' class="lo"' : '') + ' style="width:' + r.pct + '%"></i></div><b style="font-variant-numeric:tabular-nums">' + r.pct + '%</b></div></td>' + r.cells.map(function (c) { return '<td class="num">' + c[0] + ' / ' + c[1] + '</td>'; }).join('') + '</tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="muted">No required services are set up yet.</div>');
       body.querySelectorAll('tr[data-sid]').forEach(function (tr) { tr.onclick = function () { location.hash = 'student/' + tr.dataset.sid; }; });
       bindTools('Services', ['Student', 'Overall %'].concat(types.map(function (ty) { return ty.name; })),
