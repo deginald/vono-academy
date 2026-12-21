@@ -366,6 +366,68 @@ body { min-height: 100dvh; }
 .iroster { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
 .rh2 { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid var(--line); }
 .rh2 h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.rbare { display: block; }
+.empcard { padding: 18px 20px; }
+@media print { .empcard { border: 0; padding: 0; } }
+.sfrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto 34px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0F2F5; }
+.sfrow:last-child { border-bottom: 0; }
+.sfic { width: 44px; height: 44px; border-radius: 10px; background: #EBF0FA; color: #3157A8; display: flex; align-items: center; justify-content: center; font: 700 11.5px Inter, sans-serif; letter-spacing: .02em; } .sfic.g { background: #EEF0F4; color: #5B6478; }
+.sfdrop { border: 1.5px dashed #C9D0DC; border-radius: 14px; padding: 22px; text-align: center; background: #FAFBFC; font-size: 14.5px; color: var(--muted); cursor: pointer; display: block; }
+.sfdrop b { color: var(--teal); } .sfdrop span { display: block; font-size: 12.5px; margin-top: 6px; }
+.sfdrop.ov, .sfdrop:hover { border-color: var(--teal); background: #F3FAF8; } .sfdrop.has { border-style: solid; border-color: var(--teal); }
+.sfdrop:focus-within { outline: 3px solid #14213D; outline-offset: 2px; }
+@media (max-width: 700px) { .sfrow { grid-template-columns: 44px minmax(0, 1fr) 34px; } .sfrow > span:nth-child(3), .sfrow .sfact { grid-column: 2 / 3; } }
+.otile2 { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; gap: 16px; align-items: center; min-width: 0; }
+.otile2 > div > span { font-size: 13px; color: var(--muted); display: block; } .otile2 > div > b { display: block; font: 700 20px 'Space Grotesk', sans-serif; margin: 2px 0; } .otile2 small { display: block; font-size: 12.5px; color: var(--muted); }
+.oring { position: relative; width: 92px; height: 92px; flex: 0 0 auto; } .otile2 .oring b { position: absolute; margin: 0; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 21px 'Space Grotesk', sans-serif; }
+.rtl, .otile2 { break-inside: avoid; }
+.svgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start; }
+.svcard { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; }
+.svh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.svh input { flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 9px; padding: 6px 8px; margin-left: -8px; font: 700 17px Inter, sans-serif; color: #14213D; background: transparent; }
+.svh input:hover { border-color: var(--line); } .svh input:focus { border-color: var(--teal); outline: none; background: #fff; }
+.svh .tot { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.svr2 { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 30px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F2F5; }
+.svr2.dg { opacity: .45; } .svr2.ov { box-shadow: inset 0 2px 0 var(--teal); }
+.svr2 .hd { color: #C2C8D2; cursor: grab; font-size: 13px; letter-spacing: -2px; user-select: none; }
+.svr2 > input { min-height: 38px; border: 1px solid transparent; border-radius: 9px; padding: 0 8px; font: 500 14.5px Inter, sans-serif; color: #14213D; background: transparent; min-width: 0; }
+.svr2 > input:hover { border-color: var(--line); } .svr2 > input:focus { border-color: var(--teal); outline: none; background: #fff; }
+.svr2 .rm { width: 30px; height: 30px; border: 0; background: none; font-size: 18px; color: #9AA3B5; cursor: pointer; border-radius: 8px; } .svr2 .rm:hover { background: #FCEDEB; color: #B42318; }
+.stp { display: flex; align-items: center; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; height: 36px; background: #fff; }
+.stp button { width: 32px; height: 100%; border: 0; background: none; color: #3B4660; font-size: 17px; cursor: pointer; } .stp button:hover { background: #F5F6F8; }
+.stp input { width: 50px; height: 100%; border: 0; border-left: 1px solid #EEF0F4; border-right: 1px solid #EEF0F4; text-align: center; font: 600 14.5px Inter, sans-serif; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.stp input::-webkit-outer-spin-button, .stp input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#svbar { margin-top: 16px; }
+@media (max-width: 700px) { .svgrid { grid-template-columns: 1fr; } }
+.setwrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; align-items: start; }
+.setnav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
+.setnav button { text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 10px; font: 500 14.5px Inter, sans-serif; color: #3B4660; cursor: pointer; }
+.setnav button:hover { background: rgba(20,33,61,.04); }
+.setnav button.on { background: #fff; color: #14213D; font-weight: 600; box-shadow: 0 1px 2px rgba(20,33,61,.08), 0 0 0 1px var(--line); }
+.setnav button:focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+.setbody { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding-bottom: 80px; }
+.setbody section.dirty .btn:not(.secondary):not(.small):not(.danger) { }
+.setbar { position: sticky; bottom: 16px; z-index: 20; background: #14213D; color: #fff; border-radius: 14px; padding: 12px 14px 12px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 16px 36px -12px rgba(20,33,61,.45); font-size: 14.5px; }
+.setbar .r { display: flex; gap: 8px; }
+.setbar .btn.secondary { background: transparent; color: #DCE1EA; border-color: #3B4660; }
+.setbar #setsave { background: #C9A24A; border-color: #C9A24A; color: #14213D; }
+.setbody input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 40px !important; height: 23px !important; min-width: 40px; border-radius: 12px; background: #D5DAE2; position: relative; cursor: pointer; flex: 0 0 auto; margin: 0; transition: background .15s; vertical-align: middle; }
+.setbody input[type=checkbox]::after { content: ''; position: absolute; left: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+.setbody input[type=checkbox]:checked { background: var(--teal); } .setbody input[type=checkbox]:checked::after { left: 20px; }
+.setbody input[type=checkbox]:focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+.setbody input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .setbody input[type=checkbox], .setbody input[type=checkbox]::after { transition: none; } }
+@media (max-width: 900px) { .setwrap { grid-template-columns: 1fr; } .setnav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; } .setnav button { white-space: nowrap; } }
+.utabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 18px; overflow-x: auto; }
+.utabs a { padding: 11px 14px; font: 500 14.5px Inter, sans-serif; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; white-space: nowrap; }
+.utabs a.on { color: #14213D; font-weight: 600; border-color: #14213D; }
+.utabs a:focus-visible { outline: 3px solid #14213D; outline-offset: -3px; }
+.rdm { position: relative; display: inline-block; }
+.rdots { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: #3B4660; font: 700 15px Inter, sans-serif; cursor: pointer; line-height: 1; }
+.rdots:hover { border-color: #C9D0DC; } .rdots:focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+.rdm .smenu { width: 220px; }
+.rchip.n { background: #14213D; color: #fff; }
+tr.off td { opacity: .6; } tr.lk td { background: #FFF7F7; }
 .rtabs2 { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 2px 0 16px; overflow-x: auto; }
 .rtabs2 button { border: 0; background: none; padding: 11px 14px; font: 500 14.5px Inter, sans-serif; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
 .rtabs2 button.on { color: #14213D; font-weight: 600; border-color: #14213D; }
@@ -833,10 +895,25 @@ body.kiosk main { padding: 20px 22px; }
   new MutationObserver(function () { navTidy(); }).observe(document.getElementById('mbody'), { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true });
   navTidy();
   function tabsHtml(list, cur) {
-    return '<div class="seg noprint" role="tablist" style="margin-bottom:16px;width:fit-content;max-width:100%">' + list.map(function (t) { return '<a href="' + t[0] + '" role="tab"' + (t[0] === cur ? ' class="on" aria-selected="true"' : '') + '>' + t[1] + '</a>'; }).join('') + '</div>';
+    return '<div class="utabs noprint" role="tablist">' + list.map(function (t) { return '<a href="' + t[0] + '" role="tab"' + (t[0] === cur ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + t[1] + '</a>'; }).join('') + '</div>';
   }
   function setupTabs(cur) { return can('settings') && can('services_setup') ? tabsHtml([['#settings', 'School settings'], ['#services', 'Required services']], cur) : ''; }
-  function staffTabs(cur) { return can('staff') && empOn() ? tabsHtml([['#staff', 'Logins'], ['#schedule', 'Work schedule']], cur) : ''; }
+  function staffTabs(cur) { return can('staff') && empOn() ? tabsHtml([['#staff', 'Logins'], ['#staff/employees', 'Employees'], ['#schedule', 'Work schedule']], cur) : ''; }
+  // ⋯ row menus: a button.rdots followed by a .smenu
+  function bindDots(root) {
+    root.querySelectorAll('.rdots').forEach(function (b) {
+      var mn = b.nextElementSibling;
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var open = mn.hidden;
+        root.querySelectorAll('.rdm .smenu').forEach(function (x) { x.hidden = true; }); root.querySelectorAll('.rdots').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+        mn.hidden = !open; b.setAttribute('aria-expanded', String(open));
+        if (open) { var f = mn.querySelector('button,a'); if (f) f.focus(); }
+      };
+      mn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { mn.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
+    });
+    if (!root._dotsDoc) { root._dotsDoc = true; document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.rdm')) root.querySelectorAll('.rdm .smenu').forEach(function (x) { x.hidden = true; }); }); }
+  }
   var HIDE = {
     students_edit: '#add, #ed', students_inactive: '#act', time_fix: '#addt, [data-edit], [data-fix], [data-del], [data-excuse], [data-unexcuse]', writeups: '#wu', notices_send: '#prs, #bulkpr, #mtb, #mtfill, #rcb, #rcfill',
     online_credit: '[data-remove], [data-restore]', services_log: 'a[href^="#log"]', services_fix: '[data-fixsvc]', flags_review: '[data-ok], [data-rev]'
@@ -2827,26 +2904,37 @@ body.kiosk main { padding: 20px 22px; }
     var fills = [];
     try { fills = VA.must(await sb.from('va_state_form_fills').select('id,form_id,student_id,label,created_by_name,created_at').order('created_at', { ascending: false }).limit(25)); } catch (e) {}
     if (location.hash.slice(1).split('/')[0] !== 'reports' || rep.tab !== 'forms') return;
-    var chip = function (f) { return f.status === 'ready' ? '<span class="chip ok">Ready</span>' : f.status === 'returned' ? '<span class="chip serious">Sent back</span>' : '<span class="chip headsup">Being set up</span>'; };
-    body.innerHTML = '<h2 style="margin:0 0 4px">State forms</h2><div class="muted" style="font-size:14px;margin-bottom:12px">Upload a blank form from your state board. Vono Academy support sets it up so it fills in from your records, usually within a few days.</div>' +
-      (fs.length ? '<div style="display:flex;flex-direction:column;gap:8px">' + fs.map(function (f) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap"><div><div style="font-weight:600">' + esc(f.name) + '</div>' +
-          '<div class="muted" style="font-size:13px">' + (f.per === 'month' ? 'One per month' : 'One per student') + ' · ' + (f.status === 'ready' ? 'ready ' + C.fmtDate(C.localDate(new Date(f.ready_at), tz())) : 'uploaded ' + C.fmtDate(C.localDate(new Date(f.created_at), tz())) + (f.uploaded_by_name ? ' by ' + esc(f.uploaded_by_name) : '')) + '</div>' +
-          (f.status === 'returned' && f.note ? '<div style="font-size:14px;margin-top:4px;color:var(--red)">Note from Vono Academy: ' + esc(f.note) + '</div>' : '') + '</div>' +
-          '<div style="display:flex;gap:8px;align-items:center">' + chip(f) + (f.status === 'ready' ? (f.per === 'month' ? '<button class="btn small" data-fill="' + f.id + '" type="button">Fill in</button>' : '<span class="muted" style="font-size:13px">Fill in from a student’s page</span>') : '') +
-          '<button class="btn secondary small" data-sfrm="' + f.id + '" type="button" aria-label="Remove ' + esc(f.name) + '">Remove</button></div></div>';
-      }).join('') + '</div>' : '<div class="muted">No state forms yet.</div>') +
-      '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:600">Upload a blank form</div>' +
-      '<div class="row"><div class="field"><label for="sfn">Form name</label><input id="sfn" placeholder="For example: Monthly Attendance Report"></div>' +
-      '<div class="field" style="max-width:240px"><label for="sfp">Who’s on it</label><select id="sfp"><option value="month">The class, one per month</option><option value="student">One student</option></select></div></div>' +
-      '<div class="row" style="align-items:center"><input id="sff" type="file" accept=".pdf,.doc,.docx,application/pdf" style="flex:1"><button class="btn" id="sfu" type="button" style="flex:0 0 auto">Upload</button></div>' +
-      '<div class="muted" style="font-size:13px">Use the board’s blank form, not one that’s filled in. PDF works best; Word is fine too. 10 MB at most.</div><div class="error-box" id="sfe" hidden></div></div>' +
-      (fills.length ? '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><div style="font-weight:600;margin-bottom:8px">History</div><div class="table-wrap"><table class="t"><thead><tr><th>Form</th><th>For</th><th>Filled</th><th></th></tr></thead><tbody>' +
+    var chip = function (f) { return f.status === 'ready' ? '<span class="rchip t">Ready to fill in</span>' : f.status === 'returned' ? '<span class="rchip r">Sent back</span>' : '<span class="rchip a">Being set up</span>'; };
+    var ext = function (f) { var m = /\.([a-z0-9]+)$/i.exec(f.file_name || ''); return m ? m[1].slice(0, 4).toUpperCase() : 'PDF'; };
+    body.innerHTML = '<div class="muted" style="font-size:14px;margin-bottom:12px">Upload a blank form from your state board. Vono Academy support sets it up so it fills in from your records, usually within a few days.</div>' +
+      (fs.length ? '<section class="card" style="padding:4px 20px;margin-bottom:14px">' + fs.map(function (f) {
+        return '<div class="sfrow"><span class="sfic' + (f.status === 'ready' ? '' : ' g') + '" aria-hidden="true">' + esc(ext(f)) + '</span><div style="min-width:0"><div style="font-weight:600">' + esc(f.name) + '</div>' +
+          '<div class="muted" style="font-size:13px">' + (f.per === 'month' ? 'The class, one per month' : 'One student') + ' · ' + (f.status === 'ready' ? 'ready ' + C.fmtDate(C.localDate(new Date(f.ready_at), tz())) : 'uploaded ' + C.fmtDate(C.localDate(new Date(f.created_at), tz())) + (f.uploaded_by_name ? ' by ' + esc(f.uploaded_by_name) : '')) + '</div>' +
+          (f.status === 'returned' && f.note ? '<div style="font-size:13.5px;margin-top:4px;color:var(--red)">Note from Vono Academy: ' + esc(f.note) + '</div>' : '') + '</div>' +
+          '<span>' + chip(f) + '</span><span class="sfact">' + (f.status === 'ready' ? (f.per === 'month' ? '<button class="btn small" data-fill="' + f.id + '" type="button">Fill in</button>' : '<span class="muted" style="font-size:13px">Fill in from a student’s page</span>') : f.status === 'returned' ? '' : '<span class="muted" style="font-size:13px">Usually a few days</span>') + '</span>' +
+          '<div class="rdm"><button type="button" class="rdots" aria-haspopup="true" aria-expanded="false" aria-label="More for ' + esc(f.name) + '">⋯</button><div class="smenu" role="menu" hidden><button type="button" role="menuitem" class="dz" data-sfrm="' + f.id + '">Remove form</button></div></div></div>';
+      }).join('') + '</section>' : '<section class="card" style="margin-bottom:14px"><div class="muted">No state forms yet. Upload your board’s blank forms below.</div></section>') +
+      '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:17px">Upload a blank form</h2>' +
+      '<label class="sfdrop" id="sfdrop" for="sff"><input id="sff" type="file" accept=".pdf,.doc,.docx,application/pdf" class="sr-only"><b id="sffn">Choose a file</b> or drag it here<span>Use the board’s blank form, not one that’s filled in. PDF works best; Word is fine too. 10 MB at most.</span></label>' +
+      '<div class="row" style="align-items:flex-end"><div class="field"><label for="sfn">Form name</label><input id="sfn" placeholder="For example: Monthly Attendance Report"></div>' +
+      '<div class="field" style="flex:0 0 auto"><span style="font-size:14px;font-weight:600;color:#3B4660;margin-bottom:6px;display:block" id="sfpl">Who’s on it</span><div class="ssegc" role="group" aria-labelledby="sfpl"><button type="button" data-sfp="month" class="on" aria-pressed="true">The class, one per month</button><button type="button" data-sfp="student" aria-pressed="false">One student</button></div><select id="sfp" hidden><option value="month">The class, one per month</option><option value="student">One student</option></select></div>' +
+      '<button class="btn" id="sfu" type="button" style="flex:0 0 auto">Upload</button></div><div class="error-box" id="sfe" hidden></div></section>' +
+      (fills.length ? '<div class="card" style="margin-top:14px"><h2 style="margin:0 0 8px;font-size:17px">Filled in recently</h2><div class="table-wrap"><table class="t"><thead><tr><th>Form</th><th>For</th><th>Filled</th><th></th></tr></thead><tbody>' +
         fills.map(function (x) {
           var f = fs.find(function (y) { return y.id === x.form_id; }), st = x.student_id && S.studentById[x.student_id];
           return '<tr><td>' + esc(f ? f.name : 'Removed form') + '</td><td>' + esc(st ? fullName(st) : x.label || '') + '</td><td>' + fmtDT(x.created_at) + ' · ' + esc(x.created_by_name || '') + '</td><td style="text-align:right">' + (f ? '<button class="btn secondary small" data-sfo="' + x.id + '" type="button">Open</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div></div>' : '');
     body.querySelectorAll('[data-fill]').forEach(function (b) { b.onclick = function () { monthPick(fs.find(function (f) { return f.id === b.dataset.fill; })); }; });
+    bindDots(body);
+    var sfp = document.getElementById('sfp'), sff = document.getElementById('sff'), drop = document.getElementById('sfdrop');
+    body.querySelectorAll('[data-sfp]').forEach(function (b) { b.onclick = function () { sfp.value = b.dataset.sfp; body.querySelectorAll('[data-sfp]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); }; });
+    sfp.onchange = function () { body.querySelectorAll('[data-sfp]').forEach(function (x) { var on = x.dataset.sfp === sfp.value; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); };
+    var showName = function () { var f = sff.files[0]; document.getElementById('sffn').textContent = f ? '\u2713 ' + f.name : 'Choose a file'; drop.classList.toggle('has', !!f);
+      var n = document.getElementById('sfn'); if (f && !n.value.trim()) n.value = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '); };
+    sff.onchange = showName;
+    ['dragenter', 'dragover'].forEach(function (k) { drop.addEventListener(k, function (e) { e.preventDefault(); drop.classList.add('ov'); }); });
+    ['dragleave', 'drop'].forEach(function (k) { drop.addEventListener(k, function () { drop.classList.remove('ov'); }); });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) { try { sff.files = e.dataTransfer.files; } catch (x) {} showName(); } });
     body.querySelectorAll('[data-sfo]').forEach(function (b) { b.onclick = function () { VA.openPdfWith(function () { return VA.notify('fillform', { fill_id: b.dataset.sfo }); }); }; });
     body.querySelectorAll('[data-sfrm]').forEach(function (b) {
       b.onclick = function () {
@@ -3410,10 +3498,17 @@ body.kiosk main { padding: 20px 22px; }
       return { name: c.name, rows: c.items.map(function (i) { return { id: i.id, name: i.name, required: i.required }; }) };
     });
     var removed = [];
-    main.innerHTML = setupTabs('#services') + head('Required services', 'The services students must complete, and how many of each',
-      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" id="addcat" type="button">Add category</button><button class="btn" id="svsave" type="button">Save services</button></div>') +
-      '<div class="error-box" id="sve" hidden></div><div id="svcats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px"></div>' +
-      '<div class="muted" style="font-size:13px">Removing a service hides it from the list. Services already logged for students are kept.</div>';
+    var dirty = false;
+    main.innerHTML = setupTabs('#services') + head('Required services', '<span id="svsub">The services students must complete, and how many of each</span>',
+      '<button class="btn secondary" id="addcat" type="button">Add category</button>') +
+      '<div class="error-box" id="sve" hidden></div><div id="svcats" class="svgrid"></div>' +
+      '<div class="muted" style="font-size:13px;margin-top:12px">Drag ⋮⋮ to change the order. Removing a service hides it from the list. Services already logged for students are kept.</div>' +
+      '<div class="setbar" id="svbar" hidden role="status"><span id="svmsg">Changes not saved</span><div class="r"><button type="button" class="btn secondary small" id="svundo">Undo</button><button type="button" class="btn small" id="svsave" style="background:#C9A24A;border-color:#C9A24A;color:#14213D">Save services</button></div></div>';
+    var markDirty = function () { dirty = true; document.getElementById('svbar').hidden = false; };
+    var subLine = function () {
+      var n = 0, tot = 0; cats.forEach(function (c) { c.rows.forEach(function (r) { n++; tot += Number(r.required || 0); }); });
+      document.getElementById('svsub').textContent = n ? n + ' service' + (n === 1 ? '' : 's') + ' · ' + tot.toLocaleString('en-US') + ' required in all' : 'The services students must complete, and how many of each';
+    };
     function draw() {
       var box = document.getElementById('svcats');
       if (!cats.length) {
@@ -3427,30 +3522,51 @@ body.kiosk main { padding: 20px 22px; }
         box.querySelectorAll('[data-std]').forEach(function (b) {
           b.onclick = function () {
             cats = STANDARD[b.dataset.std].map(function (c) { return { name: c[0], rows: c[1].map(function (n) { return { name: n, required: '' }; }) }; });
-            draw();
+            markDirty(); draw();
           };
         });
         return;
       }
+      var catTot = function (c) { return c.rows.reduce(function (a, r) { return a + Number(r.required || 0); }, 0); };
       box.innerHTML = cats.map(function (c, ci) {
-        return '<section class="card" style="display:flex;flex-direction:column;gap:8px">' +
-          '<div style="display:flex;gap:8px"><input data-cat="' + ci + '" aria-label="Category name" value="' + esc(c.name) + '" placeholder="Category name" style="flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:700 15px Inter,sans-serif;text-transform:uppercase;letter-spacing:0.04em"><button class="btn danger small" type="button" data-rmcat="' + ci + '">Remove category</button></div>' +
-          '<div style="display:flex;gap:10px;font-size:12px;font-weight:600;color:var(--muted)"><span style="flex:1">Service</span><span style="width:90px">Required</span><span style="width:36px"></span></div>' +
+        return '<section class="card svcard">' +
+          '<div class="svh"><input data-cat="' + ci + '" aria-label="Category name" value="' + esc(c.name) + '" placeholder="Category name"><span class="tot" data-ctot="' + ci + '">' + catTot(c) + ' required</span>' +
+          '<div class="rdm"><button type="button" class="rdots" aria-haspopup="true" aria-expanded="false" aria-label="Category actions">⋯</button><div class="smenu" role="menu" hidden><button type="button" role="menuitem" data-addrow="' + ci + '">Add a service</button><button type="button" role="menuitem" class="dz" data-rmcat="' + ci + '">Remove category</button></div></div></div>' +
           c.rows.map(function (r, ri) {
-            return '<div style="display:flex;gap:10px;align-items:center"><input data-rn="' + ci + '.' + ri + '" aria-label="Service name" value="' + esc(r.name) + '" style="flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid var(--field);padding:0 10px;font:500 15px Inter,sans-serif">' +
-              '<input data-rq="' + ci + '.' + ri + '" aria-label="Required count for ' + esc(r.name) + '" type="number" min="0" value="' + esc(r.required === '' ? '' : r.required) + '" style="width:90px;min-height:40px;border-radius:10px;border:1px solid var(--field);padding:0 10px;font:600 15px Inter,sans-serif">' +
-              '<button type="button" aria-label="Remove ' + esc(r.name) + '" data-rmrow="' + ci + '.' + ri + '" style="width:36px;height:36px;border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer">×</button></div>';
+            return '<div class="svr2" draggable="true" data-drag="' + ci + '.' + ri + '"><span class="hd" aria-hidden="true" title="Drag to reorder">⋮⋮</span><input data-rn="' + ci + '.' + ri + '" aria-label="Service name" value="' + esc(r.name) + '" placeholder="Service name">' +
+              '<div class="stp"><button type="button" data-st="-1" data-sq="' + ci + '.' + ri + '" aria-label="One fewer ' + esc(r.name) + '">−</button><input data-rq="' + ci + '.' + ri + '" aria-label="Required count for ' + esc(r.name) + '" type="number" min="0" inputmode="numeric" value="' + esc(r.required === '' ? '' : r.required) + '"><button type="button" data-st="1" data-sq="' + ci + '.' + ri + '" aria-label="One more ' + esc(r.name) + '">+</button></div>' +
+              '<button type="button" class="rm" aria-label="Remove ' + esc(r.name) + '" data-rmrow="' + ci + '.' + ri + '">×</button></div>';
           }).join('') +
-          '<button class="linkbtn" type="button" data-addrow="' + ci + '" style="align-self:flex-start;padding-top:4px">+ Add service</button></section>';
+          '<button class="linkbtn" type="button" data-addrow="' + ci + '" style="align-self:flex-start;padding-top:6px;font-size:13.5px">+ Add service</button></section>';
       }).join('');
-      box.querySelectorAll('[data-cat]').forEach(function (i) { i.oninput = function () { cats[+i.dataset.cat].name = i.value; }; });
-      box.querySelectorAll('[data-rn]').forEach(function (i) { var p = i.dataset.rn.split('.'); i.oninput = function () { cats[+p[0]].rows[+p[1]].name = i.value; }; });
-      box.querySelectorAll('[data-rq]').forEach(function (i) { var p = i.dataset.rq.split('.'); i.oninput = function () { cats[+p[0]].rows[+p[1]].required = i.value; }; });
-      box.querySelectorAll('[data-rmrow]').forEach(function (b) { var p = b.dataset.rmrow.split('.'); b.onclick = function () { var r = cats[+p[0]].rows.splice(+p[1], 1)[0]; if (r.id) removed.push(r.id); draw(); }; });
-      box.querySelectorAll('[data-rmcat]').forEach(function (b) { b.onclick = function () { cats.splice(+b.dataset.rmcat, 1)[0].rows.forEach(function (r) { if (r.id) removed.push(r.id); }); draw(); }; });
-      box.querySelectorAll('[data-addrow]').forEach(function (b) { b.onclick = function () { cats[+b.dataset.addrow].rows.push({ name: '', required: '' }); draw(); }; });
+      bindDots(box); subLine();
+      var setTot = function (ci) { var el = box.querySelector('[data-ctot="' + ci + '"]'); if (el) el.textContent = catTot(cats[ci]) + ' required'; subLine(); };
+      box.querySelectorAll('[data-cat]').forEach(function (i) { i.oninput = function () { cats[+i.dataset.cat].name = i.value; markDirty(); }; });
+      box.querySelectorAll('[data-rn]').forEach(function (i) { var p = i.dataset.rn.split('.'); i.oninput = function () { cats[+p[0]].rows[+p[1]].name = i.value; markDirty(); }; });
+      box.querySelectorAll('[data-rq]').forEach(function (i) { var p = i.dataset.rq.split('.'); i.oninput = function () { cats[+p[0]].rows[+p[1]].required = i.value; setTot(+p[0]); markDirty(); }; });
+      box.querySelectorAll('[data-sq]').forEach(function (b) { var p = b.dataset.sq.split('.'); b.onclick = function () {
+        var r = cats[+p[0]].rows[+p[1]], v = Math.max(0, Number(r.required || 0) + Number(b.dataset.st)); r.required = v;
+        box.querySelector('[data-rq="' + b.dataset.sq + '"]').value = v; setTot(+p[0]); markDirty(); }; });
+      box.querySelectorAll('[data-rmrow]').forEach(function (b) { var p = b.dataset.rmrow.split('.'); b.onclick = function () { var r = cats[+p[0]].rows.splice(+p[1], 1)[0]; if (r.id) removed.push(r.id); markDirty(); draw(); }; });
+      box.querySelectorAll('[data-rmcat]').forEach(function (b) { b.onclick = function () { if (!confirm('Remove this category and its services? Services already logged for students are kept.')) return; cats.splice(+b.dataset.rmcat, 1)[0].rows.forEach(function (r) { if (r.id) removed.push(r.id); }); markDirty(); draw(); }; });
+      box.querySelectorAll('[data-addrow]').forEach(function (b) { b.onclick = function () { cats[+b.dataset.addrow].rows.push({ name: '', required: '' }); markDirty(); draw(); var ins = box.querySelectorAll('[data-rn^="' + b.dataset.addrow + '."]'); if (ins.length) ins[ins.length - 1].focus(); }; });
+      // Drag to reorder inside a category
+      var from = null;
+      box.querySelectorAll('[data-drag]').forEach(function (row) {
+        row.addEventListener('dragstart', function (e) { if (e.target.tagName === 'INPUT') { e.preventDefault(); return; } from = row.dataset.drag; row.classList.add('dg'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', from); } catch (x) {} });
+        row.addEventListener('dragend', function () { row.classList.remove('dg'); box.querySelectorAll('.ov').forEach(function (x) { x.classList.remove('ov'); }); });
+        row.addEventListener('dragover', function (e) { if (!from || from.split('.')[0] !== row.dataset.drag.split('.')[0]) return; e.preventDefault(); row.classList.add('ov'); });
+        row.addEventListener('dragleave', function () { row.classList.remove('ov'); });
+        row.addEventListener('drop', function (e) {
+          e.preventDefault(); if (!from) return;
+          var a = from.split('.').map(Number), b2 = row.dataset.drag.split('.').map(Number); from = null;
+          if (a[0] !== b2[0] || a[1] === b2[1]) return;
+          var rows = cats[a[0]].rows, it = rows.splice(a[1], 1)[0]; rows.splice(b2[1], 0, it); markDirty(); draw();
+        });
+      });
     }
-    document.getElementById('addcat').onclick = function () { cats.push({ name: '', rows: [{ name: '', required: '' }] }); draw(); };
+    document.getElementById('svundo').onclick = function () { viewServicesSetup(); };
+    document.getElementById('addcat').onclick = function () { cats.push({ name: '', rows: [{ name: '', required: '' }] }); markDirty(); draw(); };
     document.getElementById('svsave').onclick = async function () {
       var e = document.getElementById('sve'); e.hidden = true;
       var sort = 0, ups = [], ins = [];
@@ -3797,14 +3913,20 @@ body.kiosk main { padding: 20px 22px; }
     var list = myEmp ? [myEmp] : (empCache || await loadEmployees()) || [];
     if (!myEmp && !list.length) { body.innerHTML = '<div class="muted">No employees yet. Add them on the <a href="#staff">Staff page</a>.</div>'; return; }
     var sel = myEmp ? myEmp.id : (rep.emp === undefined || rep.emp === null ? list[0].id : rep.emp);
-    body.innerHTML = '<div class="toolbar noprint" style="align-items:flex-end">' +
-      (myEmp ? '' : '<div class="field" style="max-width:240px"><label for="ee">Employee</label><select id="ee"><option value="all"' + (sel === 'all' ? ' selected' : '') + '>All employees</option>' + list.map(function (e) { return '<option value="' + e.id + '"' + (sel === e.id ? ' selected' : '') + '>' + esc(e.name) + (e.active ? '' : ' (off)') + '</option>'; }).join('') + '</select></div>') +
-      '<div class="field" style="max-width:170px"><label for="ef">From</label><input id="ef" type="date" value="' + emp.from + '"></div><div class="field" style="max-width:170px"><label for="et">To</label><input id="et" type="date" value="' + emp.to + '"></div>' +
-      '<div style="display:flex;gap:10px;margin-left:auto;flex-wrap:wrap"><button class="btn secondary" id="ep" type="button">Print</button>' + (myEmp ? '' : '<button class="btn" id="em" type="button">' + (sel === 'all' ? 'Email each person' : 'Email to ' + esc(((list.find(function (x) { return x.id === sel; }) || {}).name || '').split(' ')[0])) + '</button>') + '</div></div>' +
-      '<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;margin:6px 0 18px"><span class="muted">Quick picks:</span>' + [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']].map(function (k) { var q = quickRange(k[0]), on = q[0] === emp.from && q[1] === emp.to; return '<button type="button" class="qpick' + (on ? ' on' : '') + '" data-eq="' + k[0] + '"' + (on ? ' aria-pressed="true"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>' +
+    var QP = [['tw', 'This week'], ['lw', 'Last week'], ['l2', 'Last 2 weeks'], ['tm', 'This month'], ['lm', 'Last month']];
+    var curQ = (QP.find(function (k) { var q = quickRange(k[0]); return q[0] === emp.from && q[1] === emp.to; }) || [null])[0];
+    var selName = sel === 'all' ? '' : (((list.find(function (x) { return x.id === sel; }) || {}).name || '').split(' ')[0]);
+    body.innerHTML = '<div class="rtool noprint">' + (myEmp ? '' : '<div class="ssegc" role="group" aria-label="Employee">' + list.filter(function (e) { return e.active || e.id === sel; }).map(function (e) { return '<button type="button" data-ee="' + e.id + '"' + (sel === e.id ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(e.name) + (e.active ? '' : ' (off)') + '</button>'; }).join('') +
+        (list.length > 1 ? '<button type="button" data-ee="all"' + (sel === 'all' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All</button>' : '') + '</div>') +
+      '<span class="sp"></span><button class="btn secondary" id="ep" type="button">Print</button>' + (myEmp ? '' : '<button class="btn" id="em" type="button">' + (sel === 'all' ? 'Email each person' : 'Email to ' + esc(selName)) + '</button>') + '</div>' +
+      '<div class="rtool noprint"><div class="ssegc" role="group" aria-label="Quick picks">' + QP.map(function (k) { return '<button type="button" data-eq="' + k[0] + '"' + (curQ === k[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="sp"></span><span class="muted" style="font-size:13.5px">' + esc(C.fmtDate(emp.from)) + ' – ' + esc(C.fmtDate(emp.to)) + ' · </span><button type="button" class="linkbtn" id="echoose" aria-expanded="false" style="font-size:13.5px">Choose dates</button></div>' +
+      '<div class="rtool noprint" id="edates" hidden><div class="field" style="max-width:170px"><label for="ef">From</label><input id="ef" type="date" value="' + emp.from + '"></div><div class="field" style="max-width:170px"><label for="et">To</label><input id="et" type="date" value="' + emp.to + '"></div></div>' +
       '<div id="eout"><div class="loading">Loading…</div></div>';
     function again() { viewEmpHours(body, myEmp); }
-    var ee = document.getElementById('ee'); if (ee) ee.onchange = function () { rep.emp = this.value; again(); };
+    body.querySelectorAll('[data-ee]').forEach(function (b) { b.onclick = function () { rep.emp = b.dataset.ee; again(); }; });
+    var ech = document.getElementById('echoose'); ech.onclick = function () { var d = document.getElementById('edates'); d.hidden = !d.hidden; ech.setAttribute('aria-expanded', String(!d.hidden)); if (!d.hidden) document.getElementById('ef').focus(); };
+    if (!curQ) { document.getElementById('edates').hidden = false; ech.setAttribute('aria-expanded', 'true'); }
     document.getElementById('ef').onchange = function () { if (this.value) { emp.from = this.value; again(); } };
     document.getElementById('et').onchange = function () { if (this.value) { emp.to = this.value; again(); } };
     body.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function () { var q = quickRange(b.dataset.eq); emp.from = q[0]; emp.to = q[1]; again(); }; });
@@ -3816,7 +3938,15 @@ body.kiosk main { padding: 20px 22px; }
     var people = sel === 'all' ? data.employees.filter(function (e) { return e.active || data.punches.some(function (p) { return p.employee_id === e.id; }); }) : data.employees;
     var parts = people.map(function (e) { return { e: e, t: empTable(e, data.punches, emp.from, emp.to, editable && sel !== 'all', data.schedule) }; });
     out.innerHTML = (sel === 'all' ? '<div class="noprint muted" style="font-size:14px;margin-bottom:8px">' + people.length + ' employees · ' + h2(parts.reduce(function (a, p) { return a + p.t.res.total; }, 0)) + ' hours in all. Print gives one page per person; Email sends each person their own page.</div>' : '') +
-      parts.map(function (p) { return p.t.html; }).join('<div class="pagebreak"></div>') +
+      (sel !== 'all' && parts[0] ? (function () {
+        var r = parts[0].t.res, lim = Number(parts[0].e.week_limit) || 0, miss = 0;
+        r.days.forEach(function (d) { if (!d.entries.length && d.shift && d.date <= today()) miss++; });
+        var wk = r.weeks.slice(-2).reverse();
+        return '<div class="rtiles noprint" style="grid-template-columns:repeat(' + (1 + wk.length + (miss ? 1 : 0)) + ',minmax(0,1fr))">' + rtile('Total hours', h2(r.total), C.fmtDate(emp.from) + ' – ' + C.fmtDate(emp.to)) +
+          wk.map(function (w) { var over = lim && w.net > lim; return rtile('Week of ' + C.fmtDate(w.start).replace(/^[A-Za-z]+, /, ''), h2(w.net), lim ? 'of ' + lim + ' limit' + (over ? ' · <b style="color:#B42318">over</b>' : '') : w.days.length + ' day' + (w.days.length === 1 ? '' : 's'), over ? '#B42318' : ''); }).join('') +
+          (miss ? rtile('Scheduled, no clock-in', miss, 'day' + (miss === 1 ? '' : 's') + ' to check', '#B42318') : '') + '</div>';
+      })() : '') +
+      '<section class="card empcard">' + parts.map(function (p) { return p.t.html; }).join('<div class="pagebreak"></div>') + '</section>' +
       (editable && sel !== 'all' ? '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><span class="muted" style="font-size:14px">Missed a clock-out? Use Fix on that line. The original time and your note are kept.</span><button class="btn secondary" id="eadd" type="button">Add missed time</button></div>' : '');
     document.getElementById('ep').onclick = function () { window.print(); };
     var em = document.getElementById('em');
@@ -4495,8 +4625,9 @@ body.kiosk main { padding: 20px 22px; }
       '<section class="card" id="rbody"><div class="loading">Loading…</div></section>';
     main.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { rep.tab = b.dataset.rt; viewReports(); }; });
     var body = document.getElementById('rbody');
+    if (['forms', 'outcomes', 'tuition', 'employees'].indexOf(rep.tab) >= 0) { body.classList.remove('card'); body.classList.add('rbare'); }
     if (rep.tab === 'forms') { setPageOrient('portrait'); await viewStateForms(body); return; }
-    if (rep.tab === 'tuition' && tuitionOn()) { setPageOrient('portrait'); rep.tu = rep.tu || {}; await VATuition.report({ sb: sb, errText: VA.errText, studentById: S.studentById, state: rep.tu }, body); return; }
+    if (rep.tab === 'tuition' && tuitionOn()) { setPageOrient('portrait'); rep.tu = rep.tu || {}; await VATuition.report({ sb: sb, errText: VA.errText, studentById: S.studentById, state: rep.tu, whoCell: whoCell }, body); return; }
     if (rep.tab === 'outcomes') { setPageOrient('landscape'); await viewOutcomes(body); return; }
     if (rep.tab === 'employees') { setPageOrient('portrait'); await viewEmpHours(body, null); return; }
     function tools(extra) {
@@ -4943,6 +5074,63 @@ body.kiosk main { padding: 20px 22px; }
     VAConsent.settings({ sb: sb, toast: VA.toast, errText: VA.errText });
     VAAppts.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
     VATuition.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
+    settingsLayout();
+  }
+  // Settings: one section at a time with a list on the left, and a save bar when something changed
+  var setSec = null;
+  function settingsLayout() {
+    var secs = Array.prototype.filter.call(main.children, function (x) { return x.tagName === 'SECTION' && x.classList.contains('card'); });
+    if (secs.length < 2) return;
+    var NAMES = { clinicset: 'Clinic', consentset: 'Consent forms', apptset: 'Appointments', tuitionset: 'Tuition' };
+    var items = secs.map(function (sec, i) {
+      var h = sec.querySelector('h2'), name = NAMES[sec.id] || (h ? h.textContent.trim() : 'Section ' + (i + 1));
+      if (!sec.id) sec.id = 'setsec' + i;
+      return { sec: sec, name: name, key: name.toLowerCase().replace(/[^a-z]+/g, '-') };
+    });
+    var seen = {}; items.forEach(function (x) { if (seen[x.key]) x.key += '-' + x.sec.id; seen[x.key] = 1; });
+    var ORDER = ['Semesters', 'School', 'Classes', 'Notices', 'Clinic', 'Consent forms', 'Appointments', 'Tuition'];
+    items.sort(function (a, b) { var i = ORDER.indexOf(a.name), j = ORDER.indexOf(b.name); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    if (!setSec || !items.some(function (x) { return x.key === setSec; })) setSec = items[0].key;
+    var wrap = document.createElement('div'); wrap.className = 'setwrap';
+    var nav = document.createElement('nav'); nav.className = 'setnav'; nav.setAttribute('aria-label', 'Settings sections');
+    var body = document.createElement('div'); body.className = 'setbody';
+    items[0].sec.parentNode.insertBefore(wrap, items[0].sec);
+    wrap.appendChild(nav); wrap.appendChild(body);
+    items.forEach(function (x) { body.appendChild(x.sec); });
+    var bar = document.createElement('div'); bar.className = 'setbar'; bar.hidden = true; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span id="setbarmsg">Changes not saved</span><div class="r"><button type="button" class="btn secondary small" id="setundo">Undo</button><button type="button" class="btn small" id="setsave">Save</button></div>';
+    body.appendChild(bar);
+    var saveBtn = function (sec) {
+      var list = Array.prototype.filter.call(sec.querySelectorAll('button'), function (b) { return /^Save\b/.test(b.textContent.trim()) && !b.closest('.modal'); });
+      return list.length === 1 ? list[0] : null;
+    };
+    var showBar = function (on, sec) {
+      var b = on && sec ? saveBtn(sec) : null;
+      if (on && !b) on = false;
+      bar.hidden = !on;
+      items.forEach(function (x) { x.sec.classList.toggle('dirty', on && x.sec === sec); });
+      if (b) { document.getElementById('setsave').textContent = b.textContent.trim(); bar._btn = b; }
+    };
+    var draw = function () {
+      nav.innerHTML = items.map(function (x) { return '<button type="button" data-sk="' + x.key + '"' + (x.key === setSec ? ' class="on" aria-current="true"' : '') + '>' + esc(x.name) + '</button>'; }).join('');
+      items.forEach(function (x) { x.sec.hidden = x.key !== setSec; });
+      nav.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () {
+        if (!bar.hidden && !confirm('You have changes that aren’t saved. Leave this section without saving?')) return;
+        if (!bar.hidden) { viewSettings(); setSec = b.dataset.sk; return; }
+        setSec = b.dataset.sk; showBar(false); draw(); window.scrollTo(0, 0); }; });
+    };
+    draw();
+    items.forEach(function (x) {
+      var mark = function (e) { if (e.target.closest('.modal') || e.target.type === 'file') return; if (x.key === setSec) showBar(true, x.sec); };
+      x.sec.addEventListener('input', mark); x.sec.addEventListener('change', mark);
+    });
+    document.getElementById('setundo').onclick = function () { viewSettings(); };
+    document.getElementById('setsave').onclick = function () {
+      var b = bar._btn; if (!b) return;
+      var sec = b.closest('section');
+      showBar(false); b.click();
+      setTimeout(function () { if (sec && document.body.contains(sec) && sec.querySelector('.error-box:not([hidden])')) showBar(true, sec); }, 1500);
+    };
   }
   function consentEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school ? S.school.name : '', onDone: function () { if (after) after(); } }; }
   function needLine(t) {
@@ -5872,33 +6060,42 @@ body.kiosk main { padding: 20px 22px; }
     var est = inCohort.filter(function (s) { return schedOf(s).est; }).length;
     var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : null; };
     var tile = function (title, a, b, bench, sub) {
-      var p = pct(a, b), ok = p != null && p >= bench;
-      return '<div class="otile ' + (p == null ? '' : ok ? 'ok' : 'low') + '"><div class="label-caps">' + title + '</div><div class="onum">' + (p == null ? '—' : p + '%') + '</div><div class="d">' + a + ' of ' + b + ' ' + sub + '</div><div class="d">Minimum ' + bench + '% · ' + (p == null ? 'nothing to count yet' : ok ? 'meets' : 'below') + '</div></div>';
+      var p = pct(a, b), ok = p != null && p >= bench, col = p == null ? '#C9CFD8' : ok ? '#0F766E' : '#B7791F', arc = p == null ? 0 : Math.min(100, p) * 2.2619;
+      return '<div class="otile2"><div class="oring" role="img" aria-label="' + title + ' ' + (p == null ? 'not counted yet' : p + '%') + '"><svg viewBox="0 0 84 84" width="92" height="92" aria-hidden="true"><circle cx="42" cy="42" r="36" stroke="#EBEEF2" stroke-width="8" fill="none"/>' + (arc ? '<circle cx="42" cy="42" r="36" stroke="' + col + '" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="' + arc.toFixed(1) + ' 226.2" transform="rotate(-90 42 42)"/>' : '') + '</svg><b style="color:' + col + '">' + (p == null ? '—' : Math.round(p) + '%') + '</b></div>' +
+        '<div style="min-width:0"><span>' + title + '</span><b>' + a + ' of ' + b + '</b><small>' + sub + '</small><small>Minimum ' + bench + '% · ' + (p == null ? 'nothing to count yet' : ok ? '<span style="color:#0F766E;font-weight:600">meets it</span>' : '<span style="color:#B42318;font-weight:600">below</span>') + '</small></div></div>';
     };
+    var missN = inCohort.concat(exempted).filter(function (s) { var x = o(s); return schedOf(s).est || (statusOf(s) === 'graduated' && (!x.exam_status || !x.job_status || x.job_status === 'unknown')); }).length;
     var years = []; for (var y = thisYear; y >= thisYear - 6; y--) years.push(y);
     var rows = inCohort.concat(exempted);
     if (OUT.only) rows = rows.filter(function (s) { var x = o(s); return schedOf(s).est || (statusOf(s) === 'graduated' && (!x.exam_status || !x.job_status || x.job_status === 'unknown')); });
     rows.sort(function (a, b) { return (a.last_name + ' ' + a.first_name).localeCompare(b.last_name + ' ' + b.first_name); });
     var stText = function (s) { var st = statusOf(s); return st === 'graduated' ? 'Graduated ' + fmtShort(s.status_date) + (gradOk(s) ? '' : ' (after deadline)') : st === 'left' ? 'Left ' + fmtShort(s.status_date) : st === 'leave' ? 'On leave' : 'Still enrolled'; };
-    body.innerHTML = '<div class="toolbar noprint" style="align-items:flex-end"><div class="field" style="max-width:200px"><label for="oy">Scheduled to finish in</label><select id="oy">' + years.map(function (y) { return '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>' +
-      '<div class="field" style="max-width:230px"><label for="ow">Hours a week (for estimates)</label><input id="ow" type="number" min="5" max="60" value="' + OUT.weekly + '"></div>' +
-      '<label class="impchk" style="margin:0 0 10px"><input type="checkbox" id="oonly"' + (OUT.only ? ' checked' : '') + '> Show only students missing information</label>' +
-      '<div style="display:flex;gap:10px;margin-left:auto"><button class="btn secondary" id="ocsv" type="button">Download spreadsheet</button><button class="btn" id="oprint" type="button">Print / PDF</button></div></div>' +
+    var yi = years.indexOf(Y);
+    body.innerHTML = '<div class="rtool noprint"><span class="muted" style="font-size:13.5px">Scheduled to finish in</span><div class="rmon"><button type="button" id="oyp" aria-label="Year before"' + (yi >= years.length - 1 ? ' disabled' : '') + '>‹</button><label for="oy" class="sr-only">Year</label><select id="oy">' + years.map(function (y) { return '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><button type="button" id="oyn" aria-label="Next year"' + (yi <= 0 ? ' disabled' : '') + '>›</button></div>' +
+      '<span class="sp"></span><div class="rdm"><button type="button" class="rdots" aria-haspopup="true" aria-expanded="false" aria-label="More options">⋯</button><div class="smenu" role="menu" hidden style="width:280px;padding:12px"><label for="ow" style="font-size:13px;font-weight:600;color:#3B4660">Hours a week (for estimates)</label><input id="ow" type="number" min="5" max="60" value="' + OUT.weekly + '" style="width:100%;min-height:38px;margin-top:6px;border:1px solid var(--field);border-radius:9px;padding:0 10px"><span style="display:block;font-size:12px;color:var(--muted);margin-top:6px;font-weight:400">Used to estimate a scheduled graduation date when a student has no contract end date.</span></div></div>' +
+      '<button class="btn secondary" id="oprint" type="button">Print / PDF</button><button class="btn secondary" id="ocsv" type="button">Download spreadsheet</button></div>' +
       '<h2 style="margin:0">Outcomes for students scheduled to finish in ' + Y + '</h2><div class="muted" style="font-size:14px;margin-bottom:12px">Counted the NACCAS way: graduation, state board and jobs count through Nov 30, ' + (Y + 1) + '. Check these against your annual report instructions before filing.</div>' +
-      '<div class="otiles">' + tile('Graduation', I2, I1, 50, 'graduated') + tile('Placement', I4, I3, 60, 'eligible graduates working') + tile('Licensure', I6, I5, 70, 'who took the exam passed') + '</div>' +
+      '<div class="rtiles c3 otl">' + tile('Graduation', I2, I1, 50, 'graduated') + tile('Placement', I4, I3, 60, 'eligible graduates working') + tile('Licensure', I6, I5, 70, 'who took the exam passed') + '</div>' +
       '<div class="oitems"><span>Item 1 · Scheduled to graduate: <b>' + I1 + '</b></span><span>Item 2 · Graduated: <b>' + I2 + '</b></span><span>Item 3 · Eligible for placement: <b>' + I3 + '</b></span><span>Item 4 · Placed: <b>' + I4 + '</b></span><span>Item 5 · Took the exam: <b>' + I5 + '</b></span><span>Item 6 · Passed: <b>' + I6 + '</b></span><span>Left off (exempt): <b>' + exempted.length + '</b></span></div>' +
       ((noExam || unknownJob || est) ? '<div class="flag" style="margin:10px 0"><div><div class="t">Missing information</div><div class="d">' + [noExam ? noExam + ' graduate' + (noExam === 1 ? '' : 's') + ' with no state board result' : '', unknownJob ? unknownJob + ' with no job information' : '', est ? est + ' with an estimated scheduled graduation date (enter the contract end date for the real one)' : ''].filter(Boolean).join(' · ') + '</div></div></div>' : '') +
-      '<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>Scheduled to finish</th><th>Status</th><th>State board</th><th>Job</th></tr></thead><tbody>' +
+      '<div class="rtool noprint" style="margin:14px 0 10px"><div class="fchp" role="group" aria-label="Show"><button type="button" data-oo="0"' + (!OUT.only ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All · ' + (inCohort.length + exempted.length) + '</button><button type="button" data-oo="1"' + (OUT.only ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Missing information · ' + missN + '</button></div></div>' +
+      '<section class="card" style="padding:6px 20px"><div class="table-wrap"><table class="rt"><thead><tr><th scope="col">Student</th><th scope="col">Scheduled to finish</th><th scope="col">Status</th><th scope="col">State board</th><th scope="col">Job</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (s) {
         var x = o(s), sc = schedOf(s), g = statusOf(s) === 'graduated';
-        return '<tr class="' + (can('students_edit') ? 'clickable' : '') + '" data-os="' + s.id + '"><th scope="row" style="font-weight:600">' + esc(listName(s)) + (x.exempt_reason ? ' <span class="chip">Exempt: ' + esc(x.exempt_reason) + '</span>' : '') + '</th>' +
-          '<td>' + fmtShort(sc.date) + (sc.est ? ' <span class="d" title="' + esc(sc.how) + '">est.</span>' : '') + '</td><td>' + esc(stText(s)) + '</td>' +
-          '<td>' + (g ? (esc(examText(x)) || '<span style="color:#B45309">Not entered</span>') : '—') + '</td><td>' + (g ? (esc(jobText(x)) || '<span style="color:#B45309">Not entered</span>') : '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="5" class="muted">' + (OUT.only ? 'Nothing missing.' : 'No students scheduled to finish in ' + Y + '.') + '</td></tr>') + '</tbody></table></div>' +
+        var stx = stText(s), stc = /^Graduated/.test(stx) ? (gradOk(s) ? 't' : 'a') : /^Left/.test(stx) ? 'r' : 'g';
+        var ex = examText(x), jb = jobText(x);
+        return '<tr class="' + (can('students_edit') ? 'clickable' : '') + '" data-os="' + s.id + '"' + (can('students_edit') ? ' style="cursor:pointer"' : '') + '><td>' + whoCell(s) + (x.exempt_reason ? '<div style="margin-top:4px"><span class="rchip g">Exempt: ' + esc(x.exempt_reason) + '</span></div>' : '') + '</td>' +
+          '<td class="mu">' + fmtShort(sc.date) + (sc.est ? ' <span class="rchip g" title="' + esc(sc.how) + '">est.</span>' : '') + '</td><td><span class="rchip ' + stc + '">' + esc(stx) + '</span></td>' +
+          '<td>' + (g ? (ex ? '<span class="rchip ' + (x.exam_status === 'passed' ? 't' : x.exam_status === 'not_passed' ? 'r' : 'g') + '">' + esc(ex) + '</span>' : '<span class="rchip a">Not entered</span>') : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (g ? (jb ? '<span class="rchip ' + (x.job_status === 'placed' ? 't' : 'g') + '">' + esc(jb) + '</span>' : '<span class="rchip a">Not entered</span>') : '<span class="muted">—</span>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="muted" style="padding:16px 10px">' + (OUT.only ? 'Nothing missing.' : 'No students scheduled to finish in ' + Y + '.') + '</td></tr>') + '</tbody></table></div></section>' +
       (noDate.length ? '<div class="muted" style="font-size:13px;margin-top:10px">' + noDate.length + ' former student' + (noDate.length === 1 ? '' : 's') + ' have no start or scheduled date, so they can’t be placed in a year. Open them to add a scheduled graduation date.</div>' : '');
     body.querySelector('#oy').onchange = function () { OUT.year = Number(this.value); viewOutcomes(body); };
     body.querySelector('#ow').onchange = function () { var v = Number(this.value); if (v >= 5 && v <= 60) { OUT.weekly = v; try { localStorage.setItem('va_out_weekly', v); } catch (e) {} } viewOutcomes(body); };
-    body.querySelector('#oonly').onchange = function () { OUT.only = this.checked; viewOutcomes(body); };
+    body.querySelectorAll('[data-oo]').forEach(function (b) { b.onclick = function () { OUT.only = b.dataset.oo === '1'; viewOutcomes(body); }; });
+    body.querySelector('#oyp').onclick = function () { if (yi < years.length - 1) { OUT.year = years[yi + 1]; viewOutcomes(body); } };
+    body.querySelector('#oyn').onclick = function () { if (yi > 0) { OUT.year = years[yi - 1]; viewOutcomes(body); } };
+    bindDots(body);
     if (can('students_edit')) body.querySelectorAll('[data-os]').forEach(function (tr) { tr.onclick = function () { outcomeForm(S.studentById[tr.dataset.os], function () { viewOutcomes(body); }); }; });
     body.querySelector('#oprint').onclick = function () { window.print(); };
     body.querySelector('#ocsv').onclick = function () {
@@ -6112,7 +6309,8 @@ body.kiosk main { padding: 20px 22px; }
   }
 
   async function viewStaff() {
-    var title = head('Staff', 'Simple logins: a username and password, no email', '<button class="btn" id="addl" type="button">Add login</button>'); title = staffTabs('#staff') + title;
+    var empTab = location.hash.split('/')[1] === 'employees' && empOn();
+    var title = head('Staff', empTab ? 'Staff who clock in and out with an Employee ID' : 'Simple logins: a username and password, no email', empTab ? '' : '<button class="btn" id="addl" type="button">Add login</button>'); title = staffTabs(empTab ? '#staff/employees' : '#staff') + title;
     main.innerHTML = title + '<div class="loading">Loading…</div>';
     var staff;
     try { staff = VA.must(await sb.rpc('va_staff_list')) || []; }
@@ -6120,25 +6318,34 @@ body.kiosk main { padding: 20px 22px; }
     var station = null, stationErr = '';
     try { station = VA.must(await sb.rpc('va_station_info')); } catch (e) { stationErr = VA.errText(e); }
     var site = location.origin + location.pathname.replace(/director\.html$/, '');
+    if (empTab) { main.innerHTML = title + '<div id="empbox"></div>'; drawEmployees(staff); return; }
+    var lastIn = function (p) {
+      if (!p.active) return '<span class="rchip g">Turned off</span>';
+      if (p.locked) return '<span class="rchip r">Locked ' + esc(fmtDT(p.locked_at)) + '</span>';
+      if (p.must_change) return '<span class="rchip a">New password next sign-in</span>';
+      return p.last_sign_in ? '<span class="muted" style="font-size:13px">' + esc(fmtDT(p.last_sign_in)) + '</span>' : '<span class="muted" style="font-size:13px">Never</span>';
+    };
+    var multi = (S.programs || []).length > 1;
     main.innerHTML = title +
-      '<section class="card"><h2>Logins</h2>' + staff.map(function (p) {
-        var me = p.user_id === who.user.id;
-        var detail = [p.username ? 'Username: <b>' + esc(p.username) + '</b>' : '<span style="color:var(--red)">No username yet</span>', esc(permSummary(p))];
-        if ((S.programs || []).length > 1 && (p.programs || []).length) detail.push('Programs: ' + p.programs.map(function (x) { return esc(x.name); }).join(', '));
-        if (p.locked) detail.push('<span style="color:var(--red);font-weight:600">Locked ' + fmtDT(p.locked_at) + ' after too many wrong passwords</span>');
-        if (!p.active) detail.push('<span style="color:var(--red)">Turned off</span>');
-        else if (p.must_change) detail.push('Will choose a new password at next sign-in');
-        else if (p.last_sign_in) detail.push('Last signed in ' + fmtDT(p.last_sign_in));
-        return '<div class="flag"' + (p.locked ? ' style="background:#FFF7F7"' : '') + '><div><div class="t">' + esc(p.name || p.username || 'Staff') + (me ? ' <span class="chip grey">You</span>' : '') + (p.locked ? ' <span class="chip serious">Locked</span>' : '') + '</div><div class="d">' + detail.join(' · ') + '</div></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto">' + (p.locked && !me ? '<button class="btn small" data-unlock="' + p.user_id + '" type="button">Unlock</button>' : '') + (p.role === 'director' && p.manage_all === false ? '' : '<button class="btn secondary small" data-editl="' + p.user_id + '" type="button">' + (p.role === 'director' ? 'Edit' : 'Edit access') + '</button>') +
-          (me || p.manage_all === false ? '' : '<button class="btn secondary small" data-reset="' + p.user_id + '" type="button">Reset password</button>') +
-          (me || p.role === 'director' ? '' : '<button class="btn ' + (p.active ? 'danger' : 'secondary') + ' small" data-onoff="' + p.user_id + '" type="button">' + (p.active ? 'Turn off' : 'Turn on') + '</button>') +
-          '</div></div>';
-      }).join('') +
-      '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:10px">Everyone signs in at <b>' + esc(site + 'login') + '</b> with their username and password. To change your own password, use <b>My account</b> in the menu.</div></section>' +
-      '<div id="empbox"></div>' + stationSection(station, stationErr, site) + '<div id="supportbox"></div>';
+      '<section class="card" style="padding:6px 20px 14px"><div class="table-wrap" style="overflow:visible"><table class="rt"><thead><tr><th scope="col">Login</th><th scope="col">Access</th>' + (multi ? '<th scope="col" class="hm">Programs</th>' : '') + '<th scope="col" class="hm">Last signed in</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' + staff.map(function (p) {
+        var me = p.user_id === who.user.id, ps = permSummary(p);
+        var acts = [];
+        if (!(p.role === 'director' && p.manage_all === false)) acts.push('<button type="button" role="menuitem" data-editl="' + p.user_id + '">' + (p.role === 'director' ? 'Edit' : 'Edit access') + '</button>');
+        if (!(me || p.manage_all === false)) acts.push('<button type="button" role="menuitem" data-reset="' + p.user_id + '">Reset password</button>');
+        if (!(me || p.role === 'director')) acts.push('<button type="button" role="menuitem" data-onoff="' + p.user_id + '"' + (p.active ? ' class="dz"' : '') + '>' + (p.active ? 'Turn off login' : 'Turn on login') + '</button>');
+        var nm = { first_name: (p.name || p.username || 'S').split(' ')[0], last_name: (p.name || '').split(' ').slice(1).join(' ') || ' ', id: p.user_id };
+        return '<tr class="' + (!p.active ? 'off' : '') + (p.locked ? ' lk' : '') + '"><td><div class="rwho">' + avatar(nm) + '<div style="min-width:0"><b style="font-weight:600">' + esc(p.name || p.username || 'Staff') + '</b>' + (me ? ' <span class="rchip g" style="margin-left:4px">You</span>' : '') +
+          '<small>' + (p.username ? esc(p.username) : '<span style="color:var(--red)">No username yet</span>') + '</small></div></div></td>' +
+          '<td><span class="rchip ' + (p.role === 'director' ? 'n' : /Front/.test(ps) ? 'g' : /No access|Custom/.test(ps) ? 'a' : 'b') + '">' + esc(p.role === 'director' ? 'Director' : ps) + '</span></td>' +
+          (multi ? '<td class="hm" style="font-size:13px;color:var(--muted)">' + esc((p.programs || []).map(function (x) { return x.name; }).join(', ')) + '</td>' : '') +
+          '<td class="hm">' + lastIn(p) + '</td>' +
+          '<td style="text-align:right;white-space:nowrap">' + (p.locked && !me ? '<button class="btn small" data-unlock="' + p.user_id + '" type="button" style="margin-right:8px">Unlock</button>' : '') +
+          (acts.length ? '<div class="rdm"><button type="button" class="rdots" aria-haspopup="true" aria-expanded="false" aria-label="Actions for ' + esc(p.name || p.username || 'staff') + '">⋯</button><div class="smenu" role="menu" hidden>' + acts.join('') + '</div></div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="muted" style="font-size:13.5px;line-height:1.5;margin-top:10px">Everyone signs in at <b style="color:#14213D">' + esc(site + 'login') + '</b> with their username and password. To change your own password, use <b>My account</b> in the menu.</div></section>' +
+      stationSection(station, stationErr, site) + '<div id="supportbox"></div>';
+    bindDots(main);
     bindStation(station);
-    drawEmployees(staff);
     drawSupport();
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
       b.onclick = async function () {

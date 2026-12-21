@@ -15,30 +15,44 @@
 <script src="calc.js"></script>
 <script src="app.js"></script>
 <style>
-body { min-height: 100dvh; display: flex; flex-direction: column; }
-.top { background: var(--navy); padding: 22px 20px; padding-top: max(22px, env(safe-area-inset-top)); }
-.top .brand img { width: 20px; height: 34px; }
-.top .brand .name { font-size: 22px; }
-.top .brand .sub { font-size: 14px; }
-main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
-.panel { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
-.panel h1 { font-size: 26px; }
+body { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: #F5F6F8; }
+.aside { background: var(--navy); color: #fff; padding: 44px 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; min-height: 100dvh; box-sizing: border-box; position: sticky; top: 0; }
+.aside .brand img { width: 22px; height: 36px; }
+.aside .brand .name { font-size: 24px; }
+.aside .brand .sub { font-size: 14px; }
+.aside h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(30px, 3.2vw, 42px); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; margin: 0; max-width: 520px; }
+.aside p { color: #A9B2C6; font-size: 16px; line-height: 1.5; margin: 14px 0 0; max-width: 460px; }
+.aside .foot { color: #7C879E; font-size: 13px; }
+main { display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
+.panel { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px; }
+.panel.card { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.panel h1 { font-family: 'Space Grotesk', sans-serif; font-size: 32px; letter-spacing: -.01em; margin: 0; }
 .switch { font-size: 14px; color: var(--muted); text-align: center; }
+.links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.staffnote { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; line-height: 1.5; }
+.pw { position: relative; } .pw input { padding-right: 64px; }
+.pw .show { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--teal); font: 600 13px Inter, sans-serif; padding: 8px; cursor: pointer; }
+.btn.block { min-height: 48px; font-size: 15px; }
+@media (max-width: 860px) {
+  body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .aside { min-height: 0; position: static; padding: 22px 20px 26px; padding-top: max(22px, env(safe-area-inset-top)); gap: 16px; }
+  .aside h2 { font-size: 24px; } .aside p, .aside .foot { display: none; }
+  main { align-items: flex-start; padding: 28px 20px; }
+}
 </style>
 </head>
 <body>
-<header class="top"><div id="brand"></div></header>
+<aside class="aside"><div id="brand"></div><div><h2>Hours, services and the clinic floor, in one place.</h2><p>For clock-hour schools: barbering, cosmetology and massage.</p></div><div class="foot">vonoacademy.com</div></aside>
 <main>
   <!-- Sign in -->
   <form class="panel card" id="v-signin" hidden>
     <h1>Sign in</h1>
     <div class="field"><label for="si-email">Username or email</label><input id="si-email" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
-    <div class="field"><label for="si-pass">Password</label><input id="si-pass" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="si-pass">Password</label><div class="pw"><input id="si-pass" type="password" autocomplete="current-password" required><button type="button" class="show" id="si-show" aria-label="Show password" aria-pressed="false">Show</button></div></div>
     <div class="error-box" id="si-err" hidden></div>
     <button class="btn block" type="submit">Sign in</button>
-    <div class="switch"><button type="button" class="linkbtn" data-go="forgot">Forgot password?</button></div>
-    <div class="switch" style="font-size:13px">Staff: forgot your password? Ask your director to reset it.</div>
-    <div class="switch">New here? <button type="button" class="linkbtn" data-go="signup">Create your account</button></div>
+    <div class="links"><button type="button" class="linkbtn" data-go="forgot">Forgot password?</button><span>New here? <button type="button" class="linkbtn" data-go="signup">Create your account</button></span></div>
+    <div class="staffnote">Staff: if you forgot your password, ask your director to reset it.</div>
   </form>
 
   <!-- Create account -->
@@ -179,6 +193,10 @@ main { flex: 1; display: flex; justify-content: center; padding: 28px 16px; }
 
   route();
 })();
+</script>
+<script>
+(function () { var b = document.getElementById('si-show'), i = document.getElementById('si-pass'); if (!b) return;
+  b.onclick = function () { var on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); }; })();
 </script>
 </body>
 </html>
