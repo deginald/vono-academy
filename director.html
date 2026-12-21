@@ -1289,7 +1289,7 @@ body.kiosk main { padding: 20px 22px; }
     var hour = +now.toLocaleString('en-US', { timeZone: t, hour: 'numeric', hourCycle: 'h23' });
     var greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     var dateLine = now.toLocaleDateString('en-US', { timeZone: t, weekday: 'long', month: 'long', day: 'numeric' });
-    var mine = myClasses(), cls = mine[0] || null;
+    var cls = myClasses();
     var top = '<div class="dtop2"><div class="dsrch"><input id="dsq" type="search" placeholder="Find a student" aria-label="Find a student" autocomplete="off"><div class="dsres" id="dsr" hidden></div></div>' + quickBar() + '</div>';
     var st = clockState(), shift = '';
     if (st) shift = '<div class="ishift"><div><div class="st' + (st.inAt ? ' on' : '') + '"><i></i>' + (st.inAt ? 'You’re clocked in' : 'Not clocked in') + '</div><div class="sm">' +
@@ -1308,19 +1308,30 @@ body.kiosk main { padding: 20px 22px; }
     clearInterval(instTimer);
     instTimer = setInterval(function () { if ((location.hash.slice(1) || 'dashboard').split('/')[0] !== 'dashboard' || !document.getElementById('iroster')) { clearInterval(instTimer); return; } sb.rpc('va_instructor_floor').then(function (r) { if (!r.error) { fl = r.data; drawRoster(cls, fl); } }); }, 60000);
   }
-  function drawRoster(cls, fl) {
+  function drawRoster(clsList, fl) {
     var box = document.getElementById('iroster'); if (!box) return;
-    var t = tz(), now = new Date(), T = fl.check_minutes || 45;
-    if (!cls) { box.innerHTML = '<div class="rh2"><div><h2>With a client now</h2><div class="meta">No class is on the floor today.</div></div></div>'; return; }
-    var d = dayStatus(cls), started = d.started, byStu = {};
+    var t = tz(), now = new Date(), T = fl.check_minutes || 45, byStu = {};
     (fl.with || []).forEach(function (w) { if (w.student_id) byStu[w.student_id] = w; });
+    // Every class on the floor now (or next up), merged; classes with no students are left out
+    var ds = (clsList || []).map(dayStatus).filter(function (x) { return x.rows.length; });
+    if (!ds.length && clsList && clsList.length) ds = [dayStatus(clsList[0])];
+    var d = { rows: [], exp: 0, started: ds.some(function (x) { return x.started; }) };
+    ds.forEach(function (x) { x.rows.forEach(function (r) { r.cls = x.cls; d.rows.push(r); }); d.exp += x.exp; });
+    var started = d.started, cls = ds.length ? ds[0].cls : null;
+    var names = ds.map(function (x) { return x.cls.name; });
+    var label = names.length ? (names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) : '';
     var inRows = d.rows.filter(function (r) { return r.st === 'in'; });
-    var withRows = inRows.filter(function (r) { return byStu[r.s.id]; }).sort(function (a, b) { return byStu[a.s.id].assigned_at < byStu[b.s.id].assigned_at ? -1 : 1; });
+    // Anyone with a client counts, even if they're in another class or checked in at the front desk
+    var seen = {}; d.rows.forEach(function (r) { seen[r.s.id] = 1; });
+    var extra = Object.keys(byStu).filter(function (id) { return !seen[id] && S.studentById[id]; }).map(function (id) { return { s: S.studentById[id], st: 'in' }; });
+    var withRows = d.rows.filter(function (r) { return byStu[r.s.id]; }).concat(extra).sort(function (a, b) { return byStu[a.s.id].assigned_at < byStu[b.s.id].assigned_at ? -1 : 1; });
     var free = inRows.filter(function (r) { return !byStu[r.s.id]; });
+    if (!cls && !withRows.length) { box.innerHTML = '<div class="rh2"><div><h2>With a client now</h2><div class="meta">No class is on the floor today.</div></div></div>'; return; }
+    if (!cls) started = true;
     var icLog = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20"/></svg>';
     var icWu = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg>';
     var acts = function (s, present) { return '<div class="ic">' + (present && can('services_log') ? '<a class="ib" href="#log/' + s.id + '">' + icLog + (byStu[s.id] ? 'Log other services' : 'Log services') + '</a>' : '') + (can('writeups') ? '<button type="button" class="ib" data-iwu="' + s.id + '">' + icWu + 'Write-up</button>' : '') + '</div>'; };
-    var header = '<div class="rh2"><div><h2>' + (instTab === 'with' ? 'With a client now' : instTab === 'free' ? 'Free on the floor' : esc(cls.name) + ' today') + '</h2><div class="meta">' + esc(cls.name) + (started ? ' on the floor: <b>' + withRows.length + '</b> with clients, ' + free.length + ' free, ' + inRows.length + ' in' : ' starts at ' + fmtClock(cls.start_time) + ', ' + d.exp + ' expected') + '</div></div>' +
+    var header = '<div class="rh2"><div><h2>' + (instTab === 'with' ? 'With a client now' : instTab === 'free' ? 'Free on the floor' : (label ? esc(label) + ' today' : 'Today')) + '</h2><div class="meta">' + (label ? esc(label) + (started ? ' on the floor: ' : ' starts at ' + fmtClock(cls.start_time) + ', ' + d.exp + ' expected') : 'On the floor: ') + (started ? '<b>' + withRows.length + '</b> with clients, ' + free.length + ' free, ' + inRows.length + ' in' : '') + '</div></div>' +
       '<div class="iseg" role="tablist">' + [['with', 'With a client ' + withRows.length], ['free', 'Free ' + free.length], ['all', 'Whole class ' + d.exp]].map(function (x) { return '<button type="button" role="tab" data-itab="' + x[0] + '"' + (instTab === x[0] ? ' class="on" aria-selected="true"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div></div>';
     var rows = '';
     if (instTab === 'with') {
@@ -1328,20 +1339,20 @@ body.kiosk main { padding: 20px 22px; }
         var w = byStu[r.s.id], m = Math.max(0, Math.floor((now - new Date(w.assigned_at)) / 60000)), late = m >= T;
         return '<div class="irow"><i class="s" style="background:' + (late ? '#D9534A' : 'var(--teal)') + '"></i><div class="n"><a href="#student/' + r.s.id + '"><b>' + esc(listName(r.s)) + '</b></a><span>' + esc(w.client_name || 'Walk-in') + (w.items.length ? ', ' + esc(w.items.map(function (i) { return i.name; }).join(' and ')) : '') + '</span></div>' +
           '<div class="tm">Since ' + esc(C.fmtTime(w.assigned_at, t)) + '</div><div><span class="mchip' + (late ? ' late' : '') + '">' + m + ' min' + (late ? ', check on them' : '') + '</span></div>' + acts(r.s, true) + '</div>';
-      }).join('') || '<div class="muted" style="padding:16px 22px">' + (started ? 'No one in this class is with a client right now.' : 'Class hasn’t started yet.') + '</div>';
+      }).join('') || '<div class="muted" style="padding:16px 22px">' + (started ? 'No one is with a client right now.' : 'Class hasn’t started yet.') + '</div>';
       if (free.length) rows += '<div class="ifree"><b>Free on the floor</b>' + free.map(function (r) { return '<a href="#student/' + r.s.id + '">' + esc(listName(r.s)) + '</a>' + (r.late ? ' <span class="muted">(late)</span>' : ''); }).join(', ') + '</div>';
     } else {
       var list = instTab === 'free' ? free : d.rows.slice().sort(function (a, b) { var o = { 'in': 0, was: 1, ex: 2, ab: 3, wait: 4 }; return o[a.st] - o[b.st] || listName(a.s).localeCompare(listName(b.s)); });
       rows = list.map(function (r) {
         var m = (S.sum || {})[r.s.id] || {}, sv = (S.svc || {})[r.s.id] || {}, p = (S.punchesBy[r.s.id] || []).filter(function (x) { return C.localDate(new Date(x.in_at), t) === today(); })[0];
-        var stx = r.st === 'in' ? 'In since ' + (p ? esc(C.fmtTime(p.in_at, t)) : '') : r.st === 'was' ? 'Came in, clocked out' : r.st === 'ex' ? 'Excused today' : r.st === 'ab' ? 'Absent, class started ' + fmtClock(cls.start_time) : 'Not in yet';
+        var stx = r.st === 'in' ? 'In since ' + (p ? esc(C.fmtTime(p.in_at, t)) : '') : r.st === 'was' ? 'Came in, clocked out' : r.st === 'ex' ? 'Excused today' : r.st === 'ab' ? 'Absent, class started ' + fmtClock(r.cls.start_time) : 'Not in yet';
         var color = r.st === 'in' || r.st === 'was' ? 'var(--teal)' : r.st === 'ex' ? '#9CC9C3' : r.st === 'ab' ? '#D9534A' : '#C9D0DC';
         return '<div class="irow all"><i class="s" style="background:' + color + '"></i><div class="n"><a href="#student/' + r.s.id + '"><b>' + esc(listName(r.s)) + '</b></a>' + (r.late ? '<span class="lt">Late</span>' : '') + (byStu[r.s.id] ? '<span class="wc">With a client</span>' : '') + '<span>' + stx + '</span></div>' +
           '<div class="tm">' + C.hx(m.totalHours || 0) + ' of ' + Number(m.requiredHours || S.school.required_hours || 0).toLocaleString('en-US') + ' hrs</div><div class="tm">' + (sv.pct == null ? '' : 'Services ' + sv.pct + '%') + '</div>' + acts(r.s, r.st === 'in') + '</div>';
       }).join('') || '<div class="muted" style="padding:16px 22px">No one here.</div>';
     }
     box.innerHTML = header + rows;
-    box.querySelectorAll('[data-itab]').forEach(function (b) { b.onclick = function () { instTab = b.dataset.itab; drawRoster(cls, fl); }; });
+    box.querySelectorAll('[data-itab]').forEach(function (b) { b.onclick = function () { instTab = b.dataset.itab; drawRoster(clsList, fl); }; });
     box.querySelectorAll('[data-iwu]').forEach(function (b) { b.onclick = function () { writeupForm(S.studentById[b.dataset.iwu]); }; });
   }
   function drawMine(fl) {
