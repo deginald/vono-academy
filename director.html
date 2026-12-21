@@ -365,7 +365,29 @@ body { min-height: 100dvh; }
 .ishift .st.on i { background: #16A34A; box-shadow: 0 0 0 4px #DCFCE7; } .ishift .sm { font-size: 13px; color: var(--muted); margin-top: 3px; }
 .iroster { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
 .rh2 { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-.rh2 h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; } .rh2 h2.wcn { color: #B42318; display: flex; align-items: center; gap: 9px; } .rh2 h2.wcn::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #D9534A; box-shadow: 0 0 0 4px #FCEDEB; flex: 0 0 auto; } .rh2 .meta b.wcn { color: #B42318; } .iseg button.wcn, .iseg button.on.wcn { color: #B42318; font-weight: 600; } .rh2 .meta { font-size: 13.5px; color: var(--muted); margin-top: 4px; } .rh2 .meta b { color: var(--ink); font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; }
+.rh2 h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.svrw { display: grid; grid-template-columns: minmax(0, 1fr) 140px 100px; gap: 12px; align-items: center; padding: 6px 0; }
+.svrw .nm { font-size: 14px; font-weight: 500; }
+.svrw .nm small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+.svrw .nm small:empty { display: none; }
+.svrw .nm em { font-style: normal; color: #3157A8; font-weight: 600; }
+.svrw .ct { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.svbar { height: 6px; border-radius: 3px; background: var(--line); position: relative; overflow: hidden; }
+.svbar i { position: absolute; top: 0; bottom: 0; left: 0; }
+.svbar i.bf, .bflg i.bf { background: #9DB4E0; }
+.bflg { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); margin: 4px 0 2px; }
+.bflg span { display: inline-flex; align-items: center; gap: 6px; } .bflg i { width: 12px; height: 6px; border-radius: 3px; background: var(--teal); display: inline-block; }
+.chip.bfc { background: #EBF0FA; color: #3157A8; }
+.bftw { max-height: 52vh; overflow: auto; margin-top: 10px; border-top: 1px solid var(--line); }
+.bft { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bft th { position: sticky; top: 0; background: #fff; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
+.bft td { padding: 6px 8px; border-bottom: 1px solid #F0F2F5; font-variant-numeric: tabular-nums; }
+.bft .r { text-align: right; } .bft .tot { font-weight: 600; }
+.bft tr.cat td { font-size: 12.5px; font-weight: 600; color: var(--muted); padding-top: 12px; border-bottom: 0; }
+.bft input { width: 84px; min-height: 36px; text-align: right; border: 1px solid #D0D6E0; border-radius: 9px; padding: 0 10px; font: 500 14.5px Inter, sans-serif; }
+.bft input.ch { border-color: var(--teal); box-shadow: 0 0 0 3px #E7F3F1; }
+.bfnote { background: #F4F7FC; border: 1px solid #D7E1F2; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; color: #2A3E66; line-height: 1.5; margin-top: 12px; }
+@media (max-width: 700px) { .svrw { grid-template-columns: minmax(0, 1fr) 80px; } .svrw .svbar { grid-column: 1 / 3; grid-row: 2; } .bft th:nth-child(2), .bft td:nth-child(2) { display: none; } } .rh2 h2.wcn { color: #B42318; display: flex; align-items: center; gap: 9px; } .rh2 h2.wcn::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #D9534A; box-shadow: 0 0 0 4px #FCEDEB; flex: 0 0 auto; } .rh2 .meta b.wcn { color: #B42318; } .iseg button.wcn, .iseg button.on.wcn { color: #B42318; font-weight: 600; } .rh2 .meta { font-size: 13.5px; color: var(--muted); margin-top: 4px; } .rh2 .meta b { color: var(--ink); font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; }
 .iseg { display: flex; gap: 4px; background: #F5F6F8; border-radius: 10px; padding: 3px; } .iseg button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font: 500 13px Inter, sans-serif; color: #3B4660; cursor: pointer; }
 .iseg button.on { background: #fff; box-shadow: 0 1px 2px rgba(20,33,61,.12); font-weight: 600; color: var(--ink); }
 .irow { display: grid; grid-template-columns: 14px minmax(0, 1fr) 120px 200px auto; align-items: center; gap: 14px; padding: 11px 22px; border-top: 1px solid #F0F2F5; font-size: 14px; }
@@ -1739,7 +1761,7 @@ body.kiosk main { padding: 20px 22px; }
       ((S.school.levels || []).length || (s && s.level) ? '<div class="field"><label for="f9">Program level</label><select id="f9"><option value="">None</option>' + (S.school.levels || []).map(function (l) { return '<option' + (s && s.level === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' : '') +
       '<div class="field"><label for="f4">Email</label><input id="f4" type="email" value="' + esc(s ? s.email || '' : '') + '"><span class="hint">The student creates an account with this email to see their hours.</span></div>' +
       '<div class="field"><label for="f6" id="f6l">' + (pros ? 'Planned start date' : 'Tracking start date') + '</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint" id="f6h">' + (pros ? 'Their first day of class. You can change it when you make them active.' : 'The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.') + '</span></div>' +
-      '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from Discovery Pro or a transfer student’s previous school</span></div>' +
+      '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from earlier records or a transfer student’s previous school</span></div>' +
       '<div class="field"><label for="f8">Absence hours already used this semester</label><input id="f8" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_absence_hours || 0 : 0) + '"><span class="hint">Before the tracking start date</span></div></div>' +
       '<div class="error-box" id="fe" hidden></div>' +
       '<div class="row"><button class="btn secondary" id="fx" type="button">Cancel</button><button class="btn" id="fs" type="button">Save</button></div>');
@@ -1948,8 +1970,13 @@ body.kiosk main { padding: 20px 22px; }
       svcEdits.forEach(function (e) {
         var lg = (S.svcLogs || []).find(function (l) { return l.id === e.log_id; });
         var tn = lg && S.stypeById[lg.service_type_id] ? S.stypeById[lg.service_type_id].name : 'a service';
+        if (e.reason === 'Brought forward changed') { items.push({ at: e.edited_at, html: '<div class="flag"><div><div class="t">Brought forward: ' + esc(tn) + ' ' + e.old_qty + ' \u2192 ' + e.new_qty + '</div><div class="d">By ' + esc(e.edited_by_name || 'staff') + ' · ' + fmtDT(e.edited_at) + '</div></div></div>' }); return; }
         items.push({ at: e.edited_at, html: '<div class="flag"><div><div class="t">Changed ' + esc(tn) + ' from ' + e.old_qty + ' to ' + e.new_qty + '</div><div class="d">Reason: ' + esc(e.reason) + '<br>By ' + esc(e.edited_by_name || 'staff') + ' · ' + fmtDT(e.edited_at) + '</div></div></div>' });
       });
+      var bfB = {}, bfChg = {};
+      svcEdits.forEach(function (e) { if (e.reason === 'Brought forward changed') bfChg[e.log_id] = (bfChg[e.log_id] || 0) + (e.new_qty - e.old_qty); });
+      (S.svcLogs || []).forEach(function (l) { if (!l.carried || /\(Done with client\)/.test(l.logged_by_name || '')) return; var t2 = S.stypeById[l.service_type_id]; (bfB[l.batch_id] = bfB[l.batch_id] || { at: l.logged_at, by: l.logged_by_name, asof: l.carried_as_of, items: [] }).items.push((t2 ? t2.name : 'Service') + ' ' + Math.max(0, l.qty - (bfChg[l.id] || 0))); });
+      Object.keys(bfB).forEach(function (k) { var x = bfB[k]; items.push({ at: x.at, html: '<div class="flag"><div><div class="t">Brought forward' + (x.asof ? ' <span class="muted" style="font-weight:500">as of ' + C.fmtDate(x.asof) + '</span>' : '') + '</div><div class="d">' + esc(x.items.join(' · ')) + '<br>By ' + esc(x.by || 'staff') + ' · ' + fmtDT(x.at) + '</div></div></div>' }); });
       (S.removalsBy[id] || []).forEach(function (r) {
         items.push({ at: r.removed_at, html: '<div class="flag"><div><div class="t">Removed online credit for ' + C.fmtDate(r.day) + '</div><div class="d">Reason: ' + esc(r.reason) + '<br>By ' + esc(r.removed_by_name || 'staff') + ' · ' + fmtDT(r.removed_at) + '</div></div></div>' });
         if (r.restored_at) items.push({ at: r.restored_at, html: '<div class="flag"><div><div class="t">Restored online credit for ' + C.fmtDate(r.day) + '</div><div class="d">By ' + esc(r.restored_by_name || 'staff') + ' · ' + fmtDT(r.restored_at) + '</div></div></div>' });
@@ -2410,7 +2437,7 @@ body.kiosk main { padding: 20px 22px; }
     // Average services per lab day needs the service log dates
     (async function () {
       try {
-        var logs = VA.must(await sb.from('va_service_logs').select('qty,logged_at').eq('student_id', s.id).gte('logged_at', C.zoned(d.start, '00:00', tz()).toISOString()));
+        var logs = VA.must(await sb.from('va_service_logs').select('qty,logged_at').eq('student_id', s.id).eq('carried', false).gte('logged_at', C.zoned(d.start, '00:00', tz()).toISOString()));
         if (!sent) d.avg_per_lab_day = d.lab_days ? Math.round(logs.reduce(function (x, l) { return x + Number(l.qty || 0); }, 0) / d.lab_days * 10) / 10 : 0;
       } catch (e) { if (!sent) d.avg_per_lab_day = null; }
       var el = document.getElementById('mtavg'); if (el) el.textContent = d.avg_per_lab_day == null ? '—' : d.avg_per_lab_day;
@@ -2823,7 +2850,7 @@ body.kiosk main { padding: 20px 22px; }
         return '<tr><td>' + esc(r.name) + '</td>' + (lvc ? '<td>' + esc(r.level || '—') + '</td>' : '') + '<td class="num">' + (r.hrs == null ? '—' : Number(r.hrs).toFixed(1)) + '</td><td>' + g + '</td><td>' + esc(r.res || '—') + '</td><td style="text-align:right;white-space:nowrap">' +
           (r.k === 'r' ? '<span class="chip ok">Report card</span>' : (can('students_edit') ? '<button class="btn secondary small" data-psed="' + r.id + '" type="button">Edit</button> <button class="btn danger small" data-psdel="' + r.id + '" type="button">Remove</button>' : '<span class="chip">Typed in</span>')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="muted">No semesters yet. Semesters with a report card show here by themselves.</div>') +
-      '<div class="muted" style="font-size:13px;margin-top:8px">For time before Vono Academy, add the semester from your old records (Discovery Pro, paper files). ' + (S.school.semester_name ? 'The current semester (' + esc(S.school.semester_name) + ') shows on the transcript as In progress until its report card is sent.' : '') + '</div></section>';
+      '<div class="muted" style="font-size:13px;margin-top:8px">For time before Vono Academy, add the semester from your earlier records. ' + (S.school.semester_name ? 'The current semester (' + esc(S.school.semester_name) + ') shows on the transcript as In progress until its report card is sent.' : '') + '</div></section>';
   }
   function bindTranscriptSection(s) {
     var add = document.getElementById('psadd'); if (add) add.onclick = function () { pastForm(s, null); };
@@ -3035,18 +3062,65 @@ body.kiosk main { padding: 20px 22px; }
     var v = S.svc[s.id];
     var body = !S.stypes.length
       ? '<div class="muted">No required services set up yet.' + (can('services_setup') ? ' <a href="#services">Set them up</a>.' : '') + '</div>'
-      : v.categories.map(function (c) {
+      : '<div class="bflg" id="bflg" hidden><span><i class="bf"></i>Brought forward</span><span><i></i>Logged here</span></div>' + v.categories.map(function (c) {
           return '<div class="label-caps" style="margin:10px 0 4px">' + esc(c.name || 'Services') + '</div>' +
             c.items.map(function (i) {
               var pct = i.required ? Math.min(100, i.done / i.required * 100) : 0;
-              return '<div style="display:flex;align-items:center;gap:12px;padding:5px 0"><span style="flex:1;font-size:14px;font-weight:500">' + esc(i.name) + '</span>' +
-                '<div style="width:140px;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + pct.toFixed(0) + '%;background:' + (i.complete ? 'var(--green)' : 'var(--teal)') + '"></div></div>' +
-                '<span style="width:90px;text-align:right;font-size:14px;font-weight:600;color:' + (i.complete ? 'var(--green)' : 'var(--ink)') + '">' + (i.required ? (i.complete ? 'Done' : i.done + ' of ' + i.required) : i.done) + '</span></div>';
+              return '<div class="svrw" data-svrow="' + i.id + '"><span class="nm">' + esc(i.name) + '<small data-svsub></small></span>' +
+                '<div class="svbar"><i class="bf" data-svbf style="width:0"></i><i data-svlg style="left:0;width:' + pct.toFixed(0) + '%;background:' + (i.complete ? 'var(--green)' : 'var(--teal)') + '"></i></div>' +
+                '<span class="ct" style="color:' + (i.complete ? 'var(--green)' : 'var(--ink)') + '">' + (i.required ? (i.complete ? '\u2713 ' + i.done + ' of ' + i.required : i.done + ' of ' + i.required) : i.done) + '</span></div>';
             }).join('');
         }).join('');
-    return '<section class="card"><div class="head" style="margin-bottom:4px"><h2 style="margin:0">Services' + (v.pct != null ? ' · ' + v.pct + '%' : '') + '</h2>' +
-      '<a class="btn secondary small" href="#log/' + s.id + '">Log services</a></div>' + body +
+    return '<section class="card"><div class="head" style="margin-bottom:4px"><h2 style="margin:0">Services' + (v.pct != null ? ' · ' + v.pct + '%' : '') + '</h2><div style="display:flex;gap:8px">' +
+      (can('services_fix') && S.stypes.length ? '<button class="btn secondary small" type="button" id="bfopen">Brought forward</button>' : '') +
+      (can('services_log') ? '<a class="btn small" href="#log/' + s.id + '">Log services</a>' : '') + '</div></div>' + body +
       '<div class="label-caps" style="margin:18px 0 4px">Service log</div><div id="svclog" class="muted">Loading…</div></section>';
+  }
+  function carriedBy(logs) { var m = {}; (logs || []).forEach(function (l) { if (l.carried) m[l.service_type_id] = (m[l.service_type_id] || 0) + Number(l.qty || 0); }); return m; }
+  function bringForwardForm(s) {
+    var cm = carriedBy(S.svcLogs), done = S.svcDone[s.id] || {}, v = S.svc[s.id];
+    var rows = v.categories.map(function (c) {
+      return (v.categories.length > 1 || c.name ? '<tr class="cat"><td colspan="5">' + esc(c.name || 'Services') + '</td></tr>' : '') + c.items.map(function (i) {
+        var bf = cm[i.id] || 0, here = Math.max(0, (done[i.id] || 0) - bf);
+        return '<tr data-bft="' + i.id + '" data-here="' + here + '" data-req="' + (i.required || 0) + '" data-was="' + bf + '"><td>' + esc(i.name) + '</td><td class="r">' + (i.required || '—') + '</td>' +
+          '<td class="r"><input type="number" min="0" max="999" inputmode="numeric" value="' + bf + '" aria-label="' + esc(i.name) + ' brought forward"></td><td class="r">' + here + '</td><td class="r tot"></td></tr>';
+      }).join('');
+    }).join('');
+    var m = VA.modal('<h2>Services brought forward</h2><div class="muted" style="font-size:14px;line-height:1.5">' + esc(fullName(s)) + ' · Enter each service’s total from the student’s earlier records. Change a number later and the change is recorded.</div>' +
+      '<div class="field" style="max-width:220px;margin-top:12px"><label for="bfasof">As of (optional)</label><input type="date" id="bfasof" max="' + today() + '"></div>' +
+      '<div class="bftw"><table class="bft"><thead><tr><th>Service</th><th class="r">Required</th><th class="r">Brought forward</th><th class="r">Logged here</th><th class="r">Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="bfnote">Any number up to 999 per service. These count toward graduation, but not as services logged today or this semester.</div>' +
+      '<div class="muted" id="bfn" style="font-size:13px;min-height:18px;margin-top:8px"></div><div class="error-box" id="bfe" hidden></div><div class="row"><button class="btn secondary" id="bfx" type="button">Cancel</button><button class="btn" id="bfs" type="button">Save brought forward</button></div>');
+    m.el.style.maxWidth = '760px';
+    var recalc = function () {
+      var n = 0;
+      m.el.querySelectorAll('[data-bft]').forEach(function (tr) {
+        var inp = tr.querySelector('input'), q = Math.max(0, Math.floor(Number(inp.value) || 0)), tot = q + Number(tr.dataset.here), req = Number(tr.dataset.req);
+        var ch = q !== Number(tr.dataset.was); if (ch) n++;
+        inp.classList.toggle('ch', ch);
+        tr.querySelector('.tot').innerHTML = req && tot >= req ? '<span style="color:var(--green)">\u2713 ' + tot + '</span>' : String(tot);
+      });
+      m.el.querySelector('#bfn').textContent = n ? n + ' service' + (n === 1 ? '' : 's') + ' changed' : '';
+    };
+    m.el.querySelectorAll('[data-bft] input').forEach(function (inp) { inp.oninput = recalc; inp.onfocus = function () { inp.select(); }; });
+    recalc();
+    m.el.querySelector('#bfx').onclick = m.close;
+    m.el.querySelector('#bfs').onclick = async function () {
+      var items = [], bad = false;
+      m.el.querySelectorAll('[data-bft]').forEach(function (tr) {
+        var raw = tr.querySelector('input').value, q = raw === '' ? 0 : Number(raw);
+        if (!(q >= 0 && q <= 999 && Math.floor(q) === q)) bad = true;
+        if (q !== Number(tr.dataset.was)) items.push({ type: tr.dataset.bft, qty: q });
+      });
+      var e = m.el.querySelector('#bfe');
+      if (bad) { e.textContent = 'Enter whole numbers from 0 to 999.'; e.hidden = false; return; }
+      if (!items.length) { m.close(); return; }
+      this.disabled = true;
+      var r = await sb.rpc('va_services_bring_forward', { p_student: s.id, p_items: items, p_as_of: m.el.querySelector('#bfasof').value || null });
+      this.disabled = false;
+      if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      m.close(); VA.toast('Brought forward saved'); reload('student/' + s.id);
+    };
   }
 
   async function loadServiceLog(s) {
@@ -3054,13 +3128,46 @@ body.kiosk main { padding: 20px 22px; }
     if (!box) return;
     try {
       S.svcLogs = VA.must(await sb.from('va_service_logs').select('*').eq('student_id', s.id).order('logged_at', { ascending: false }));
+      var bo = document.getElementById('bfopen'); if (bo) bo.onclick = function () { bringForwardForm(s); };
+      var cm = carriedBy(S.svcLogs), dn = S.svcDone[s.id] || {}, anyBf = Object.keys(cm).some(function (k) { return cm[k] > 0; });
+      document.querySelectorAll('[data-svrow]').forEach(function (rw) {
+        var k = rw.dataset.svrow, bf = cm[k] || 0, all = dn[k] || 0, here = Math.max(0, all - bf), t = S.stypeById[k], req = t ? Number(t.required || 0) : 0;
+        if (!anyBf) return;
+        rw.querySelector('[data-svsub]').innerHTML = bf ? '<em>' + bf + ' brought forward</em>' + (here ? ' · ' + here + ' logged here' : '') : here ? here + ' logged here' : '';
+        var den = Math.max(req, all) || 1, a = Math.min(100, bf / den * 100), b2 = Math.min(100 - a, here / den * 100);
+        rw.querySelector('[data-svbf]').style.width = a.toFixed(1) + '%';
+        var lg = rw.querySelector('[data-svlg]'); lg.style.left = a.toFixed(1) + '%'; lg.style.width = b2.toFixed(1) + '%';
+      });
+      var lgd = document.getElementById('bflg'); if (lgd) lgd.hidden = !anyBf;
       if (!S.svcLogs.length) { box.textContent = 'No services logged yet.'; return; }
       box.classList.remove('muted');
+      var fixAll = can('services_fix');
       box.innerHTML = S.svcLogs.slice(0, 60).map(function (l) {
-        var t = S.stypeById[l.service_type_id];
-        return '<div class="flag"><div><div class="t">' + esc(t ? t.name : 'Service') + ' × ' + l.qty + (l.qty === 0 ? ' <span class="chip grey">Removed</span>' : '') + '</div><div class="d">' + fmtDT(l.logged_at) + ' · ' + esc(l.logged_by_name || 'staff') + '</div></div>' +
-          '<button class="btn secondary small" type="button" data-fixsvc="' + l.id + '">Fix</button></div>';
+        var t = S.stypeById[l.service_type_id], clinic = /\(Done with client\)/.test(l.logged_by_name || '');
+        return '<div class="flag"><div><div class="t">' + esc(t ? t.name : 'Service') + ' × ' + l.qty + (l.carried ? ' <span class="chip bfc">Brought forward</span>' : '') + (l.qty === 0 ? ' <span class="chip grey">Removed</span>' : '') + '</div><div class="d">' +
+          (l.carried ? (l.carried_as_of ? 'As of ' + C.fmtDate(l.carried_as_of) + ' · entered ' : 'Entered ') + esc(C.fmtDate(C.localDate(new Date(l.logged_at), tz()))) + ' · ' + esc(l.logged_by_name || 'staff') : fmtDT(l.logged_at) + ' · ' + esc(l.logged_by_name || 'staff')) + '</div>' +
+          (!l.carried && fixAll && !clinic && l.qty > 0 && Date.now() - Date.parse(l.logged_at) < 30 * 864e5 ? '<button type="button" class="linkbtn" style="font-size:12.5px;padding:2px 0" data-mvbf="' + l.batch_id + '">Move to brought forward</button>' : '') +
+          '</div>' + (l.carried ? (fixAll ? '<button class="btn secondary small" type="button" data-bfedit>Change</button>' : '') : '<button class="btn secondary small" type="button" data-fixsvc="' + l.id + '">Fix</button>') + '</div>';
       }).join('');
+      box.querySelectorAll('[data-bfedit]').forEach(function (b) { b.onclick = function () { bringForwardForm(s); }; });
+      box.querySelectorAll('[data-mvbf]').forEach(function (b) {
+        b.onclick = function () {
+          var bl = S.svcLogs.filter(function (x) { return x.batch_id === b.dataset.mvbf && !x.carried && x.qty > 0; });
+          var nmOf = function (x) { var t = S.stypeById[x.service_type_id]; return (t ? t.name : 'Service') + ' × ' + x.qty; };
+          var m = VA.modal('<h2>Move to brought forward?</h2><div style="font-size:14.5px;line-height:1.5">These were logged together on ' + esc(fmtDT(bl[0].logged_at)) + ' by ' + esc(bl[0].logged_by_name || 'staff') + ':</div>' +
+            '<div style="font-size:14.5px;font-weight:600;margin:4px 0">' + esc(bl.map(nmOf).join(', ')) + '</div>' +
+            '<div class="muted" style="font-size:13.5px;line-height:1.5">The totals stay the same. They’ll stop counting as services logged that day and show as brought forward instead. The move is recorded in History.</div>' +
+            '<div class="error-box" id="mve" hidden></div><div class="row"><button class="btn secondary" id="mvx" type="button">Cancel</button><button class="btn" id="mvs" type="button">Move ' + bl.length + ' to brought forward</button></div>');
+          m.el.querySelector('#mvx').onclick = m.close;
+          m.el.querySelector('#mvs').onclick = async function () {
+            this.disabled = true;
+            var r = await sb.rpc('va_services_move_to_carried', { p_student: s.id, p_batch: b.dataset.mvbf });
+            this.disabled = false;
+            if (r.error) { var e = m.el.querySelector('#mve'); e.textContent = VA.errText(r.error); e.hidden = false; return; }
+            m.close(); VA.toast('Moved to brought forward'); reload('student/' + s.id);
+          };
+        };
+      });
       box.querySelectorAll('[data-fixsvc]').forEach(function (b) {
         b.onclick = function () {
           var l = S.svcLogs.find(function (x) { return x.id === b.dataset.fixsvc; });
@@ -3154,19 +3261,19 @@ body.kiosk main { padding: 20px 22px; }
         '<section class="lsp"><h3>Logged earlier</h3><div id="earlier" class="muted" style="font-size:14px">Loading…</div></section>' +
         '<a href="#student/' + s.id + '" class="stu-full linkbtn" style="font-size:14px;padding:0 4px">Full record</a>';
       try {
-        var logs = VA.must(await sb.from('va_service_logs').select('batch_id,qty,logged_at,logged_by_name,service_type_id').eq('student_id', s.id).order('logged_at', { ascending: false }).limit(200));
+        var logs = VA.must(await sb.from('va_service_logs').select('batch_id,qty,logged_at,logged_by_name,service_type_id,carried').eq('student_id', s.id).order('logged_at', { ascending: false }).limit(200));
         var nameOf = {}; (S.stypes || []).forEach(function (x) { nameOf[x.id] = x.name; });
         var batches = [], seen = {};
         logs.forEach(function (l) {
           if (!l.qty) return;
-          if (!seen[l.batch_id]) { seen[l.batch_id] = { at: l.logged_at, by: l.logged_by_name, items: [] }; batches.push(seen[l.batch_id]); }
+          if (!seen[l.batch_id]) { seen[l.batch_id] = { at: l.logged_at, by: l.logged_by_name, carried: l.carried, items: [] }; batches.push(seen[l.batch_id]); }
           seen[l.batch_id].items.push((nameOf[l.service_type_id] || 'Service') + ' ×' + l.qty);
         });
         var el = document.getElementById('earlier'); if (!el) return;
         el.classList.remove('muted');
         var td = today();
         el.innerHTML = batches.slice(0, 5).map(function (bt) { var d = C.localDate(new Date(bt.at), t);
-          return '<div class="er"><div>' + esc(bt.items.slice(0, 3).join(', ')) + (bt.items.length > 3 ? ' +' + (bt.items.length - 3) + ' more' : '') + '<small>' + (d === td ? 'Today ' + esc(C.fmtTime(bt.at, t)) : esc(C.fmtDate(d))) + ' · ' + esc(/\(Done with client\)/.test(bt.by || '') ? 'Front desk ticket' : (bt.by || 'staff')) + '</small></div></div>'; }).join('') || '<span class="muted">Nothing logged yet.</span>';
+          return '<div class="er"><div>' + esc(bt.items.slice(0, 3).join(', ')) + (bt.items.length > 3 ? ' +' + (bt.items.length - 3) + ' more' : '') + '<small>' + (bt.carried ? 'Brought forward' : (d === td ? 'Today ' + esc(C.fmtTime(bt.at, t)) : esc(C.fmtDate(d))) + ' · ' + esc(/\(Done with client\)/.test(bt.by || '') ? 'Front desk ticket' : (bt.by || 'staff')) )+ '</small></div></div>'; }).join('') || '<span class="muted">Nothing logged yet.</span>';
       } catch (e) { var ee = document.getElementById('earlier'); if (ee) ee.textContent = VA.errText(e); }
     }
     document.getElementById('lclear').onclick = function () { counts = {}; draw(); };
@@ -4305,7 +4412,7 @@ body.kiosk main { padding: 20px 22px; }
       var semSel = '<div class="field" style="max-width:300px"><label for="rsem">Semester</label><select id="rsem">' + sems.map(function (x) { return '<option value="' + x.key + '"' + (x.key === rep.sem ? ' selected' : '') + '>' + esc(x.name) + (x.current ? ' (current)' : '') + ' · ' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + '</option>'; }).join('') + '</select></div>';
       var s0 = C.zoned(sem.start_date, '00:00', t).toISOString(), s1 = C.zoned(sem.end_date, '23:59', t).toISOString();
       var allP = await VA.fetchAll(function () { return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,source').gte('in_at', s0).lte('in_at', s1).order('in_at'); });
-      var allL = await VA.fetchAll(function () { return sb.from('va_service_logs').select('student_id,qty,logged_at').gte('logged_at', s0).lte('logged_at', s1); });
+      var allL = await VA.fetchAll(function () { return sb.from('va_service_logs').select('student_id,qty,logged_at').eq('carried', false).gte('logged_at', s0).lte('logged_at', s1); });
       if (location.hash.slice(1).split('/')[0] !== 'reports' || rep.tab !== 'semester') return;
       var pBy = {}, lBy = {};
       allP.forEach(function (p) { (pBy[p.student_id] = pBy[p.student_id] || []).push(p); });

@@ -171,7 +171,7 @@
       var h = '<section class="card"><h2 style="margin:0 0 10px">1 · What’s in the file</h2><div class="impkinds">' + kinds.map(function (k) {
         return '<label class="impkind' + (st.kind === k ? ' on' : '') + '"><input type="radio" name="ik" value="' + k + '"' + (st.kind === k ? ' checked' : '') + '><span><b>' + KINDS[k].label + '</b><span class="d">' + KINDS[k].hint + '</span></span></label>';
       }).join('') + '</div>' +
-        '<label class="impdrop" for="ifile"><input type="file" id="ifile" accept=".xls,.xlsx,.csv,.txt" hidden><b>' + (st.file ? '✓ ' + esc(st.file) : 'Choose a file') + '</b><span class="d">' + (st.file ? (st.shape ? st.shape.data.length + ' rows found · choose another file' : '') : 'Excel or CSV export, like Discovery Pro reports') + '</span></label>' +
+        '<label class="impdrop" for="ifile"><input type="file" id="ifile" accept=".xls,.xlsx,.csv,.txt" hidden><b>' + (st.file ? '✓ ' + esc(st.file) : 'Choose a file') + '</b><span class="d">' + (st.file ? (st.shape ? st.shape.data.length + ' rows found · choose another file' : '') : 'Excel or CSV export from your earlier records') + '</span></label>' +
         '<div id="ierr"></div></section>';
       if (st.shape) h += mapHtml() + previewHtml();
       if (st.result) h += resultHtml();
