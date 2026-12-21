@@ -5991,7 +5991,7 @@ body.kiosk main { padding: 20px 22px; }
     window.scrollTo(0, y);
     setTimeout(function () { window.scrollTo(0, y); }, 400);
   }
-  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters'], liveRefresh);
+  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters', 'va_live_pings'], liveRefresh);
   // The front desk refreshes on its own changes right away, and every 20 seconds for the minute counters
   if (can('clinic') && !support) {
     VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_floor_checkin', 'va_appointments'], function () { return deskRefresh(); });
