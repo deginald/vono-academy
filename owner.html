@@ -266,6 +266,31 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       a.map(function (b) { return '<tr><th scope="row" style="font-weight:600">' + (b.school ? '<a href="#school/' + b.school + '">' + esc(b.name) + '</a>' : esc(b.name)) + '</th><td>' + (b.plan === 'free' ? 'No charge' : b.plan === 'yearly' ? 'Yearly' : 'Monthly') + '</td><td class="num">' + b.students + '</td><td class="num">' + (b.plan === 'free' ? '' : billPrice(b)) + '</td><td>' + (b.next_due ? day(b.next_due, 1) : '') + '</td><td>' + billChip(b) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
       '<section class="card"><h2>Invoices</h2>' + (bills.invoices.map(function (i) { return invRow(i, true); }).join('') || '<div class="muted" style="font-size:15px">No invoices yet.</div>') + '</section>';
     bindView(main, bills.invoices);
+    main.insertAdjacentHTML('beforeend', '<section class="card" id="trm" hidden></section>'); drawTerms();
+  }
+  // ---------- Terms and privacy ----------
+  async function drawTerms() {
+    var r = await sb.rpc('va_owner_terms'), t = r.data, box = document.getElementById('trm'); if (r.error || !box) return;   // hidden until update-terms.sql is run
+    var at = function (x) { return new Date(x).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">Terms and privacy</h2><span class="billchip' + (t.on ? '' : ' none') + '">' + (t.on ? 'On' : 'Off') + '</span></div>' +
+      '<div class="muted" style="margin:6px 0 16px;font-size:15px;line-height:1.5">' + (t.on ? 'The Terms and Privacy pages are on your website, and one director at each school is asked to agree.' : 'Turn this on when your business name and date are ready. Until then, visitors can’t read the pages and nobody is asked to agree.') + '</div>' +
+      '<form id="tf"><div class="row" style="align-items:flex-start">' + field('tco', 'Business name', t.company, { attrs: 'maxlength="100"', hint: 'Shown on both pages and on invoices. Checks are made out to it.' }) + field('tef', 'Effective date', t.effective, { attrs: 'type="date"', hint: 'Shown at the top of both pages.' }) + '</div>' +
+      '<div class="error-box" id="ter" role="alert" hidden style="margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" id="ton">' + (t.on ? 'Turn off' : 'Turn on') + '</button>' +
+      '<a class="btn secondary" href="terms.html?preview=1" target="_blank" rel="noopener">See the Terms</a><a class="btn secondary" href="privacy.html?preview=1" target="_blank" rel="noopener">See the Privacy Policy</a>' + (t.on ? '<button class="btn secondary" type="button" id="tag">Ask everyone to agree again</button>' : '') + '</div></form>' +
+      (t.agreed.length ? '<h3 class="rych">Agreed</h3>' + t.agreed.map(function (a) { return '<div class="ryrow"><span>' + esc(a.school) + '</span><span>' + esc(a.person) + ', ' + at(a.at) + (a.version < t.version ? ' (older terms)' : '') + '</span></div>'; }).join('') : '') +
+      (t.on && t.waiting.length ? '<h3 class="rych">Not yet</h3>' + t.waiting.map(function (n) { return '<div class="ryrow"><span>' + esc(n) + '</span><span>Asked the next time a director signs in</span></div>'; }).join('') : '');
+    box.hidden = false;
+    var save = async function (on, again, msg) {
+      var e = document.getElementById('ter'); e.hidden = true;
+      var q = await sb.rpc('va_owner_terms_save', { p_on: on, p_company: val('tco'), p_effective: val('tef') || null, p_again: again });
+      if (q.error) { e.textContent = VA.errText(q.error); e.hidden = false; return; }
+      VA.toast(msg); await loadBills(); viewBilling();
+    };
+    document.getElementById('tf').onsubmit = function (ev) { ev.preventDefault(); save(t.on, false, 'Saved'); };
+    document.getElementById('ton').onclick = function () {
+      if (t.on ? confirm('Turn this off? The pages come off your website and nobody is asked to agree. The list of who agreed stays.') : confirm('Turn on the Terms and Privacy pages?\n\nBusiness name: ' + val('tco') + '\nEffective date: ' + val('tef') + '\n\nLinks go on your website and sign-in page, and one director at each school must agree the next time they sign in.')) save(!t.on, false, t.on ? 'Turned off' : 'Turned on');
+    };
+    var g = document.getElementById('tag'); if (g) g.onclick = function () { if (confirm('Ask every school to agree again? Do this only after the terms change. Your terms promise directors 30 days’ notice first.')) save(true, true, 'Every school will be asked again'); };
   }
   // A small form in a window: fields, then one call to the database
   function ask(title, sub, body, btn, run) {

@@ -281,13 +281,13 @@
   }
   function invoiceHTML(i) {
     var t = i.bill_to || {}, cell = function (k, v) { return '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>'; };
-    return '<div class="inv"><div class="invtop"><div><div class="invlogo">Vono <span>ACADEMY</span></div><div>Vono LLC<br>support@vonoacademy.com</div></div><h2>Invoice</h2></div>' +
+    return '<div class="inv"><div class="invtop"><div><div class="invlogo">Vono <span>ACADEMY</span></div><div>' + esc(i.company || 'Vono Academy') + '<br>support@vonoacademy.com</div></div><h2>Invoice</h2></div>' +
       '<div class="invfacts">' + cell('Invoice number', i.no) + cell('Invoice date', billDay(i.invoice_date, 1)) + cell('Due date', billDay(i.due_date, 1)) + (i.po ? cell('Purchase order', i.po) : '') + '</div>' +
       '<div><small>Bill to</small><div><b>' + esc(t.name) + '</b>' + [t.street, [t.city, [t.state, t.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), i.bill_email].filter(Boolean).map(function (x) { return '<br>' + esc(x); }).join('') + '</div></div>' +
       '<table><thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead><tbody>' + i.lines.map(function (l) { return '<tr><td><b>' + esc(l.title) + '</b>' + (l.detail ? '<br><span>' + esc(l.detail) + '</span>' : '') + '</td><td>' + money(l.amount, 1) + '</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td>' + (i.paid_on ? 'Total paid' : 'Total due') + '</td><td>' + money(i.total, 1) + '</td></tr></tfoot></table>' +
       (i.paid_on ? '<div class="invpay"><b>Paid ' + billDay(i.paid_on, 1) + '</b>' + (i.paid_how ? '<br>' + esc(i.paid_how) + (i.paid_note ? ', ' + esc(i.paid_note) : '') : '') + '</div>'
-        : '<div class="invpay"><b>How to pay</b><br>By check: make it out to Vono LLC and write ' + esc(i.no) + ' on it. Email support@vonoacademy.com for the mailing address.</div>') +
+        : '<div class="invpay"><b>How to pay</b><br>By check: make it out to ' + esc(i.company || 'Vono Academy') + ' and write ' + esc(i.no) + ' on it. Email support@vonoacademy.com for the mailing address.</div>') +
       '<div class="invend">' + (i.kind === 'renewal' ? 'Service is paused after 5 days late and turned off after 10. ' : '') + 'Payments are not refundable. Questions? Email support@vonoacademy.com.</div></div>';
   }
   function invoice(i) {

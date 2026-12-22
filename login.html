@@ -23,7 +23,8 @@ body { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 
 .aside h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(30px, 3.2vw, 42px); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; margin: 0; max-width: 520px; }
 .aside p { color: #A9B2C6; font-size: 16px; line-height: 1.5; margin: 14px 0 0; max-width: 460px; }
 .aside .foot { color: #7C879E; font-size: 13px; }
-main { display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
+main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 40px 24px; }
+.legal { display: flex; gap: 22px; font-size: 14px; } .legal[hidden] { display: none; } .legal a { color: var(--muted); padding: 6px 0; } .legal a:hover { color: var(--teal); }
 .panel { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px; }
 .panel.card { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .panel h1 { font-family: 'Space Grotesk', sans-serif; font-size: 32px; letter-spacing: -.01em; margin: 0; }
@@ -38,7 +39,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
   body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .aside { min-height: 0; position: static; padding: 22px 20px 26px; padding-top: max(22px, env(safe-area-inset-top)); gap: 16px; }
   .aside h2 { font-size: 24px; } .aside p, .aside .foot { display: none; }
-  main { align-items: flex-start; padding: 28px 20px; }
+  main { justify-content: flex-start; padding: 28px 20px; }
 }
 </style>
 </head>
@@ -104,7 +105,9 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
   </div>
 
   <div class="loading" id="v-loading">Loading…</div>
+  <nav class="legal" data-legal hidden aria-label="Legal"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></nav>
 </main>
+<script src="legal.js" defer></script>
 <script>
 (function () {
   var sb = VA.sb;
