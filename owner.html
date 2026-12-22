@@ -297,10 +297,10 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
         '<div class="field"><label for="o5">Notes</label><textarea id="o5" rows="3" style="border-radius:10px;border:1px solid var(--field);padding:10px 12px;font:500 15px Inter,sans-serif">' + esc(n.notes || '') + '</textarea></div>' +
         '<div><button class="btn secondary" id="os" type="button">Save notes</button></div></section>' +
       '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">School status</h2>' +
-        '<div class="muted" style="font-size:14px;line-height:1.5">Turning a school off stops everyone there from signing in, including their time clock. Nothing is deleted. Turn it back on any time and everything is where they left it.</div>' +
+        '<div class="muted" style="font-size:14px;line-height:1.5">Turning a school off stops everyone there from signing in, including their time clock. If a school is leaving, keep it on for its 60 days so it can download its records. Nothing is deleted. Turn it back on any time and everything is where they left it.</div>' +
         '<div><button class="btn ' + (s.active ? 'danger' : '') + '" id="st" type="button">' + (s.active ? 'Turn off this school' : 'Turn this school back on') + '</button></div>' +
         '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700;color:var(--red)">Delete this school</div>' +
-        '<div class="muted" style="font-size:14px;line-height:1.5">Removes the school for good: its students, hours, classes, notices, report cards and forms, and its staff logins (so their usernames can be used again). Students’ own accounts stay, but aren’t connected to anything. This can’t be undone.</div>' +
+        '<div class="muted" style="font-size:14px;line-height:1.5">Removes the school for good: its students, hours, classes, notices, report cards and forms, and its student and staff logins. A login that’s also used at another school stays. This can’t be undone.</div>' +
         (s.active ? '<div class="muted" style="font-size:14px">Turn the school off first to delete it.</div>' : '<div><button class="btn secondary" id="sdel" type="button" style="color:var(--red);border-color:var(--red)">Delete this school…</button></div>') + '</div></section>' +
       '</div>';
 
@@ -354,17 +354,27 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       var c;
       try { c = VA.must(await sb.rpc('va_owner_school_counts', { p_school: s.id })); } catch (x) { VA.toast(VA.errText(x), true); return; }
       var pl = function (n, one, many) { return '<b>' + n + '</b> ' + (n === 1 ? one : many); };
+      var own = c.students || c.clients || c.deleted_records, li = [pl(c.students, 'student and all their records', 'students and all their records')];
+      if (c.student_logins != null) li.push(pl(c.student_logins, 'student login and its email', 'student logins and their emails'));
+      li.push(pl(c.staff.length, 'staff login', 'staff logins') + (c.staff.length ? ' (' + esc(c.staff.join(', ')) + ')' : ''));
+      if (c.clients) li.push(pl(c.clients, 'client, with visits, forms and photos', 'clients, with their visits, forms and photos'));
+      if (c.deleted_records) li.push(pl(c.deleted_records, 'final summary of a deleted record', 'final summaries of deleted records'));
+      li.push(pl(c.classes, 'class', 'classes') + ' and ' + pl(c.semesters, 'past semester', 'past semesters'));
       var m = VA.modal('<h2>Delete ' + esc(s.name) + '?</h2>' +
-        '<div style="background:#FEF3F2;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#7A271A">This deletes, for good:<br>• ' + pl(c.students, 'student', 'students') + ' and all their hours, services and notices<br>• ' +
-          pl(c.classes, 'class', 'classes') + ' and ' + pl(c.semesters, 'past semester', 'past semesters') + '<br>• ' + pl(c.staff.length, 'staff login', 'staff logins') + (c.staff.length ? ' (' + esc(c.staff.join(', ')) + ')' : '') + '</div>' +
+        '<div style="background:#FEF3F2;border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.45;color:#7A271A"><b style="display:block;margin-bottom:6px">This deletes, for good:</b><ul style="margin:0;padding-left:20px">' + li.map(function (x) { return '<li style="margin:0 0 5px">' + x + '</li>'; }).join('') + '</ul></div>' +
+        (c.shared_logins ? '<div class="muted" style="font-size:14px;line-height:1.5">' + (c.shared_logins === 1 ? '1 student login is also used at another school or by staff. It stays.' : c.shared_logins + ' student logins are also used at another school or by staff. They stay.') + '</div>' : '') +
+        (own && c.student_logins != null ? '<div style="border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:16px;font-size:15px"><span>School’s last full download</span><b style="font-weight:600">' + (c.last_export ? esc(new Date(c.last_export).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : 'Never') + '</b></div>' +
+          '<label style="display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;font-weight:400;color:var(--navy)"><input type="checkbox" id="dk" style="width:20px;height:20px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--teal)"><span>The school has its records, and its 60 days have passed.</span></label>' : '') +
         '<div class="field"><label for="dn">Type the school’s name to confirm</label><input id="dn" autocomplete="off" spellcheck="false" placeholder="' + esc(s.name) + '"></div>' +
         '<div class="error-box" id="de" hidden></div><div class="row"><button class="btn secondary" id="dx" type="button">Cancel</button><button class="btn danger" id="dgo" type="button" disabled>Delete forever</button></div>');
-      var inp = m.el.querySelector('#dn'), go = m.el.querySelector('#dgo');
-      inp.oninput = function () { go.disabled = inp.value.trim() !== s.name.trim(); };
+      var inp = m.el.querySelector('#dn'), go = m.el.querySelector('#dgo'), ck = m.el.querySelector('#dk');
+      var chk = function () { go.disabled = inp.value.trim() !== s.name.trim() || !!(ck && !ck.checked); };
+      inp.oninput = chk; if (ck) ck.onchange = chk;
       m.el.querySelector('#dx').onclick = m.close;
       go.onclick = async function () {
         go.disabled = true;
-        var r = await sb.rpc('va_owner_delete_school', { p_school: s.id, p_confirm_name: inp.value });
+        var args = { p_school: s.id, p_confirm_name: inp.value }; if (c.student_logins != null) args.p_ready = !!(ck && ck.checked);
+        var r = await sb.rpc('va_owner_delete_school', args);
         if (r.error) { var e = m.el.querySelector('#de'); e.textContent = VA.errText(r.error); e.hidden = false; go.disabled = false; return; }
         m.close(); VA.toast(s.name + ' was deleted'); location.hash = '#schools'; await refresh();
       };
@@ -480,17 +490,28 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     var chip = function (d) { return d.status === 'new' ? '<span class="chip serious">New</span>' : d.status === 'contacted' ? '<span class="chip ok">Contacted</span>' : '<span class="chip grey">Closed</span>'; };
     var dt = function (t) { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     main.innerHTML = head('Demo requests', 'From the Request a demo form on vonoacademy.com. Each one is also emailed to you.') +
+      (demos.length && demos[0].deletes_at ? '<div style="background:#F0FAF8;border:1px solid #BFE3DE;border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.5;margin-bottom:16px"><b style="font-weight:600">Kept for 1 year.</b> Each request is then deleted here automatically. Delete the copy in your email yourself.</div>' : '') +
       (demos.length ? demos.map(function (d) {
         return '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
           '<div><h2 style="margin:0">' + esc(d.school) + '</h2><div class="muted" style="font-size:14px;margin-top:4px">' + esc(dt(d.created_at)) + (d.emailed ? '' : ' · <span style="color:var(--red)">email didn’t send' + (d.email_error ? ': ' + esc(d.email_error) : '') + '</span>') + '</div></div>' + chip(d) + '</div>' +
           '<div class="give"><div class="muted">Name</div><div>' + esc(d.name) + '</div><div class="muted">Email</div><div><a href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></div>' +
           (d.phone ? '<div class="muted">Phone</div><div><a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a></div>' : '') +
           (d.programs ? '<div class="muted">Programs</div><div>' + esc(d.programs) + '</div>' : '') + (d.students ? '<div class="muted">Students</div><div>' + esc(d.students) + '</div>' : '') +
-          (d.notes ? '<div class="muted">Notes</div><div style="white-space:pre-wrap">' + esc(d.notes) + '</div>' : '') + '</div>' +
+          (d.notes ? '<div class="muted">Notes</div><div style="white-space:pre-wrap">' + esc(d.notes) + '</div>' : '') +
+          (d.deletes_at ? '<div class="muted">Deletes on</div><div>' + esc(new Date(d.deletes_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</div>' : '') + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' + ['new', 'contacted', 'closed'].filter(function (s) { return s !== d.status; }).map(function (s) {
             return '<button class="btn secondary small" type="button" data-ds="' + d.id + '" data-st="' + s + '">Mark ' + ({ new: 'as new', contacted: 'contacted', closed: 'closed' })[s] + '</button>';
-          }).join('') + '</div></section>';
+          }).join('') + (d.deletes_at ? '<button class="btn secondary small" type="button" data-dd="' + d.id + '" style="color:var(--red)">Delete now</button>' : '') + '</div></section>';
       }).join('') : '<section class="card"><div class="muted">No demo requests yet.</div></section>');
+    main.querySelectorAll('[data-dd]').forEach(function (b) {
+      b.onclick = async function () {
+        var d = demos.filter(function (x) { return x.id === b.dataset.dd; })[0];
+        if (!confirm('Delete the request from ' + d.school + '? This can’t be undone. Remember to delete the email too.')) return;
+        b.disabled = true;
+        try { VA.must(await sb.rpc('va_owner_demo_delete', { p_id: d.id })); await loadDemos(); viewDemos(); VA.toast('Request deleted'); }
+        catch (x) { b.disabled = false; VA.toast(VA.errText(x), true); }
+      };
+    });
     main.querySelectorAll('[data-ds]').forEach(function (b) {
       b.onclick = async function () {
         b.disabled = true;
