@@ -64,6 +64,9 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 .screen .card { width: 100%; color: var(--ink); display: flex; flex-direction: column; gap: 14px; padding: 24px; }
 .screen .small { font-size: 13px; color: var(--soft); text-align: center; line-height: 1.5; }
 .screen .small a { color: var(--gold); }
+.lwait { background: var(--amber-bg); color: var(--amber-deep); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 1.45; }
+.lwait b { display: block; font-size: 15px; } .lwait span { font: 700 28px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+#lform .btn:disabled { background: var(--line); color: var(--muted); opacity: 1; }
 .gate { cursor: pointer; flex-direction: column; gap: 14px; color: #fff; text-align: center; }
 .gate .big { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; }
 
@@ -93,6 +96,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       <div class="field"><label for="lu">Username</label><input id="lu" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></div>
       <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
       <div class="error-box" id="lerr" hidden></div>
+      <div class="lwait" id="lwait" role="alert" hidden><div><b>Too many wrong passwords</b>You can try again when the timer ends.</div><span id="lwaitt" aria-hidden="true"></span></div>
       <button class="btn block" type="submit" style="min-height:54px;font-size:17px">Start full-screen time clock</button>
     </div>
     <div class="small">Director or instructor with your own account? <a href="login.html">Sign in here</a> instead.</div>
@@ -167,13 +171,58 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     }
   }
 
+  // Student names are kept on the device only while a time clock is running on it
+  function dropNames(keep) {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('va_roster_') === 0 && k !== keep) localStorage.removeItem(k); }); } catch (e) {}
+  }
+  dropNames(mode === 'station' ? 'va_roster_station' : mode === 'staff' ? 'va_roster_' + who.school_id : '');
+
+  // What the Staff page calls this device
+  function deviceName() {
+    var ua = navigator.userAgent;
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (IOS) return 'iPad';
+    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+    if (/CrOS/.test(ua)) return 'Chromebook';
+    if (/Windows/.test(ua)) return 'Windows computer';
+    if (/Macintosh/.test(ua)) return 'Mac';
+    return 'Computer';
+  }
+
+  // Too many wrong passwords: signing in pauses, then opens again by itself
+  var waitTimer = null;
+  function endWait() {
+    clearInterval(waitTimer); waitTimer = null;
+    document.getElementById('lwait').hidden = true;
+    document.querySelector('#lform button[type=submit]').disabled = false;
+  }
+  function startWait(secs) {
+    endWait();
+    var until = Date.now() + secs * 1000, b = document.querySelector('#lform button[type=submit]');
+    document.getElementById('lerr').hidden = true; document.getElementById('lp').value = '';
+    document.getElementById('lwait').hidden = false; b.disabled = true;
+    function draw() {
+      var s = Math.ceil((until - Date.now()) / 1000);
+      if (s <= 0) { endWait(); document.getElementById('lp').focus(); return; }
+      document.getElementById('lwaitt').textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+    }
+    draw(); if (until > Date.now()) waitTimer = setInterval(draw, 500);
+  }
+  document.getElementById('lu').addEventListener('input', function () { if (waitTimer) endWait(); });
+
   document.getElementById('lform').onsubmit = async function (e) {
     e.preventDefault();
+    if (waitTimer) return;
     enterFull();   // must happen right on the tap
     var b = this.querySelector('button[type=submit]'); b.disabled = true;
-    var r = await sb.rpc('va_station_login', { p_username: document.getElementById('lu').value, p_password: document.getElementById('lp').value });
+    var r = await sb.rpc('va_station_signin', { p_username: document.getElementById('lu').value, p_password: document.getElementById('lp').value, p_device: deviceName() });
     b.disabled = false;
     if (r.error) { exitFull(); showLogin(VA.errText(r.error)); return; }
+    if (!r.data || !r.data.token) {
+      exitFull();
+      if (r.data && r.data.wait) startWait(r.data.wait); else showLogin((r.data && r.data.error) || 'Couldn\u2019t sign in. Try again.');
+      return;
+    }
     try { localStorage.setItem(TOKEN_KEY, r.data.token); } catch (x) {}
     location.replace('kiosk.html?station');
   };
@@ -198,6 +247,15 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   };
 
   var schoolKey = mode === 'station' ? 'station' : who.school_id;
+  // Signed out from the Staff page, by a new password, or after 30 days without use
+  var gone = false;
+  function goneOut(msg) {
+    if (gone) return; gone = true;
+    localStorage.removeItem(TOKEN_KEY); dropNames(''); roster = {}; byId = {};
+    document.querySelectorAll('.modal-bg').forEach(function (m) { m.remove(); });
+    var res = document.getElementById('result'); res.className = 'result idle'; res.textContent = 'Enter your ID';
+    exitFull(); showLogin(msg);
+  }
   var QKEY = 'va_queue_' + schoolKey, RKEY = 'va_roster_' + schoolKey;
   var queue = []; try { queue = JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) {}
   function saveQueue() { localStorage.setItem(QKEY, JSON.stringify(queue)); updateNet(); }
@@ -221,11 +279,12 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   }
   try { await loadBasics(); }
   catch (e) {
-    if (mode === 'station' && signedOut(e)) { localStorage.removeItem(TOKEN_KEY); showLogin('The time clock was signed out (the password may have changed). Sign in again.'); return; }
+    if (mode === 'station' && signedOut(e)) { goneOut('This time clock was signed out. Sign in again.'); return; }
     VA.toast(VA.errText(e), true); return;
   }
 
   if (mode === 'station') {
+    sb.rpc('va_station_device', { p_token: token, p_device: deviceName() }).then(function () {}, function () {});
     document.getElementById('opened').textContent = 'Time clock · ' + school.school_name;
     // Full screen needs a tap; ask for one when the page opens and whenever full screen is left
     function needGate() { return !IOS && !isStandalone() && !isFull() && document.getElementById('login').hidden; }
@@ -328,7 +387,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       else if (r.action === 'in') showPerson(s, 'Clocked IN · ' + C.fmtTime(r.at, school.timezone), '', extra);
       else showPerson(s, 'Clocked OUT · ' + C.fmtTime(r.at, school.timezone), 'out', extra);
     } catch (err) {
-      if (mode === 'station' && signedOut(err)) { localStorage.removeItem(TOKEN_KEY); exitFull(); showLogin('The time clock was signed out. Sign in again.'); return; }
+      if (mode === 'station' && signedOut(err)) { goneOut('This time clock was signed out. Sign in again.'); return; }
       if (isNetErr(err)) {
         var st = roster[c];
         if (!st) { showResult('<div><b>ID not recognized.</b><br>Check the number and try again.</div>', 'err'); return; }
@@ -350,7 +409,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   }
   var flushing = false;
   async function flush() {
-    if (flushing || !queue.length || !navigator.onLine) { updateNet(); return; }
+    if (gone || flushing || !queue.length || !navigator.onLine) { updateNet(); return; }
     flushing = true;
     while (queue.length) {
       var item = queue[0];
@@ -370,10 +429,10 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   updateNet(); flush();
 
   // Close forgotten clock-outs regularly. No list of who's in is shown on this public screen.
-  async function sweep() { try { await api.sweep(); } catch (e) {} }
+  async function sweep() { if (gone) return; try { await api.sweep(); } catch (e) { if (mode === 'station' && signedOut(e)) goneOut('This time clock was signed out. Sign in again.'); } }
   sweep(); setInterval(sweep, 60000);
   // Refresh names every 10 minutes so new students work offline too
-  setInterval(function () { loadBasics().catch(function () {}); }, 600000);
+  setInterval(function () { if (!gone) loadBasics().catch(function () {}); }, 600000);
 
   // Keep the screen awake where supported
   try { if (navigator.wakeLock) { var lock = await navigator.wakeLock.request('screen'); document.addEventListener('visibilitychange', async function () { if (document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); }); } } catch (e) {}
@@ -393,14 +452,17 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       var pw = m.el.querySelector('#xp').value;
       if (mode === 'station') {
         var v = await sb.rpc('va_station_verify', { p_token: token, p_password: pw });
-        if (v.error) { fail(VA.errText(v.error)); return; }
+        if (v.error) { fail(VA.errText(v.error).replace(/ \([A-Z0-9]+\)$/, '')); return; }
         if (!v.data) { fail('Wrong password'); return; }
+        await flush();   // send any clock-ins saved while offline first
+        gone = true;
         await sb.rpc('va_station_logout', { p_token: token });
-        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_KEY); dropNames('');
         exitFull(); location.replace('kiosk.html?station');
       } else {
         var r = await sb.auth.signInWithPassword({ email: who.user.email, password: pw });
         if (r.error) { fail(VA.errText(r.error)); return; }
+        await flush(); gone = true; dropNames('');
         VA.idle.signedIn();
         location.href = 'director.html';
       }

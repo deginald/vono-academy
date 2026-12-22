@@ -23,6 +23,10 @@
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
 <style>
+.tclk { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.tcli { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: #F0FAF8; color: var(--teal); display: flex; align-items: center; justify-content: center; }
+.tcln { flex: 1; min-width: 0; color: var(--muted); } .tcln b { font-size: 15px; font-weight: 600; color: var(--ink); } .tcln > div { margin-top: 2px; } .tcls { color: var(--muted); } .tclk .btn { min-height: 44px; }
+@media (max-width: 600px) { .tcls { display: none; } }
 .idlegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 44px; }
 .idlepick { display: flex; gap: 8px; } .idlepick .btn { flex: 1; min-height: 46px; padding: 0 6px; border: 1px solid var(--teal); border-radius: 10px; white-space: nowrap; } .idlepick .btn.secondary { border-color: var(--field); }
 .idlestay { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; } .idlestay b { font-weight: 600; } .idlestay span { color: var(--muted); text-align: right; }
@@ -6623,18 +6627,29 @@ body.kiosk main { padding: 20px 22px; }
 
   // ---------- Staff (director) ----------
   // ---------- Time clock login (one shared username and password) ----------
+  var TABLET = 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2', SCREENPC = 'M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 20h8M12 16v4';
+  function clockRow(c) {
+    var shortDay = function (d) { return fmtShort(d).replace(/, \d{4}$/, ''); };
+    var seen = new Date(c.seen), t = tz(), day = C.localDate(seen, t), age = Date.now() - seen, name = c.device || 'Time clock';
+    var used = age < 180000 ? '<span style="color:var(--teal)">In use now</span>'
+      : age > 20 * 864e5 ? '<span style="color:var(--amber-ink)">Last used ' + shortDay(day) + '. Signs out ' + shortDay(C.addDays(day, 30)) + '.</span>'
+      : 'Last used ' + (day === C.localDate(new Date(), t) ? 'today, ' + C.fmtTime(c.seen, t) : fmtDT(c.seen));
+    return '<div class="tclk"><span class="tcli"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (/tablet|iPad|iPhone|phone/.test(name) ? TABLET : SCREENPC) + '"/></svg></span>' +
+      '<div class="tcln"><b>' + esc(name) + '</b><div>' + used + '</div></div><span class="tcls">Signed in ' + shortDay(C.localDate(new Date(c.since), t)) + '</span>' +
+      '<button class="btn secondary small" type="button" data-endclock="' + esc(c.id) + '" data-n="' + esc(name) + '" aria-label="Sign out ' + esc(name) + '">Sign out</button></div>';
+  }
   function stationSection(st, err, site) {
-    var clockUrl = site + 'clock';
-    return '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Time clock login</h2>' +
-      '<div class="muted" style="font-size:14px;line-height:1.5">One shared login for the time clock tablet or computer. Any instructor or the director can use it. It opens the time clock only: no students, records or settings.</div>' +
+    var clockUrl = site + 'clock', clocks = st && st.clocks;
+    return '<section class="card" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px"><div><h2 style="margin:0">Time clock login' + (st && !st.active ? ' <span class="rchip r" style="vertical-align:middle">Turned off</span>' : '') + '</h2>' +
+      '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:6px;max-width:620px">One shared login for the time clock tablet or computer. It opens the time clock only: no student records or settings. Time clock address: <b style="color:#14213D;overflow-wrap:anywhere">' + esc(clockUrl) + '</b></div></div>' +
+      (st ? '<button class="btn ' + (st.active ? 'danger' : 'secondary') + ' small" id="ta" type="button" style="flex:0 0 auto">' + (st.active ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
       (err ? '<div class="error-box">' + esc(err) + '</div>' : '') +
       '<div class="row" style="align-items:flex-end"><div class="field"><label for="tu">Username</label><input id="tu" autocapitalize="off" spellcheck="false" placeholder="For example: cfcc-timeclock" value="' + esc(st ? st.username : '') + '"></div>' +
       '<div class="field"><label for="tp">' + (st ? 'New password (leave blank to keep)' : 'Password') + '</label><input id="tp" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>' +
       '<button class="btn" id="ts" type="button" style="flex:0 0 auto">Save login</button></div>' +
       '<div class="error-box" id="te" hidden></div>' +
-      (st ? '<div class="flag"><div><div class="t">' + esc(st.username) + '</div><div class="d">' + (st.active ? 'On' : 'Turned off') + (st.last_used ? ' · last used ' + fmtDT(st.last_used) : ' · not used yet') + '</div></div>' +
-        '<button class="btn ' + (st.active ? 'danger' : 'secondary') + ' small" id="ta" type="button">' + (st.active ? 'Turn off' : 'Turn on') + '</button></div>' : '') +
-      '<div class="muted" style="font-size:14px;line-height:1.5">Time clock address: <b>' + esc(clockUrl) + '</b><br>Changing the password or turning the login off signs out every time clock right away.</div></section>';
+      (st && st.active && clocks ? '<div style="border-top:1px solid var(--line);padding-top:18px"><h3 style="font:600 16px Inter,sans-serif;margin:0">Signed-in time clocks</h3><div class="muted" style="font-size:14px;line-height:1.5;margin:4px 0 12px">A time clock that isn’t used for 30 days signs itself out. A new password signs out all of them.</div>' +
+        (clocks.length ? clocks.map(clockRow).join('') : '<div class="tclk muted">No time clocks are signed in.</div>') + '</div>' : '') + '</section>';
   }
   function bindStation(st) {
     var save = document.getElementById('ts');
@@ -6647,6 +6662,15 @@ body.kiosk main { padding: 20px 22px; }
       if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
       VA.toast('Time clock login saved'); viewStaff();
     };
+    document.querySelectorAll('[data-endclock]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Sign out this time clock (' + b.dataset.n + ')? Students can’t clock in on it until someone signs it in again.')) return;
+        b.disabled = true;
+        var r = await sb.rpc('va_station_end', { p_id: b.dataset.endclock });
+        if (r.error) { b.disabled = false; VA.toast(VA.errText(r.error), true); return; }
+        VA.toast(b.dataset.n + ' signed out'); viewStaff();
+      };
+    });
     var t = document.getElementById('ta');
     if (t) t.onclick = async function () {
       if (st.active && !confirm('Turn off the time clock login? Any time clock using it is signed out right away.')) return;
