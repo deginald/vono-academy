@@ -3897,7 +3897,7 @@ body.kiosk main { padding: 20px 22px; }
     var res = C.empHours(punches.filter(function (p) { return p.employee_id === e.id; }), t, from, to, empRule(), new Date(), { shiftFor: hasSched ? sf : null, setHours: e.set_hours, grace: sched ? sched.grace : 0, limit: e.week_limit });
     var setH = e.set_hours && hasSched, rows = '', srcBy = {};
     punches.forEach(function (p) { srcBy[p.id] = p.source; });
-    var hasNote = res.days.some(function (d) { return d.flags.length || d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length) || setH; }); }) || res.weeks.some(function (w) { return w.over; });
+    var hasNote = res.days.some(function (d) { return d.flags.length || d.entries.some(function (en) { return en.missing || en.working || (en.edits && en.edits.length); }); }) || res.weeks.some(function (w) { return w.over; });
     var cols = 7 + (hasNote ? 1 : 0) + (editable ? 1 : 0);
     function flagHtml(f) { var c = f.k === 'noclock' ? 'var(--red)' : f.k === 'unsched' ? 'var(--muted)' : 'var(--amber-ink)'; return '<span style="color:' + c + ';font-weight:600">' + esc(f.t) + '</span>'; }
     res.weeks.forEach(function (w) {
@@ -3912,7 +3912,6 @@ body.kiosk main { padding: 20px 22px; }
           if (i === 0) d.flags.forEach(function (f) { notes.push(flagHtml(f)); });
           if (en.missing) notes.push('<span style="color:var(--red);font-weight:600">No clock-out</span>');
           if (en.working) notes.push('<span style="color:#1D4ED8;font-weight:600">At work now</span>');
-          if (setH && en.out_at) notes.push('<span class="muted">Clocked ' + esc(C.fmtTime(en.in_at, t)) + ' – ' + esc(C.fmtTime(en.out_at, t)) + '</span>');
           if (en.edits && en.edits.length) notes.push('<span class="chip" style="background:#E0E7FF;color:#3730A3">Edited</span> ' + en.edits.map(function (x) { return esc(x.note) + (x.by_name ? ' · ' + esc(x.by_name) : ''); }).join('<br>'));
           var shownIn = setH ? (en.cin ? C.fmtTime(en.cin, t) : '—') : C.fmtTime(en.in_at, t);
           var shownOut = setH ? (en.cout ? C.fmtTime(en.cout, t) : '—') : (en.out_at ? C.fmtTime(en.out_at, t) : '—');
