@@ -21,6 +21,7 @@
 <script src="tuition.js"></script>
 <script src="appts.js"></script>
 <script src="inventory.js"></script>
+<script src="chem.js"></script>
 <style>
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
@@ -395,6 +396,9 @@ table.wsg tr.wrk td { border-bottom: 0; }
 .wsleg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; margin-top: 12px; align-items: center; } .wsleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
 .rbare { display: block; }
 .empcard { padding: 18px 20px; }
+.cneed.chm { color: #8A5A10; }
+.chrow { display: grid; grid-template-columns: minmax(0, 1fr) 170px 130px 110px; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0F2F5; font-size: 14px; } .chrow:last-child { border-bottom: 0; }
+@media (max-width: 700px) { .chrow { grid-template-columns: 1fr auto; } .chrow .hm2 { display: none; } }
 table.svp td.num { white-space: nowrap; }
 table.etbl td { padding-top: 12px; padding-bottom: 12px; }
 table.etbl th { position: relative; }
@@ -861,6 +865,7 @@ body.kiosk main { padding: 20px 22px; }
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
     <a class="nav" href="#inventory" data-v="inventory" data-p="inventory" hidden>Inventory</a>
+    <a class="nav" href="#chemcards" data-v="chemcards" data-p="services_log" id="navchem" hidden>Record cards <span class="cnt" id="chemcnt" hidden></span></a>
     <a class="nav kio" href="#appts" data-v="appts" id="navappts" hidden>Appointments</a>
     <a class="nav kio" href="#closeout" data-v="closeout" hidden>Close out the day</a>
     <button type="button" class="navg" data-g="students" aria-expanded="true">Students<span class="gc" hidden></span><span class="chev" aria-hidden="true">▾</span></button>
@@ -1088,6 +1093,7 @@ body.kiosk main { padding: 20px 22px; }
     S.svc = {}; S.students.forEach(function (st) { S.svc[st.id] = C.servicesSummary(S.stypes, S.svcDone[st.id]); });
     var n = S.autoFlags.length + S.editFlags.length;
     var fc = document.getElementById('flagcnt'); fc.textContent = n; fc.hidden = !n;
+    try { await chemCount(); } catch (e) {}
     drawProgramSwitch();
     document.getElementById('whoami').textContent = support ? 'Vono support (read only)' : (S.me.name || S.me.username || S.me.email) + (S.me.username ? ' · ' + S.me.username : '');
   }
@@ -1562,7 +1568,7 @@ body.kiosk main { padding: 20px 22px; }
   }
   function drawMine(fl) {
     var t = tz(), lg = document.getElementById('ilogs'), wu = document.getElementById('iwu');
-    if (lg) lg.innerHTML = '<div class="dph"><h2>Services I logged today</h2>' + (can('services_log') ? '<a class="lk" href="#log">Log services</a>' : '') + '</div>' +
+    if (lg) lg.innerHTML = (S.chemN && can('services_log') ? '<a href="#chemcards" style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#FBF3E4;border:1px solid #F0DDB4;color:#8A5A10;border-radius:12px;padding:12px 14px;margin:0 0 14px;text-decoration:none;font-weight:600;font-size:14px"><span>' + S.chemN + ' record card' + (S.chemN === 1 ? '' : 's') + ' to approve</span><span>Review ›</span></a>' : '') + '<div class="dph"><h2>Services I logged today</h2>' + (can('services_log') ? '<a class="lk" href="#log">Log services</a>' : '') + '</div>' +
       ((fl.my_logs || []).length ? fl.my_logs.slice(0, 8).map(function (l) { var s = S.studentById[l.student_id]; return '<div class="dli"><span>' + esc(s ? listName(s) : 'Student') + ': ' + esc(l.service || 'Service') + (l.qty > 1 ? ' ×' + l.qty : '') + '</span><span class="muted">' + esc(C.fmtTime(l.at, t)) + '</span></div>'; }).join('') : '<div class="muted" style="padding:6px 0">Nothing logged yet today.</div>') +
       '<div class="muted" style="font-size:12.5px;margin-top:10px">' + (fl.my_logs || []).reduce(function (n, l) { return n + l.qty; }, 0) + ' today, ' + (fl.my_logs_week || 0) + ' this week. Clinic clients’ services are logged automatically when they’re finished.</div>';
     if (wu) wu.innerHTML = '<div class="dph"><h2>Write-ups this week</h2>' + (can('writeups') ? '<button class="lk" type="button" id="iwunew">Write-up</button>' : '') + '</div>' +
@@ -1724,6 +1730,7 @@ body.kiosk main { padding: 20px 22px; }
         return '<tr><td><a href="#student/' + x.id + '">' + esc(listName(x)) + '</a></td><td class="muted">' + C.hrs(mm.absenceMinutes) + ' of ' + C.hrs(mm.absenceLimitMinutes) + ' hrs</td><td class="n">' +
           (can('students_inactive') ? '<button class="btn secondary small" data-keep="' + x.id + '" type="button">Keep enrolled</button> <button class="btn danger small" data-drop="' + x.id + '" type="button">Drop and send letter</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>');
     var flags = S.autoFlags.length + S.editFlags.length;
+    if (S.chemN && can('services_log')) item('#B7791F', S.chemN + ' record card' + (S.chemN === 1 ? '' : 's') + ' to approve', '<p>Chemical service record cards students sent for an instructor to check.</p>', '<a class="btn secondary small" href="#chemcards">Review</a>');
     if (flags && can('flags_view')) item('#C9A24A', flags + ' flag' + (flags === 1 ? '' : 's') + ' to review', '<p>Automatic clock-outs and time changes waiting for a look.</p>', '<a class="btn secondary small" href="#flags">Review</a>');
     var nLocked = (S.locked.staff || 0) + (S.locked.students || 0);
     if (nLocked) item('#B42318', nLocked + ' login' + (nLocked === 1 ? ' is' : 's are') + ' locked', '<p>' + (S.locked.staff ? S.locked.staff + ' staff' + (can('staff') ? ': unlock on the <a href="#staff">Staff page</a>.' : '.') + ' ' : '') +
@@ -5177,22 +5184,22 @@ body.kiosk main { padding: 20px 22px; }
       '<div id="tvlink" class="tvlink"></div>' +
       '<div class="error-box" id="cse" hidden></div><div><button class="btn" id="css" type="button">Save clinic settings</button></div>' +
       '<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><h3 style="margin:0">Services and prices</h3><button class="btn secondary small" id="cma" type="button">+ Add service</button></div>' +
-      '<div class="muted" style="font-size:14px">“Counts toward” picks one of your Required services, so finishing a client logs it for the student.</div>' +
-      '<div class="table-wrap"><table class="t menued"><thead><tr><th scope="col">Service</th><th scope="col" style="width:120px">Price</th><th scope="col" style="width:100px">Minutes</th><th scope="col">Counts toward</th><th scope="col" style="width:80px">On menu</th><th scope="col" style="width:60px"><span class="sr-only">Remove</span></th></tr></thead><tbody id="cmb"></tbody></table></div>' +
+      '<div class="muted" style="font-size:14px">“Counts toward” picks one of your Required services, so finishing a client logs it for the student. “Chemical” services need a record card filled in by the student and approved by an instructor.</div>' +
+      '<div class="table-wrap"><table class="t menued"><thead><tr><th scope="col">Service</th><th scope="col" style="width:120px">Price</th><th scope="col" style="width:100px">Minutes</th><th scope="col">Counts toward</th><th scope="col" style="width:84px" title="Needs a chemical service record card">Chemical</th><th scope="col" style="width:80px">On menu</th><th scope="col" style="width:60px"><span class="sr-only">Remove</span></th></tr></thead><tbody id="cmb"></tbody></table></div>' +
       '<div class="error-box" id="cme" hidden></div><div><button class="btn" id="cms2" type="button">Save services and prices</button></div></div>';
     function drawMenu() {
       document.getElementById('cmb').innerHTML = menu.map(function (m, i) {
         return '<tr data-i="' + i + '"><td><input data-m="name" value="' + esc(m.name || '') + '" aria-label="Service name"></td><td><input data-m="price" type="number" min="0" step="0.01" value="' + (m.price != null ? Number(m.price).toFixed(2) : '') + '" aria-label="Price"></td><td><input data-m="minutes" type="number" min="5" max="480" step="5" value="' + (m.minutes || 30) + '" aria-label="Minutes it takes"></td>' +
-          '<td><select data-m="service_type_id" aria-label="Counts toward">' + typeOpts(m.service_type_id) + '</select></td><td style="text-align:center"><input type="checkbox" data-m="active"' + (m.active !== false ? ' checked' : '') + ' style="width:20px;height:20px" aria-label="On the menu"></td>' +
+          '<td><select data-m="service_type_id" aria-label="Counts toward">' + typeOpts(m.service_type_id) + '</select></td><td style="text-align:center"><input type="checkbox" data-m="chemical"' + (m.chemical ? ' checked' : '') + ' style="width:20px;height:20px" aria-label="Chemical service (needs a record card)"></td><td style="text-align:center"><input type="checkbox" data-m="active"' + (m.active !== false ? ' checked' : '') + ' style="width:20px;height:20px" aria-label="On the menu"></td>' +
           '<td><button class="btn danger small" type="button" data-rm="' + i + '" aria-label="Remove">✕</button></td></tr>';
-      }).join('') || '<tr><td colspan="6" class="muted">No services yet. Click + Add service.</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="muted">No services yet. Click + Add service.</td></tr>';
       document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { read(); menu.splice(+b.dataset.rm, 1); drawMenu(); }; });
     }
     function read() {
       document.querySelectorAll('#cmb tr[data-i]').forEach(function (tr) {
         var m = menu[+tr.dataset.i];
         m.name = tr.querySelector('[data-m=name]').value; m.price = tr.querySelector('[data-m=price]').value; m.minutes = Number(tr.querySelector('[data-m=minutes]').value) || 30;
-        m.service_type_id = tr.querySelector('[data-m=service_type_id]').value || null; m.active = tr.querySelector('[data-m=active]').checked;
+        m.service_type_id = tr.querySelector('[data-m=service_type_id]').value || null; m.active = tr.querySelector('[data-m=active]').checked; m.chemical = tr.querySelector('[data-m=chemical]').checked;
       });
     }
     drawMenu();
@@ -5218,6 +5225,9 @@ body.kiosk main { padding: 20px 22px; }
         var byName = {}; menu.forEach(function (m) { byName[String(m.name).trim().toLowerCase()] = m.minutes || 30; });
         var r3 = await sb.rpc('va_clinic_services_minutes', { p_rows: (fresh.data.menu || []).map(function (m) { return { id: m.id, minutes: byName[String(m.name).trim().toLowerCase()] || m.minutes || 30 }; }) });
         if (r3.error) { e.textContent = VA.errText(r3.error); e.hidden = false; return; }
+        var chemBy = {}; menu.forEach(function (m) { chemBy[String(m.name).trim().toLowerCase()] = !!m.chemical; });
+        var r4 = await sb.rpc('va_clinic_services_chemical', { p_rows: (fresh.data.menu || []).map(function (m) { return { id: m.id, chemical: !!chemBy[String(m.name).trim().toLowerCase()] }; }) });
+        if (r4.error) { e.textContent = VA.errText(r4.error); e.hidden = false; return; }
       }
       e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
     };
@@ -5283,8 +5293,14 @@ body.kiosk main { padding: 20px 22px; }
     };
   }
   function consentEnv(after) { return { sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school ? S.school.name : '', onDone: function () { if (after) after(); } }; }
+  function chemLine(t) {
+    if (!t.chem_needed) return '';
+    if (!t.chem_status || t.chem_status === 'draft') return '<span class="cneed chm">Record card needed</span>' + (t.status === 'with' ? '' : '<button type="button" class="btn secondary small" data-chfill="' + t.id + '">Fill in record card</button>');
+    if (t.chem_status === 'sent_back') return '<span class="cneed chm">Record card sent back</span>';
+    return '';
+  }
   function needLine(t) {
-    return t.consent_needed && t.consent_needed.length ? '<span class="cneed">Consent needed: ' + t.consent_needed.map(function (f) { return esc(f.name); }).join(', ') + '</span><button type="button" class="btn small" data-sign="' + t.id + '">Get signature</button>' : '';
+    return chemLine(t) + (t.consent_needed && t.consent_needed.length ? '<span class="cneed">Consent needed: ' + t.consent_needed.map(function (f) { return esc(f.name); }).join(', ') + '</span><button type="button" class="btn small" data-sign="' + t.id + '">Get signature</button>' : '');
   }
 
   // =====================================================================
@@ -5657,7 +5673,7 @@ body.kiosk main { padding: 20px 22px; }
         return '<div class="dtk sel" data-tk="' + t.id + '"><b>' + esc(t.client_name) + tt + '</b><span class="d">by ' + esc(sname(t.student_id)) + ' · done ' + esc(C.fmtTime(t.done_at, tz())) + '</span>' +
           '<span>' + svc + (t.special_at ? ' · <b class="paid spc">Instructor’s Special</b>' : '') + '</span>' + needLine(t) + (inGroup ? '' : '<button type="button" class="btn small" data-co="' + t.id + '">Check out</button>') + '</div>';
       }
-      return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span></div>';
+      return '<div class="dtk dim" data-tk="' + t.id + '"><b>' + esc(t.client_name) + '</b><span class="d">' + (t.status === 'cancelled' ? 'Left without a service' : esc(sname(t.student_id)) + (t.paid_method ? ' · ' + payLabel(t.paid_method) : '') + ' · ' + money(t.total)) + '</span>' + (t.status === 'done' ? chemLine(t) : '') + '</div>';
     }
     byStatus.waiting.sort(function (a, c) { return (a.kind === 'appointment' ? 0 : 1) - (c.kind === 'appointment' ? 0 : 1) || Date.parse(a.created_at) - Date.parse(c.created_at); });
     // Group tickets show as one card with a line for each person
@@ -5748,7 +5764,7 @@ body.kiosk main { padding: 20px 22px; }
       btn.onclick = async function (e) {
         e.stopPropagation();
         var t = b.tickets.find(function (x) { return x.id === btn.dataset.done; });
-        if (!confirm(sname(t.student_id) + ' is done with ' + t.client_name + '?')) return;
+        if (!confirm(sname(t.student_id) + ' is done with ' + t.client_name + '?' + (t.chem_needed && (!t.chem_status || t.chem_status === 'draft') ? '\n\nThe chemical record card isn’t filled in yet. The ticket stays marked “Record card needed” until it is.' : ''))) return;
         btn.disabled = true;
         var r = await sb.rpc('va_ticket_done', { p_ticket: t.id });
         if (r.error) { btn.disabled = false; VA.toast(VA.errText(r.error), true); return; }
@@ -5757,6 +5773,9 @@ body.kiosk main { padding: 20px 22px; }
     });
     main.querySelectorAll('[data-co]').forEach(function (btn) {
       btn.onclick = function (e) { e.stopPropagation(); checkoutForm(b.tickets.find(function (x) { return x.id === btn.dataset.co; })); };
+    });
+    main.querySelectorAll('[data-chfill]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); VAChem.fill(sb, btn.dataset.chfill, function () { deskRefresh(true); }); };
     });
     main.querySelectorAll('[data-gco]').forEach(function (btn) {
       btn.onclick = function (e) { e.stopPropagation(); groupCheckoutForm(btn.dataset.gco); };
@@ -6196,6 +6215,42 @@ body.kiosk main { padding: 20px 22px; }
     };
   }
 
+  // ---------- Chemical service record cards (instructors approve) ----------
+  async function chemCount() {
+    var c = document.getElementById('chemcnt'); if (!c || !can('services_log')) return;
+    var r = await sb.rpc('va_chem_cards_open');
+    var n = r.error ? 0 : (r.data || []).filter(function (k) { return k.status === 'waiting'; }).length;
+    c.textContent = n; c.hidden = !n; S.chemN = n;
+  }
+  async function chemClientList(cid, box) {
+    if (!box || !window.VAChem) return;
+    var r = await sb.rpc('va_client_chem_cards', { p_client: cid });
+    if (r.error || !(r.data || []).length) { box.innerHTML = ''; return; }
+    VAChem.addCss();
+    box.innerHTML = '<div class="cc-h">Chemical records</div><div class="cc-v">' + r.data.map(function (k) {
+      return '<button type="button" class="cc-vr" data-chc="' + k.id + '"><span class="dt">' + esc(C.fmtMD(C.localDate(new Date(k.at), tz()))) + '</span><span class="sv">' + esc(k.service) + '<small>' + esc([k.product, k.strength, k.developer].filter(Boolean).join(', ')) + (k.student_name ? ' · ' + esc(k.student_name) : '') + '</small></span><b>' + VAChem.statusTag(k.status) + '</b></button>';
+    }).join('') + '</div>';
+    box.querySelectorAll('[data-chc]').forEach(function (b) { b.onclick = function () { VAChem.view(sb, b.dataset.chc, { canReview: can('services_log') || can('clinic_setup'), changed: function () { chemClientList(cid, box); chemCount(); } }); }; });
+  }
+  async function viewChemCards() {
+    main.innerHTML = head('Record cards', 'Chemical service record cards waiting for an instructor') + '<div id="chlist"><div class="loading">Loading…</div></div>';
+    var r = await sb.rpc('va_chem_cards_open');
+    if ((location.hash.slice(1) || '').split('/')[0] !== 'chemcards') return;
+    var box = document.getElementById('chlist');
+    if (r.error) { box.innerHTML = '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+    var all = r.data || [], wait = all.filter(function (k) { return k.status === 'waiting'; }), back = all.filter(function (k) { return k.status === 'sent_back'; });
+    var when = function (x) { return x ? esc(new Date(x).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : ''; };
+    var rowsH = function (list, btn) { return list.map(function (k) {
+      return '<div class="chrow"><span><b>' + esc(k.client_name) + '</b> · ' + esc(k.service) + (k.sent_back_note ? '<br><span class="muted" style="font-size:13px">Note: ' + esc(k.sent_back_note) + '</span>' : '') + '</span><span class="muted hm2">' + esc(k.student_name || '') + '</span><span class="muted hm2">' + when(k.submitted_at) + '</span>' +
+        '<span style="text-align:right"><button type="button" class="btn ' + (btn === 'Review' ? '' : 'secondary ') + 'small" data-chv="' + k.id + '">' + btn + '</button></span></div>'; }).join(''); };
+    box.innerHTML = '<section class="card" style="padding:6px 20px 8px"><h2 style="margin:12px 0 4px;font-size:18px">Waiting for approval' + (wait.length ? ' · ' + wait.length : '') + '</h2>' +
+      (wait.length ? rowsH(wait, 'Review') : '<div class="muted" style="padding:8px 0 14px">Nothing waiting. Cards show up here when a student sends one.</div>') + '</section>' +
+      (back.length ? '<section class="card" style="padding:6px 20px 8px;margin-top:18px"><h2 style="margin:12px 0 4px;font-size:18px">Sent back to students · ' + back.length + '</h2>' + rowsH(back, 'Open') +
+        '<div class="muted" style="font-size:13px;padding:6px 0 10px">The student fixes it on their phone and sends it again.</div></section>' : '') +
+      '<div class="muted" style="font-size:13px;margin-top:12px">Approved cards are kept on each client’s page under Chemical records.</div>';
+    box.querySelectorAll('[data-chv]').forEach(function (b) { b.onclick = function () { VAChem.view(sb, b.dataset.chv, { canReview: true, changed: function () { viewChemCards(); chemCount(); } }); }; });
+  }
+
   // ---------- Clients page ----------
   var cliTile = '';
   async function viewClients(openId) {
@@ -6271,7 +6326,7 @@ body.kiosk main { padding: 20px 22px; }
         (ppl.length || r.data.group_visits ? '<div class="cc-h" style="display:flex;justify-content:space-between;align-items:center">People on this account<button type="button" class="btn secondary small" id="cpadd">+ Add a person</button></div><div class="cc-v">' +
           ppl.map(function (x) { return '<button type="button" class="cc-vr" data-cgo="' + x.id + '"><span class="dt">' + esc(((x.first_name || '')[0] || '') + ((x.last_name || '')[0] || '')) + '</span><span class="sv">' + esc((x.first_name + ' ' + x.last_name).trim()) + '<small>' + (x.last ? esc(C.fmtMD(C.localDate(new Date(x.last.at), tz())) + ' · ' + (x.last.services || '') + (x.last.student ? ' · ' + x.last.student : '')) : 'No visits yet') + '</small></span><b></b></button>'; }).join('') + '</div>' +
           (r.data.group_visits ? '<div class="smut" style="font-size:12.5px;margin-top:6px">' + r.data.group_visits + ' group visit' + (r.data.group_visits === 1 ? '' : 's') + ' paid. Each person’s services are on their own page.</div>' : '') : '') +
-        '<div id="cphotos"></div><div id="cconsents"></div><div id="cappts"></div>' +
+        '<div id="cphotos"></div><div id="cconsents"></div><div id="cchem"></div><div id="cappts"></div>' +
         '<div class="cc-h">Visits</div>' +
         (v.length ? '<div class="cc-v">' + v.map(function (x) { return '<button type="button" class="cc-vr" data-visit="' + x.id + '"><span class="dt">' + esc(C.fmtMD(C.localDate(new Date(x.at), tz()))) + '</span><span class="sv">' + esc(x.services || '') + '<small>' + esc(x.student || '') + '</small></span><b>' + money(x.total) + '</b></button>'; }).join('') + '</div>' : '<div class="smut" style="font-size:14px">No visits yet.</div>');
       box.querySelectorAll('[data-cgo]').forEach(function (bt) { bt.onclick = function () { detail(bt.dataset.cgo); }; });
@@ -6291,6 +6346,7 @@ body.kiosk main { padding: 20px 22px; }
       loadPhotos(c.id, document.getElementById('cphotos'), can('clinic_setup'));
       box.querySelectorAll('[data-visit]').forEach(function (tr) { tr.onclick = function () { visitForm(tr.dataset.visit, function () { detail(c.id); }); }; });
       VAConsent.clientList(consentEnv(), c.id, document.getElementById('cconsents'));
+      chemClientList(c.id, document.getElementById('cchem'));
       VAAppts.clientList(apptEnv(), c, document.getElementById('cappts'));
       var hc = document.getElementById('hnclr');
       if (hc) hc.onclick = async function () {
@@ -6772,7 +6828,7 @@ body.kiosk main { padding: 20px 22px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory', chemcards: 'services_log' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -6808,6 +6864,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'schedule') viewSchedule();
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
+    else if (top === 'chemcards') viewChemCards();
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
     else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name, bindDots: bindDots }); }
     else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);

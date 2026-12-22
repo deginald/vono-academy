@@ -16,6 +16,7 @@
 <script src="notices.js"></script>
 <script src="transcript.js"></script>
 <script src="app.js"></script>
+<script src="chem.js"></script>
 <style>
 body { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .app { width: 100%; max-width: 560px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
@@ -43,6 +44,13 @@ main { flex: 1; padding: 14px 14px 104px; display: flex; flex-direction: column;
 .big { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; }
 .bar { height: 6px; border-radius: 3px; background: #EBEEF2; overflow: hidden; }
 .bar > div { height: 100%; background: var(--teal); border-radius: 3px; }
+.chemb { display: flex; flex-direction: column; gap: 8px; }
+.chemt { display: inline-flex; align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; background: #FBF3E4; color: #8A5A10; }
+.chemt.ok { background: #E7F3F1; color: #0F766E; } .chemt.bad { background: #FCEDEB; color: #B42318; }
+.chemlast { background: #EBF0FA; color: #22407F; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+#mychem { background: #FBF3E4; border: 1px solid #F0DDB4; border-radius: 16px; padding: 14px 16px; margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+#mychem .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: #5A3A08; }
+.mcbtns .btn:disabled { opacity: .45; }
 .cnot { background: #FCEDEB; border: 1px solid #F3C7C1; color: #7A1A12; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
 .cyes { color: #15803D; font-weight: 600; font-size: 14px; }
 .hairnote { background: #FFF8E6; border: 1px solid #F2DCA6; border-radius: 12px; padding: 10px 12px; }
@@ -162,6 +170,7 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
     <div class="status" id="status"></div>
   </header>
   <section id="myclient" class="myclient" hidden aria-live="polite"></section>
+  <section id="mychem" hidden aria-live="polite"></section>
   <main id="home"><div class="loading">Loading…</div></main>
   <main id="hours" hidden></main>
   <main id="services" hidden></main>
@@ -393,8 +402,20 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
 
   // ---------- Clinic: the client the front desk just gave me ----------
   var myTicketId = null, ticketOff = false, picsFor = null, pics = null;
+  async function loadMyChem() {
+    var box = document.getElementById('mychem'); if (!box || !window.VAChem) return;
+    var r = await sb.rpc('va_my_chem_cards');
+    if (r.error || !r.data || !r.data.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<b style="color:#8A5A10">Record card' + (r.data.length === 1 ? '' : 's') + ' to finish</b>' + r.data.map(function (k) {
+      return '<div class="r"><span><b>' + VA.esc(k.client_name) + '</b> · ' + VA.esc(k.service) + (k.status === 'sent_back' && k.sent_back_note ? '<br><span style="font-size:13px">' + VA.esc(k.sent_back_note) + '</span>' : k.status === 'draft' ? '<br><span style="font-size:13px">Not sent yet</span>' : k.status === 'missing' ? '<br><span style="font-size:13px">Not filled in yet</span>' : '') + '</span>' +
+        (k.ticket_id ? '<button class="btn small" type="button" data-chfix="' + k.ticket_id + '">Fix</button>' : '') + '</div>';
+    }).join('');
+    box.querySelectorAll('[data-chfix]').forEach(function (b) { b.onclick = function () { VAChem.fill(sb, b.dataset.chfix, function () { loadMyChem(); loadTicket(); }); }; });
+  }
   async function loadTicket() {
     if (ticketOff || document.hidden) return;
+    loadMyChem();
     var r = await sb.rpc('va_my_ticket');
     if (r.error) { if (/function|does not exist|schema cache/i.test(r.error.message || '')) ticketOff = true; return; }
     var t = r.data, box = document.getElementById('myclient');
@@ -405,13 +426,20 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
       : (t.consent_on_file || []).length ? '<div class="cyes">\u2713 Consent on file</div>' : '';
     var hair = t.hair_note ? '<div class="hairnote"><div style="font-size:12.5px;font-weight:600;color:#8A6410">Last haircut' + (t.hair_note_at ? ' · ' + new Date(t.hair_note_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }) : '') + (t.hair_note_by ? ', ' + VA.esc(t.hair_note_by) : '') + '</div><div style="font-size:14.5px;margin-top:3px;white-space:pre-wrap">' + VA.esc(t.hair_note) + '</div></div>' : '';
     var first0 = (t.client_name || '').split(' ')[0];
+    var cardNeeded = t.chem_needed && (!t.chem_status || t.chem_status === 'draft');
+    var chem = !t.chem_needed ? '' : '<div class="chemb">' +
+      (cardNeeded ? '<span class="chemt">Record card needed</span><button class="btn" id="mcchem" type="button">' + (t.chem_status === 'draft' ? 'Finish the record card' : 'Fill in the record card') + '</button>'
+        : t.chem_status === 'sent_back' ? '<span class="chemt bad">Record card sent back</span><button class="btn secondary" id="mcchem" type="button">Fix the record card</button>'
+        : '<span class="chemt ok">' + (t.chem_status === 'approved' ? '\u2713 Record card approved' : '\u2713 Record card sent to your instructor') + '</span><button class="btn secondary" id="mcchem" type="button" style="min-height:40px">Change the record card</button>') +
+      (t.chem_last && window.VAChem ? '<div class="chemlast">' + VAChem.pastLine({ service: t.chem_last.service, at: t.chem_last.at, data: t.chem_last, student_name: t.chem_last.student_name, approved_by_name: t.chem_last.approved_by_name }) + '</div>' : '') + '</div>';
     box.innerHTML = '<div class="mclb"><span>Your client' + (t.requested ? ' · asked for you' : '') + '</span><span>' + (t.assigned_at ? 'since ' + VA.esc(C.fmtTime(t.assigned_at, tz)) : '') + '</span></div>' +
       '<div><div class="mcname">' + VA.esc(t.client_name) + '</div><div style="font-size:14.5px;color:var(--ink2,#3B4660);margin-top:3px">' + VA.esc(svc) + '</div>' +
       '<div class="muted" style="font-size:12.5px;margin-top:3px">' + (t.visits ? t.visits + ' visit' + (t.visits === 1 ? '' : 's') + ' before' : 'First visit') + '</div></div>' +
-      (t.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') + consent + hair +
+      (t.notes ? '<div style="font-size:14px"><b>Notes:</b> ' + VA.esc(t.notes) + '</div>' : '') + consent + chem + hair +
       '<div id="mcpics"></div>' +
       '<div class="mcbtns">' + (t.has_client !== false ? '<button class="btn secondary" id="mcpic" type="button">Add photos</button>' : '') +
-      '<button class="btn" id="mcdone" type="button">Done with ' + VA.esc(first0 || 'client') + '</button></div>';
+      '<button class="btn" id="mcdone" type="button"' + (cardNeeded ? ' disabled' : '') + '>Done with ' + VA.esc(first0 || 'client') + '</button></div>' +
+      (cardNeeded ? '<div class="muted" style="font-size:12.5px;text-align:center;margin-top:-4px">Done unlocks after the record card is sent.</div>' : '');
     box.hidden = false; document.body.classList.add('hasclient');
     // Last visit's photos (fetched once per client visit, then kept)
     var drawPics = function () {
@@ -425,6 +453,8 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
       picsFor = t.id; pics = null;
       sb.rpc('va_my_ticket_photos', { p_ticket: t.id }).then(function (pr) { if (picsFor === t.id && !pr.error) { pics = pr.data; drawPics(); } });
     } else drawPics();
+    var cb = document.getElementById('mcchem');
+    if (cb) cb.onclick = function () { VAChem.fill(sb, t.id, function () { loadTicket(); }); };
     var pb = document.getElementById('mcpic');
     if (pb) pb.onclick = function () { photoForm(t, pics, function (saved) { pics = { photos: saved, today: true, by: 'You' }; drawPics(); }); };
     if (myTicketId !== t.id) {
