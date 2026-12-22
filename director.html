@@ -4049,8 +4049,18 @@ body.kiosk main { padding: 20px 22px; }
     var m = VA.modal('<h2>' + (pu ? 'Fix time entry' : 'Add missed time') + '</h2>' +
       '<div class="row"><div class="field"><label for="fxd">Date</label><input id="fxd" type="date" value="' + d0 + '"></div><div class="field"><label for="fxi">Clock in</label><input id="fxi" type="time" value="' + hm(pu && pu.in_at) + '"></div><div class="field"><label for="fxo">Clock out</label><input id="fxo" type="time" value="' + hm(pu && pu.out_at) + '"></div></div>' +
       '<div class="field"><label for="fxn">Why? (required)</label><input id="fxn" placeholder="For example: Forgot to clock out"></div><div class="muted" style="font-size:13px">' + (pu ? 'The original time and your note are kept with the entry.' : 'Saved with your name and the note.') + ' Leave Clock out empty if they’re still at work.</div>' +
-      '<div class="error-box" id="fxe" hidden></div><div class="row"><button class="btn secondary" id="fxx" type="button">Cancel</button><button class="btn" id="fxs" type="button">Save</button></div>');
+      '<div class="error-box" id="fxe" hidden></div><div class="row" style="align-items:center">' + (pu ? '<button class="linkbtn" id="fxdel" type="button" style="color:#B42318;margin-right:auto">Delete this entry</button>' : '') + '<button class="btn secondary" id="fxx" type="button">Cancel</button><button class="btn" id="fxs" type="button">Save</button></div>');
     m.el.querySelector('#fxx').onclick = m.close;
+    var del = m.el.querySelector('#fxdel');
+    if (del) del.onclick = async function () {
+      var er = m.el.querySelector('#fxe'), note = m.el.querySelector('#fxn').value.trim(); er.hidden = true;
+      if (!note) { er.textContent = 'Add a note in “Why?” first, for example: Double entry.'; er.hidden = false; m.el.querySelector('#fxn').focus(); return; }
+      if (!confirm('Delete the entry ' + C.fmtTime(pu.in_at, t) + ' – ' + (pu.out_at ? C.fmtTime(pu.out_at, t) : 'no clock-out') + ' on ' + C.fmtDate(d0) + '?\nIt’s kept in the removed-entries log with your name and note.')) return;
+      del.disabled = true;
+      try { VA.must(await sb.rpc('va_emp_delete', { p_punch: pu.id, p_note: note })); }
+      catch (x) { er.textContent = VA.errText(x); er.hidden = false; del.disabled = false; return; }
+      m.close(); VA.toast('Entry deleted'); loadEmployees(); done();
+    };
     m.el.querySelector('#fxs').onclick = async function () {
       var g = function (id) { return m.el.querySelector(id).value; }, er = m.el.querySelector('#fxe'); er.hidden = true;
       if (!g('#fxd') || !g('#fxi')) { er.textContent = 'Enter the date and clock-in time.'; er.hidden = false; return; }
