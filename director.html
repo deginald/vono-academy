@@ -4694,6 +4694,7 @@ body.kiosk main { padding: 20px 22px; }
       if (!sems.length) { body.innerHTML = '<h2 style="margin:0 0 6px">Semester close-out</h2><div class="muted">Set semester dates in School settings to use this report.</div>'; return; }
       if (!rep.sem || !sems.some(function (x) { return x.key === rep.sem; })) rep.sem = sems[0].key;
       var sem = sems.find(function (x) { return x.key === rep.sem; });
+      if (sem.end_date < sem.start_date) { body.innerHTML = '<h2 style="margin:0 0 6px">Semester close-out</h2><div class="muted" style="line-height:1.6">' + esc(sem.name) + ' ends on <b>' + esc(C.fmtDate(sem.end_date)) + ', ' + sem.end_date.slice(0, 4) + '</b>, which is before it starts on <b>' + esc(C.fmtDate(sem.start_date)) + ', ' + sem.start_date.slice(0, 4) + '</b>, so no students or hours fall inside it. ' + (sem.current ? 'Fix the end date in School settings.' : 'Fix the dates on this past semester in School settings.') + '</div>'; return; }
       var semSel = '<div class="field" style="max-width:340px"><label for="rsem" class="sr-only">Semester</label><select id="rsem">' + sems.map(function (x) { return '<option value="' + x.key + '"' + (x.key === rep.sem ? ' selected' : '') + '>' + esc(x.name) + (x.current ? ' (current)' : '') + ' · ' + C.fmtDate(x.start_date) + ' – ' + C.fmtDate(x.end_date) + '</option>'; }).join('') + '</select></div>';
       var s0 = C.zoned(sem.start_date, '00:00', t).toISOString(), s1 = C.zoned(sem.end_date, '23:59', t).toISOString();
       var allP = await VA.fetchAll(function () { return sb.from('va_punches').select('id,student_id,in_at,out_at,auto_closed,source').gte('in_at', s0).lte('in_at', s1).order('in_at'); });
@@ -4956,6 +4957,7 @@ body.kiosk main { padding: 20px 22px; }
         warn_headsup: Number(g('w1')) / 100, warn_serious: Number(g('w2')) / 100, warn_alert: Number(g('w3')) / 100,
         breaks: breaks, closed_dates: [], repeat_seconds: Math.max(5, Number(g('rs')) || 15), lock_after: Math.min(20, Math.max(3, Math.round(Number(g('lk')) || 5))), online_hours_cap: g('oc') === '' ? null : Number(g('oc')) };
       var e = document.getElementById('se');
+      if (rec.semester_start && rec.semester_end && rec.semester_end < rec.semester_start) { e.textContent = 'The semester ends before it starts. Check the year on the end date.'; return; }
       if (rec.semester_start && rec.semester_end && rec.semester_end < rec.semester_start) { e.textContent = 'The semester must end after it starts.'; e.hidden = false; return; }
       this.disabled = true;
       var r = await sb.from('va_schools').update(rec).eq('id', sc.id);
