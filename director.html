@@ -92,7 +92,15 @@ table.t.stt thead th, .stt thead th .sorth { font-size: 12.5px; text-transform: 
 .lpr { width: 300px; max-width: 100%; } .lpr .ht { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; } .lpr .ht span { color: var(--muted); }
 .lpr .bar { height: 8px; border-radius: 5px; background: #EEF0F4; position: relative; } .lpr .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--teal); }
 .lgrid2 { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
-.lcat { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 4px 0 10px; } .ltiles + .lcat { margin-top: 18px; }
+.lsec { background: #fff; border: 1px solid #DCE1E9; border-radius: 16px; padding: 16px 16px 16px; box-shadow: 0 1px 2px rgba(20,33,61,.05); } .lsec + .lsec { margin-top: 18px; }
+.lsec .ltile { background: #F9FAFB; } .lsec .ltile.on { background: #F3FAF8; }
+@media (max-width: 700px) {
+  .lsec { padding: 14px 14px 4px; } .lsec .ltiles { gap: 0; }
+  .lsec .ltile { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 0; border-top: 1px solid #EEF0F4; }
+  .lsec .ltile.on { background: #F3FAF8; box-shadow: none; margin: 0 -14px; padding: 12px 14px; } .lsec .ltile.done:not(.on) { background: none; }
+}
+.lcat { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding-left: 11px; border-left: 3px solid var(--teal); }
+.lcat span { font: 700 16px 'Space Grotesk', Inter, sans-serif; color: var(--ink); } .lcat small { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .ltiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .ltile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 9px; }
 .ltile.on { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: #FBFEFD; } .ltile.done:not(.on) { background: #F8F9FB; }
@@ -3457,14 +3465,15 @@ body.kiosk main { padding: 20px 22px; }
     function draw() {
       var v = S.svc[s.id] || { categories: [] };
       document.getElementById('cats').innerHTML = v.categories.map(function (c) {
-        return '<div class="lcat">' + esc(c.name || 'Services') + '</div><div class="ltiles">' + c.items.map(function (i) {
+        var doneN = c.items.filter(function (i) { return i.required && i.done >= i.required; }).length;
+        return '<section class="lsec"><div class="lcat"><span>' + esc(c.name || 'Services') + '</span><small>' + c.items.length + ' service' + (c.items.length === 1 ? '' : 's') + (doneN ? ' · ' + doneN + ' done' : '') + '</small></div><div class="ltiles">' + c.items.map(function (i) {
           var n = counts[i.id] || 0, r = i.required, d = i.done, pct = r ? Math.min(100, d / r * 100) : 0, pAdd = r ? Math.min(100, (d + n) / r * 100) - pct : 0;
           var tag = r && d >= r ? '<span class="tg d">Done</span>' : need[i.id] ? '<span class="tg n">Needed most</span>' : '';
           return '<div class="ltile' + (n ? ' on' : '') + (r && d >= r ? ' done' : '') + '"><div class="nm"><span>' + esc(i.name) + '</span>' + tag + '</div>' +
             '<div class="pg"><span>' + (r ? d + ' of ' + r : d + ' logged') + (n ? ' <b>+' + n + '</b>' : '') + '</span>' + (r ? '<span>' + Math.min(100, Math.round((d + n) / r * 100)) + '%</span>' : '') + '</div>' +
             '<div class="mb">' + (r ? '<i style="width:' + pct.toFixed(1) + '%"></i>' + (n ? '<i class="add" style="left:' + pct.toFixed(1) + '%;width:' + Math.max(0, pAdd).toFixed(1) + '%"></i>' : '') : '') + '</div>' +
             '<div class="stp"><button type="button" class="bm" aria-label="Remove one ' + esc(i.name) + '" data-minus="' + i.id + '"' + (n ? '' : ' disabled') + '>−</button><span class="n' + (n ? '' : ' z') + '" aria-live="polite">' + n + '</span><button type="button" class="bp" aria-label="Add one ' + esc(i.name) + '" data-plus="' + i.id + '">+</button></div></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div></section>';
       }).join('');
       var keys = Object.keys(counts).filter(function (k) { return counts[k] > 0; }), total = keys.reduce(function (a2, k) { return a2 + counts[k]; }, 0);
       var nameOf = {}; (v.items || []).forEach(function (i) { nameOf[i.id] = i.name; });
