@@ -23,6 +23,18 @@
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
 <style>
+.rxl { display: flex; flex-direction: column; } .rxl > div { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); padding: 10px 0; font-size: 15px; } .rxl b { font-weight: 600; } .rxl span { color: var(--muted); text-align: right; }
+.rxout { background: var(--bg); border-radius: 12px; padding: 13px 16px; font-size: 14px; line-height: 1.5; } .rxout b { font-weight: 600; }
+.dxtwo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; } .dxtwo > div { border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; } .dxtwo b { display: block; font-size: 15px; margin-bottom: 6px; } .dxtwo .bad { background: #FEF2F2; } .dxtwo .bad b { color: var(--red-ink); } .dxtwo .ok { background: #F0FAF8; } .dxtwo .ok b { color: var(--teal-dark); }
+.dxck { display: flex; gap: 10px; font-size: 15px; line-height: 1.45; cursor: pointer; } .dxck input { width: 20px; height: 20px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--teal); }
+.dxgo { background: var(--red); } .dxgo:hover { background: #991B1B; } .dxgo:disabled { background: var(--line); color: var(--muted); opacity: 1; }
+table.delt td { padding: 14px 10px 14px 8px; font-size: 15px; } .delt b { font-weight: 600; display: block; } .delt small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+@media (max-width: 600px) { table.delt th:nth-child(2), table.delt td:nth-child(2) { display: none; } table.delt td { padding: 12px 6px; font-size: 14.5px; } }
+.ryc { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; } @media (max-width: 700px) { .ryc { flex-direction: column; align-items: flex-start; } }
+.ryin { flex: 0 0 auto; } .ryin > div { display: flex; align-items: center; gap: 10px; } .ryin input { width: 84px; font-weight: 600; } .ryin b { font-weight: 600; font-size: 15px; }
+.rymin { background: #F0FAF8; border: 1px solid #BFE3DE; border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.5; margin-top: 18px; } .rymin b { font-weight: 600; }
+.rych { font: 600 15px Inter, sans-serif; margin: 20px 0 4px; } .ryrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; } .rych + .ryrow { border-top: 0; } .ryrow span + span { color: var(--muted); }
+.recdoc h2 { font-size: 17px; margin: 26px 0 8px; } .recdoc td { overflow-wrap: anywhere; vertical-align: top !important; }
 .tclk { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .tcli { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: #F0FAF8; color: var(--teal); display: flex; align-items: center; justify-content: center; }
 .tcln { flex: 1; min-width: 0; color: var(--muted); } .tcln b { font-size: 15px; font-weight: 600; color: var(--ink); } .tcln > div { margin-top: 2px; } .tcls { color: var(--muted); } .tclk .btn { min-height: 44px; }
@@ -1876,6 +1888,7 @@ body.kiosk main { padding: 20px 22px; }
     if (can('notices_send')) more.push('<button type="button" role="menuitem" id="bulkpr">Send progress reports<span>Email each student their hours</span></button>');
     if (can('students_edit')) more.push('<a role="menuitem" href="#import/current">Import students<span>From a spreadsheet</span></a>');
     more.push('<button type="button" role="menuitem" id="stprint">Print the list<span>What you see, as a page</span></button>');
+    if (recordsOn()) more.push('<a role="menuitem" href="#deleted">Deleted records<span>Final summaries, and how long to keep records</span></a>');
     var sem = S.school.semester_end && S.school.semester_end < today() ? ' · ' + esc(curSemName()) + ' ended ' + esc(C.fmtMD(S.school.semester_end)) : '';
     main.innerHTML = '<div class="noprint">' + head('Students', enr.length + ' enrolled' + sem, '<div class="shact"><div class="smore"><button class="btn secondary" type="button" id="stmore" aria-haspopup="true" aria-expanded="false">More ▾</button><div class="smenu" id="stmenu" role="menu" hidden>' + more.join('') + '</div></div>' +
       (can('students_edit') ? '<button class="btn" id="add" type="button">+ Add student</button>' : '') + '</div>') + '</div>' +
@@ -2072,6 +2085,11 @@ body.kiosk main { padding: 20px 22px; }
     if (st === 'enrolled' && can('notices_send')) more.push('<button type="button" role="menuitem" id="mprs">Send progress report</button>');
     more.push('<a role="menuitem" href="#summary/' + s.id + '">Final summary</a>');
     if (S.past && can('reports')) more.push('<button type="button" role="menuitem" id="trb">Transcript</button>');
+    if (recordsOn()) {
+      more.push('<button type="button" role="menuitem" id="recx">Download full record</button>');
+      if (nothingOnFile(s)) more.push('<button type="button" role="menuitem" class="dz" id="recd">Remove student</button>');
+      else if (['graduated', 'dropped', 'withdrew', 'transferred'].indexOf(st) !== -1) more.push('<button type="button" role="menuitem" class="dz" id="recd">Delete old record</button>');
+    }
     if (can('reports')) more.push('<button type="button" role="menuitem" id="sfb" hidden>State forms</button>');
     var req = Number(m.requiredHours || 0), tot = Number(m.totalHours) || 0, pct = req ? Math.min(100, tot / req * 100) : 0, behind = m.behindMinutes > 30;
     var aU = m.absenceMinutes || 0, aL = m.absenceLimitMinutes || 0, aOver = aL && aU > aL;
@@ -2121,6 +2139,8 @@ body.kiosk main { padding: 20px 22px; }
       pane('history', '<section class="card"><h2>Change history</h2><div id="hist" class="muted">Loading…</div></section>' + transcriptSection(s) +
         (st !== 'prospective' ? '<section class="card" id="ocard"><h2 style="margin:0">Outcomes</h2><div class="muted">Loading…</div></section>' : ''));
     bindStudentShell(s);
+    var rcx = document.getElementById('recx'); if (rcx) rcx.onclick = function () { recordForm(s); };
+    var rcd = document.getElementById('recd'); if (rcd) rcd.onclick = function () { deleteRecordForm(s); };
     if (statusOf(s) !== 'prospective') outcomeCard(s);
     if (tuitionOn()) VATuition.studentCard({ sb: sb, toast: VA.toast, errText: VA.errText, schoolName: S.school.name }, s, document.getElementById('tcard'));
 
@@ -3200,6 +3220,173 @@ body.kiosk main { padding: 20px 22px; }
       var r = await sb.rpc('va_start_semester', { p_name: m.el.querySelector('#nn').value, p_start: m.el.querySelector('#n1').value || null, p_end: m.el.querySelector('#n2').value || null, p_move_up: !!(m.el.querySelector('#mu') && m.el.querySelector('#mu').checked) });
       if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
       m.close(); VA.toast('New semester started'); reload('settings');
+    };
+  }
+
+  // ---------- Full student record: download, delete, and what stays (directors only) ----------
+  var REC = null;   // the record being shown or printed
+  function recordsOn() { return who.role === 'director' && !support && S.school.record_years != null; }   // hidden until update-student-record.sql is run
+  function nothingOnFile(s) {
+    return !(S.punchesBy[s.id] || []).length && !Number(S.totals[s.id] || 0) && !Number(s.starting_hours) && !Number(s.starting_absence_hours) && !Object.keys(S.svcDone[s.id] || {}).length;
+  }
+  // The final summary as plain words, so it can be printed or kept after the record is gone
+  async function summaryData(s) {
+    var m = S.sum[s.id], cls = S.classById[s.class_id], sv = C.servicesSummary(S.stypes, S.svcDone[s.id] || {}), st = statusOf(s), sems = [];
+    for (var i = 0; i < S.semesters.length; i++) {
+      if (S.semesters[i].end_date < s.start_date || (s.status_date && st !== 'enrolled' && S.semesters[i].start_date > s.status_date)) continue;
+      sems.push(S.semesters[i].name + ': ' + C.hrs((await pastSemester(s, S.semesters[i])).absenceMinutes) + ' absence hrs');
+    }
+    var leaves = (s.pauses || []).filter(function (p) { return p.kind === 'leave'; }).map(function (p) { return shortY(p.start_date) + ' – ' + (p.end_date ? shortY(p.end_date) : 'now'); });
+    var grades = (S.reportcards || []).filter(function (r) { return r.student_id === s.id && r.status === 'sent'; }).sort(function (a, b) { return a.sent_at < b.sent_at ? -1 : 1; })
+      .map(function (r) { return (r.period_label || 'Program') + ': ' + (r.data.final == null || r.data.final === '' ? '—' : r.data.final + '% (' + (r.data.letter || '') + ')') + (r.data.result ? ', ' + r.data.result : ''); })
+      .concat((S.past || []).filter(function (p) { return p.student_id === s.id; }).map(function (p) { return p.name + ': ' + (p.final_grade == null || p.final_grade === '' ? '—' : p.final_grade) + (p.result ? ', ' + p.result : ''); }));
+    return {
+      school: S.school.name, place: [S.school.city, S.school.state].filter(Boolean).join(', '), name: fullName(s), made: today(),
+      rows: [['Student ID', s.student_code], ['Class', cls ? cls.name : 'No class'], ['Level', s.level || ''], ['Tracking started', shortY(s.start_date)],
+        ['Status', STATUS[st] + (s.status_date ? ', ' + shortY(s.status_date) : '')], ['Total hours', C.hx(m.totalHours)], ['Required hours', C.hrs(m.requiredHours * 60, 0)],
+        ['Hours carried over', C.hx(s.starting_hours)], ['Online hours', C.hrs(m.onlineMinutes)], ['Absence hours by semester', sems.join('\n')], ['Leave of absence', leaves.join('\n')],
+        ['Services', sv.pct === null ? '' : sv.pct + '% of required'], ['Grades', grades.join('\n')]].filter(function (r) { return r[1] !== '' && r[1] != null; }),
+      services: sv.items.filter(function (i) { return i.required || i.done; }).map(function (i) { return [i.name, i.done, i.required || 0]; })
+    };
+  }
+  function shortY(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
+  function summaryHtml(d) {
+    var kv = function (k, v) { return '<div class="k">' + esc(k) + '</div><div class="v">' + esc(v).replace(/\n/g, '<br>') + '</div>'; };
+    return '<div class="sumgrid">' + d.rows.map(function (r) { return kv(r[0], r[1]); }).join('') + '</div>' +
+      ((d.services || []).length ? '<h2 style="margin:20px 0 8px;font-size:17px">Service totals</h2><div class="sumgrid">' + d.services.map(function (i) { return kv(i[0], i[2] ? i[1] + ' of ' + i[2] : String(i[1])); }).join('') + '</div>' : '');
+  }
+  async function recordForm(s) {
+    var m = VA.modal('<h2>Download full record</h2><div class="muted" style="font-size:15px;line-height:1.5;margin-top:-6px">Everything Vono Academy keeps about ' + esc(fullName(s)) + ', ready to give to the student.</div>' +
+      '<div id="rxl" class="muted">Loading…</div><div class="rxout"><b>Left out:</b> passwords, and the names of clinic clients.</div><div class="error-box" id="rxe" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="rxs" type="button" disabled>Spreadsheet</button><button class="btn" id="rxp" type="button" disabled>Print or save as PDF</button></div>' +
+      '<div class="muted" style="font-size:13px">Change history will show who downloaded it and when. <button class="linkbtn" id="rxc" type="button" style="font-size:13px">Close</button></div>');
+    var q = function (x) { return m.el.querySelector(x); };
+    q('#rxc').onclick = m.close;
+    function fail(x) { q('#rxe').textContent = VA.errText(x); q('#rxe').hidden = false; }
+    var info;
+    try { info = VA.must(await sb.rpc('va_record_export', { p_student: s.id, p_kind: null })); } catch (x) { q('#rxl').textContent = ''; fail(x); return; }
+    var n = function (k) { return info.counts.filter(function (c) { return c.k === k; }).reduce(function (a, c) { return a + c.n; }, 0); }, pl = function (x, w) { return x + ' ' + w + (x === 1 ? '' : 's'); };
+    var rows = [['Profile and enrollment', 'Status, class, start and end dates'], ['Hours and time records', pl(n('time'), 'clock-in')], ['Excused absences', pl(n('excused'), 'day')], ['Services', info.services_total + ' logged'],
+      ['Report cards and past semesters', n('grades')], ['Write-ups and notices', n('notices')], ['Tuition', n('tuition') ? pl(n('tuition'), 'entr').replace('entrs', 'entries').replace(/entr$/, 'entry') : 'None'],
+      ['Corrections, leaves, clinic work and forms', n('other')], ['Change history', pl(n('history'), 'change')]];
+    q('#rxl').className = 'rxl';
+    q('#rxl').innerHTML = rows.map(function (r) { return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('');
+    q('#rxs').disabled = q('#rxp').disabled = false;
+    async function get(kind) {
+      q('#rxe').hidden = true; q('#rxs').disabled = q('#rxp').disabled = true;
+      try {
+        var sum = await summaryData(s), d = VA.must(await sb.rpc('va_record_export', { p_student: s.id, p_kind: kind }));
+        return { id: s.id, name: fullName(s), summary: sum, sections: d.sections || [] };
+      } catch (x) { fail(x); return null; }
+      finally { q('#rxs').disabled = q('#rxp').disabled = false; }
+    }
+    q('#rxp').onclick = async function () { var d = await get('PDF'); if (!d) return; REC = d; m.close(); location.hash = 'record/' + s.id; };
+    q('#rxs').onclick = async function () { var d = await get('spreadsheet'); if (!d) return; await recordSheet(d); m.close(); VA.toast('Full record downloaded'); };
+  }
+  async function recordSheet(d) {
+    var file = ('Full record ' + d.name + ' ' + today()).replace(/[^A-Za-z0-9 ._-]/g, ''), first = [['Item', 'On file']].concat(d.summary.rows).concat([[], ['Service', 'Done', 'Required']]).concat(d.summary.services);
+    try {
+      var X = await loadXlsx(), wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(first), 'Summary');
+      d.sections.forEach(function (x) { X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([x.cols].concat(x.rows)), x.title.slice(0, 31)); });
+      X.writeFile(wb, file + '.xlsx');
+    } catch (e) {
+      var all = [['Summary']].concat(first); d.sections.forEach(function (x) { all.push([], [x.title], x.cols); x.rows.forEach(function (r) { all.push(r); }); });
+      var csv = all.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); if (/^[=+@-]/.test(v) && isNaN(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = file + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+    }
+  }
+  function viewRecord(id) {
+    if (!REC || REC.id !== id || !REC.sections) { REC = null; location.replace('#student/' + id); return; }
+    var d = REC;
+    main.innerHTML = '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><a href="#student/' + esc(id) + '">← ' + esc(d.name) + '</a><button class="btn" id="rpr" type="button">Print or save as PDF</button></div>' +
+      '<section class="card recdoc"><h1 style="margin:0">Full student record: ' + esc(d.name) + '</h1><div class="muted" style="margin:4px 0 18px">' + esc(d.summary.school) + (d.summary.place ? ' · ' + esc(d.summary.place) : '') + ' · ' + shortY(today()) + '</div>' + summaryHtml(d.summary) +
+      d.sections.map(function (x) {
+        return '<h2>' + esc(x.title) + '</h2><div class="table-wrap"><table class="t"><thead><tr>' + x.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          x.rows.map(function (r) { return '<tr>' + r.map(function (v) { return '<td>' + esc(v == null ? '' : v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+      }).join('') + '</section>';
+    document.getElementById('rpr').onclick = function () { window.print(); };
+    setTimeout(function () { if (location.hash === '#record/' + id) window.print(); }, 400);
+  }
+  async function deleteRecordForm(s) {
+    var info;
+    try { info = VA.must(await sb.rpc('va_record_export', { p_student: s.id, p_kind: null })); } catch (x) { VA.toast(VA.errText(x), true); return; }
+    var st = statusOf(s), left = STATUS[st] + (s.status_date ? ' ' + shortY(s.status_date) : ''), yrs = info.years + ' year' + (info.years === 1 ? '' : 's');
+    var stop = info.empty ? '' : !s.status_date ? 'There’s no leaving date on file for this student, so the record can’t be deleted yet.'
+      : info.dismissal ? 'This student has a dismissal letter on file. Some schools must keep those records much longer, so this one can’t be deleted here.'
+      : info.can_delete_on > today() ? left + '. Your school keeps full records for ' + yrs + ', so this one can be deleted starting ' + shortY(info.can_delete_on) + '.' : '';
+    var m;
+    if (stop) {
+      m = VA.modal('<h2>This record can’t be deleted yet</h2><div style="font-size:15px;line-height:1.5">' + esc(stop) + '</div><div class="row"><a class="btn secondary" href="#deleted" id="dxk">How long to keep records</a><button class="btn" id="dxc" type="button">OK</button></div>');
+      m.el.querySelector('#dxc').onclick = m.close; m.el.querySelector('#dxk').onclick = m.close; return;
+    }
+    m = VA.modal(info.empty ? '<h2>Remove ' + esc(fullName(s)) + '?</h2><div class="muted" style="font-size:15px;line-height:1.5;margin-top:-6px">There are no hours, services or notices on file, so this looks like a student added by mistake. It can’t be undone.</div>'
+      : '<h2>Delete ' + esc(fullName(s)) + '’s old record?</h2><div class="muted" style="font-size:15px;line-height:1.5;margin-top:-6px">' + esc(left) + '. Your school keeps full records for ' + yrs + ', so this one can be deleted. It can’t be undone.</div>' +
+        '<div class="dxtwo"><div class="bad"><b>Deleted for good</b><span>Time records, service logs, write-ups, notices, tuition entries, email and login</span></div><div class="ok"><b>Kept permanently</b><span>Final summary: name, student ID, dates, total hours, service totals and grades</span></div></div>' +
+        '<label class="dxck"><input type="checkbox" id="dx1">The student has no open request to see this record.</label><label class="dxck"><input type="checkbox" id="dx2">No audit, complaint or legal matter needs it.</label>');
+    m.el.insertAdjacentHTML('beforeend', '<div class="field"><label for="dxr">Reason (required)</label><input id="dxr" maxlength="500" placeholder="' + (info.empty ? 'For example: Entered twice' : 'For example: Past our ' + info.years + '-year records schedule') + '"></div>' +
+      '<div class="field"><label for="dxn">Type the student’s last name to confirm</label><input id="dxn" autocomplete="off" placeholder="' + esc(s.last_name) + '"></div><div class="error-box" id="dxe" hidden></div>' +
+      '<div class="row"><button class="btn secondary" id="dxc" type="button">Cancel</button><button class="btn dxgo" id="dxgo" type="button" disabled>' + (info.empty ? 'Remove student' : 'Delete old record') + '</button></div>');
+    var q = function (x) { return m.el.querySelector(x); }, busy = false;
+    function ready() { return (info.empty || (q('#dx1').checked && q('#dx2').checked)) && q('#dxr').value.trim().length > 2 && q('#dxn').value.trim().toLowerCase() === s.last_name.trim().toLowerCase(); }
+    m.el.addEventListener('input', function () { q('#dxgo').disabled = busy || !ready(); });
+    q('#dxc').onclick = m.close;
+    q('#dxgo').onclick = async function () {
+      busy = true; this.disabled = true; q('#dxe').hidden = true;
+      try {
+        var sum = info.empty ? null : await summaryData(s);
+        var r = VA.must(await sb.rpc('va_record_delete', { p_student: s.id, p_last_name: q('#dxn').value, p_reason: q('#dxr').value, p_summary: sum, p_no_request: info.empty || q('#dx1').checked, p_no_hold: info.empty || q('#dx2').checked }));
+        m.close(); REC = null;
+        VA.toast(!r.login_removed ? 'Record deleted, but the sign-in couldn’t be removed. Contact Vono Academy support.' : info.empty ? 'Student removed' : 'Record deleted. The final summary is kept.', !r.login_removed);
+        if (location.hash === '#deleted') reload('deleted'); else { await load(); location.hash = 'deleted'; }
+      } catch (x) { busy = false; q('#dxgo').disabled = !ready(); q('#dxe').textContent = VA.errText(x); q('#dxe').hidden = false; }
+    };
+  }
+  async function drawRecordYears() {
+    var box = document.getElementById('rycard'), d;
+    try { d = VA.must(await sb.rpc('va_record_years_info')); } catch (x) { if (box) box.innerHTML = '<h2 style="margin:0;font-size:18px">How long to keep full records</h2><div class="muted" style="font-size:15px;line-height:1.5;margin-top:6px">' + (/only a director/i.test(VA.errText(x)) ? 'Only the school’s director can see and change this.' : 'This setting didn’t load. Refresh the page to try again.') + '</div>'; console.error(x); return; }
+    box = document.getElementById('rycard'); if (!box) return;
+    S.school.record_years = d.years;
+    var yw = function (n) { return n + ' year' + (n === 1 ? '' : 's'); };
+    box.innerHTML = '<div class="ryc"><div><h2 style="margin:0;font-size:18px">How long to keep full records</h2><div class="muted" style="font-size:15px;line-height:1.5;margin-top:6px">Counted from the day a student graduates or leaves. A record can’t be deleted sooner. Nothing is deleted automatically.</div></div>' +
+      '<div class="field ryin"><div><input id="ryi" aria-label="Years to keep full records" type="number" min="' + d.min + '" max="100" value="' + d.years + '"><b>years</b><button class="btn" id="rys" type="button">Save</button></div></div></div>' +
+      '<div class="error-box" id="rye" role="alert" hidden style="margin-top:16px"></div>' +
+      '<div class="rymin"><b>Shortest allowed: ' + yw(d.min) + '.</b> You can keep records longer. Check your state’s and school’s rules first.</div>' +
+      (d.changes.length ? '<h3 class="rych">Changes</h3>' + d.changes.map(function (c) { return '<div class="ryrow"><span>' + esc(c.what) + '</span><span>' + esc(c.by || 'A director') + ' · ' + shortY(C.localDate(new Date(c.at), tz())) + ', ' + C.fmtTime(c.at, tz()) + '</span></div>'; }).join('') : '');
+    var yi = document.getElementById('ryi'), ys = document.getElementById('rys'), e = document.getElementById('rye');
+    ys.onclick = async function () {
+      var n = Number(yi.value); e.hidden = true;
+      if (!yi.value || n !== Math.round(n) || n > 100) { e.textContent = 'Enter a whole number of years, up to 100.'; e.hidden = false; return; }
+      if (n === d.years) return;
+      ys.disabled = true; var r = await sb.rpc('va_record_years_set', { p_years: n }); ys.disabled = false;
+      if (r.error) { e.textContent = VA.errText(r.error).replace(/ \([A-Z0-9]+\)$/, ''); e.hidden = false; return; }
+      VA.toast('Full records are kept for ' + yw(n)); drawRecordYears();
+    };
+  }
+  async function viewDeleted(id) {
+    if (!recordsOn()) { main.innerHTML = head('Deleted records', '') + '<section class="card"><div class="muted">Only a director can see this page.</div></section>'; return; }
+    main.innerHTML = '<div class="muted">Loading…</div>';
+    var list;
+    try { list = await VA.fetchAll(function () { return sb.from('va_deleted_records').select('*').order('deleted_at', { ascending: false }).order('id'); }); }
+    catch (x) { main.innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
+    if ((location.hash.slice(1).split('/')[0]) !== 'deleted') return;
+    var when = function (x) { return shortY(C.localDate(new Date(x.deleted_at), tz())); };
+    var one = id && list.find(function (x) { return x.id === id; });
+    if (one && one.summary) {
+      main.innerHTML = '<div class="noprint"><a href="#deleted">← Deleted records</a></div><section class="card summary"><div class="head" style="align-items:flex-start"><div><h1 style="margin:0">Final summary: ' + esc(one.student_name) + '</h1><div class="muted" style="margin-top:4px">' + esc(one.summary.school || S.school.name) + (one.summary.place ? ' · ' + esc(one.summary.place) : '') +
+        '</div></div><button class="btn secondary noprint" id="pr" type="button">Print</button></div>' + summaryHtml(one.summary) + '<div class="muted" style="margin-top:20px;font-size:14px">Full record deleted ' + when(one) + ' by ' + esc(one.deleted_by_name || 'a director') + ': ' + esc(one.reason) + '</div>' +
+        '<div style="margin-top:36px;display:flex;gap:40px;flex-wrap:wrap;font-size:14px"><span>Director signature: ______________________________</span><span>Date: ______________</span></div></section>';
+      document.getElementById('pr').onclick = function () { window.print(); }; return;
+    }
+    main.innerHTML = '<div class="noprint" style="margin-bottom:6px"><a href="#students">← Students</a></div>' + head('Deleted records', 'The final summary stays here after the full record is gone.', list.length ? '<button class="btn secondary" id="ddl" type="button">Download list</button>' : '') +
+      '<section class="card">' + (list.length ? '<div class="table-wrap"><table class="t delt"><thead><tr><th scope="col">Student</th><th scope="col">Left school</th><th scope="col">Deleted</th><th></th></tr></thead><tbody>' + list.map(function (x) {
+        return '<tr><td><b>' + esc(x.student_name) + '</b><small>ID ' + esc(x.student_code) + ' · ' + (x.kind === 'mistake' ? 'Added by mistake' : esc(STATUS[x.status] || '')) + '</small></td><td>' + (x.left_on ? shortY(x.left_on) : '—') + '</td><td>' + when(x) + ' by ' + esc(x.deleted_by_name || 'a director') + '<small>' + esc(x.reason) + '</small></td>' +
+          '<td style="text-align:right">' + (x.summary ? '<a class="btn secondary small" href="#deleted/' + x.id + '" aria-label="Final summary for ' + esc(x.student_name) + '">Summary</a>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="muted">No records have been deleted.</div>') + '</section>' +
+      '<section class="card" id="rycard"><div class="muted">Loading…</div></section>';
+    drawRecordYears();
+    var dd = document.getElementById('ddl'); if (dd) dd.onclick = function () {
+      downloadSheet('Deleted records ' + today() + '.xlsx', 'Deleted records', ['Student', 'Student ID', 'Status', 'Left school', 'Deleted', 'Deleted by', 'Reason'], list.map(function (x) { return [x.student_name, x.student_code, x.kind === 'mistake' ? 'Added by mistake' : STATUS[x.status] || '', x.left_on || '', C.localDate(new Date(x.deleted_at), tz()), x.deleted_by_name || '', x.reason]; }));
     };
   }
 
@@ -6910,7 +7097,7 @@ body.kiosk main { padding: 20px 22px; }
     setPageOrient("portrait");
     var h = location.hash.slice(1) || 'dashboard';
     var top = h.split('/')[0];
-    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory', chemcards: 'services_log' }[top] || 'dashboard';
+    var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', record: 'students_view', deleted: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory', chemcards: 'services_log' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -6930,6 +7117,8 @@ body.kiosk main { padding: 20px 22px; }
       lastLogged = label;
     }
     if (top === 'summary') viewSummary(h.split('/')[1]);
+    else if (top === 'record') viewRecord(h.split('/')[1]);
+    else if (top === 'deleted') viewDeleted(h.split('/')[1]);
     else if (top === 'students') viewStudents();
     else if (top === 'student') viewStudent(h.split('/')[1]);
     else if (top === 'flags') viewFlags();
@@ -6973,7 +7162,7 @@ body.kiosk main { padding: 20px 22px; }
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (top === 'desk') { deskRefresh(); return; }
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients'].indexOf(top) !== -1) return;
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);

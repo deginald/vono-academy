@@ -59,6 +59,10 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 .flag { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .flag .t { font-weight: 600; }
 .flag .d { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.ryc { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 32px; } @media (max-width: 700px) { .ryc { flex-direction: column; } }
+.ryin { flex: 0 0 auto; } .ryin > div { display: flex; align-items: center; gap: 10px; } .ryin input { width: 84px; font-weight: 600; } .ryin b { font-weight: 600; font-size: 15px; }
+.ryset { display: flex; justify-content: space-between; gap: 20px; background: #F5F6F8; border-radius: 12px; padding: 13px 16px; font-size: 15px; margin-top: 18px; } .ryset b { font-weight: 600; }
+.rych { font: 600 15px Inter, sans-serif; margin: 20px 0 4px; } .ryrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; } .rych + .ryrow { border-top: 0; } .ryrow span + span { color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
 </style>
 </head>
@@ -231,6 +235,29 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     };
   }
 
+  // ---------- How long this school keeps full student records ----------
+  async function drawRecordYears(s) {
+    var d = null;
+    try { d = VA.must(await sb.rpc('va_owner_record_years', { p_school: s.id })); } catch (x) { console.error(x); }   // stays hidden until update-record-years.sql is run
+    var box = document.getElementById('recs'); if (!box || !d || location.hash !== '#school/' + s.id) return;
+    var yw = function (n) { return n + ' year' + (n === 1 ? '' : 's'); };
+    var at = function (x) { return new Date(x).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    box.innerHTML = '<div class="ryc"><div><h2 style="margin:0">Student records</h2><div class="muted" style="font-size:14.5px;line-height:1.5;margin-top:6px">The shortest time this school can keep full records. Its director can choose more years, but not fewer.</div></div>' +
+      '<div class="field ryin"><div><input id="rmi" aria-label="Shortest years allowed" type="number" min="1" max="100" value="' + d.min + '"><b>years</b><button class="btn" id="rms" type="button">Save</button></div></div></div>' +
+      '<div class="error-box" id="rme" role="alert" hidden style="margin-top:14px"></div><div class="ryset"><span>The school is set to</span><b>' + yw(d.years) + '</b></div>' +
+      (d.changes.length ? '<h3 class="rych">Changes</h3>' + d.changes.map(function (c) { return '<div class="ryrow"><span>' + esc(c.what) + '</span><span>' + esc(c.by || 'Their director') + ' · ' + esc(at(c.at)) + '</span></div>'; }).join('') : '');
+    box.hidden = false;
+    document.getElementById('rms').onclick = async function () {
+      var i = document.getElementById('rmi'), n = Number(i.value), e = document.getElementById('rme'); e.hidden = true;
+      if (!i.value || n !== Math.round(n) || n < 1 || n > 100) { e.textContent = 'Enter a whole number of years from 1 to 100.'; e.hidden = false; return; }
+      if (n === d.min) return;
+      if (n > d.years && !confirm(s.name + ' is set to ' + yw(d.years) + '. This moves the school up to ' + yw(n) + '. Continue?')) return;
+      this.disabled = true; var r = await sb.rpc('va_owner_record_min', { p_school: s.id, p_years: n }); this.disabled = false;
+      if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+      VA.toast('Shortest allowed is now ' + yw(n)); drawRecordYears(s);
+    };
+  }
+
   // ---------- One school ----------
   function viewSchool(id) {
     var s = schools.find(function (x) { return x.id === id; });
@@ -247,6 +274,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '<div class="stat"><div class="k">Classes</div><div class="v">' + s.classes + '</div><div class="s"><br></div></div>' +
       '<div class="stat"><div class="k">Last activity</div><div class="v" style="font-size:22px">' + (s.last_activity ? esc(when(s.last_activity)) : 'None yet') + '</div><div class="s"><br></div></div></div>' +
       accountCard(s) +
+      '<section class="card" id="recs" hidden></section>' +
       '<div class="grid2">' +
       '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Admin login</h2>' +
         ((s.admins || []).map(function (a) {
@@ -277,6 +305,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '</div>';
 
     bindAccountCard(s);
+    drawRecordYears(s);
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
       b.onclick = async function () {
         var r = await sb.rpc('va_unlock_login', { p_user: b.dataset.unlock });
