@@ -180,6 +180,8 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
 
   if (!mode) { if (document.getElementById('login').hidden) showLogin(); return; }
 
+  if (mode === 'staff') VA.idle.keepScreen();   // the automatic sign-out leaves this time clock running
+
   // ---------- Data access for each mode ----------
   var school, roster = {}, byId = {};
   async function rpc(name, args) { return VA.must(await sb.rpc(name, args)); }
@@ -399,6 +401,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       } else {
         var r = await sb.auth.signInWithPassword({ email: who.user.email, password: pw });
         if (r.error) { fail(VA.errText(r.error)); return; }
+        VA.idle.signedIn();
         location.href = 'director.html';
       }
     }

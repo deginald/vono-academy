@@ -184,6 +184,7 @@
     var t = await callAuth('login', { login: name, password: password });
     var s = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token });
     if (s.error) throw s.error;
+    idle.signedIn();
   }
 
   function passwordFields(withCurrent) {
@@ -306,7 +307,119 @@
     });
   }
 
+  // ---------- Automatic sign-out ----------
+  // Staff pages that show student records sign out when nobody uses them. The last activity is
+  // shared by every tab in the browser. A warning covers the whole screen for the last minute.
+  var idle = (function () {
+    var LAST = 'va_idle_last', MINS = 'va_idle_min', LOCK = 'va_idle_lock', SCREEN = 'va_idle_screen';
+    var RECORDS = ['dashboard', 'students_view', 'students_edit', 'students_inactive', 'time_fix', 'online_credit', 'services_log', 'services_fix',
+      'flags_view', 'flags_review', 'reports', 'notices_send', 'writeups', 'tuition', 'settings', 'staff'];
+    var cover = null, ending = false, wrote = 0, back = null, mx = null, my = null, mem = {};
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+    function put(k, v) { mem[k] = String(v); try { localStorage.setItem(k, v); } catch (e) {} }
+    function drop(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+    function minutes(v) { v = Number(v); return [10, 15, 30, 60].indexOf(v) !== -1 ? v : 30; }
+    function quiet() { return Math.max(0, Date.now() - Number(get(LAST) || Date.now())); }
+    function touch() { wrote = Date.now(); put(LAST, wrote); }
+    // The front desk login (no student records) stays on all day
+    function applies(who) { return !((who.perms || []).indexOf('clinic') !== -1 && !who.perms.some(function (p) { return RECORDS.indexOf(p) !== -1; })); }
+    // A time clock or TV board opened with a staff login is running in another tab
+    function screenOn() { return Date.now() - Number(get(SCREEN) || 0) < 90000; }
+
+    async function end(byHand) {
+      if (ending) return; ending = true;
+      if (!cover) show(0);
+      cover.classList.add('off');
+      if (screenOn()) put(LOCK, '1');   // keep that screen running, but ask for the password before showing records again
+      else {
+        // This browser only: the same person's phone or other computer stays signed in
+        try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(function (ok) { setTimeout(ok, 4000); })]); } catch (e) {}
+        try { Object.keys(localStorage).forEach(function (k) { if (/^sb-.+-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+      }
+      drop(LAST);
+      location.replace('login.html?' + (byHand ? '' : 'idle=' + minutes(get(MINS)) + '&') + 'next=' + encodeURIComponent(location.pathname + location.hash));
+    }
+
+    function show(left, name) {
+      if (!document.getElementById('va-idle-css')) {
+        var st = document.createElement('style'); st.id = 'va-idle-css';
+        st.textContent = '.idlecover{position:fixed;inset:0;z-index:9999;background:#14213D;display:flex;flex-direction:column;align-items:center;gap:32px;padding:24px 16px;overflow:auto}' +
+          '.idlecover:before,.idlecover:after{content:"";flex:1 0 0}' +
+          '.idlecover .brand img{width:22px;height:36px}.idlecover .brand .name{font-size:24px}.idlecover .brand .sub{font-size:14px}' +
+          '.idlebox{width:100%;max-width:460px;background:#fff;border-radius:20px;padding:36px 32px 28px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}' +
+          '.idlering{position:relative;width:132px;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}' +
+          '.idlering svg{position:absolute;inset:0;transform:rotate(-90deg)}.idlering b{font:700 44px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}.idlering span{font-size:13px;color:#5B6477;margin-top:6px}' +
+          '.idlebox h1{font-size:28px;line-height:1.15;letter-spacing:-.01em}.idlebox p{margin:10px 0 0;font-size:16px;line-height:1.5;color:#5B6477}' +
+          '.idlebtns{width:100%;display:flex;flex-direction:column;gap:10px}.idlebtns .btn{width:100%;min-height:52px;font-size:16px}' +
+          '.idlebtns .plain{min-height:48px;border:0;border-radius:12px;background:none;color:#14213D;font:600 15px Inter,sans-serif;cursor:pointer}.idlebtns .plain:hover{background:#F0F2F6}' +
+          '.idlecover button:focus-visible{outline:3px solid #D9AE5E;outline-offset:2px}' +
+          '.idlecover.off .idlering,.idlecover.off .idlebtns,.idlecover.off p{display:none}@media print{.idlecover{display:none}}';
+        document.head.appendChild(st);
+      }
+      back = document.activeElement;
+      cover = document.createElement('div'); cover.className = 'idlecover';
+      cover.innerHTML = brandHTML() + '<div class="idlebox" role="alertdialog" aria-modal="true" aria-labelledby="idt" aria-describedby="idd">' +
+        '<div class="idlering" aria-hidden="true"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="60" fill="none" stroke="#E3E7EE" stroke-width="8"/><circle id="idr" cx="66" cy="66" r="60" fill="none" stroke="#0F766E" stroke-width="8" stroke-linecap="round" stroke-dasharray="377"/></svg><b id="idn"></b><span>seconds</span></div>' +
+        '<div><h1 id="idt"></h1><p id="idd">To protect student records, you’ll be signed out soon. Anything you haven’t saved will be lost.</p></div>' +
+        '<div class="idlebtns"><button class="btn" id="ids" type="button">Stay signed in</button><button class="plain" id="ido" type="button">Sign out now</button></div></div>';
+      cover.querySelector('#idt').textContent = left ? 'Still there' + (name ? ', ' + name : '') + '?' : 'Signing you out…';
+      Array.prototype.forEach.call(document.body.children, function (el) { if (!el.inert) { el.inert = true; el.setAttribute('data-idle-inert', ''); } });
+      document.body.appendChild(cover);
+      cover.querySelector('#ids').onclick = function () { touch(); hide(); };
+      cover.querySelector('#ido').onclick = function () { cover.querySelector('#idt').textContent = 'Signing you out…'; end(true); };
+      cover.querySelector('#ids').focus();
+    }
+    function hide() {
+      if (!cover || ending) return;
+      cover.remove(); cover = null;
+      document.querySelectorAll('[data-idle-inert]').forEach(function (el) { el.inert = false; el.removeAttribute('data-idle-inert'); });
+      try { if (back && back.focus) back.focus({ preventScroll: true }); } catch (e) {}
+    }
+
+    // Before anything loads: false when this browser sat unused too long (even if it was closed or asleep)
+    function check(who) {
+      if (!applies(who)) return true;
+      if (get(LOCK) === '1' || quiet() >= minutes(get(MINS)) * 60000) { end(false); return false; }
+      return true;
+    }
+    function start(who, name, getMinutes) {
+      if (!applies(who)) return;
+      touch();
+      function onUse(e) {
+        if (cover || ending || !e.isTrusted) return;
+        if (e.type === 'mousemove') {   // browsers also send this when the page moves under a still mouse
+          if (e.screenX === mx && e.screenY === my) return;
+          var first = mx === null; mx = e.screenX; my = e.screenY; if (first) return;
+        }
+        if (quiet() >= minutes(get(MINS)) * 60000) { tick(); return; }   // just woke up: too late to count
+        if (Date.now() - wrote > 3000) touch();
+      }
+      ['pointerdown', 'keydown', 'wheel', 'touchmove', 'mousemove'].forEach(function (t) { document.addEventListener(t, onUse, { capture: true, passive: true }); });
+      function tick() {
+        if (ending) return;
+        var lim = minutes(getMinutes()); if (get(MINS) !== String(lim)) put(MINS, lim);
+        if (get(LOCK) === '1') { end(false); return; }
+        var left = Math.ceil((lim * 60000 - quiet()) / 1000);
+        if (left <= 0) { if (cover) cover.querySelector('#idt').textContent = 'Signing you out…'; end(false); return; }
+        if (left > 60) { hide(); return; }   // used in another tab
+        if (!cover) show(left, String(name || '').trim().split(/\s+/)[0]);
+        cover.querySelector('#idn').textContent = left;
+        cover.querySelector('#idr').setAttribute('stroke-dashoffset', Math.round(377 * (1 - left / 60)));
+      }
+      tick(); setInterval(tick, 1000);
+      document.addEventListener('visibilitychange', tick); window.addEventListener('focus', tick); window.addEventListener('pageshow', tick);
+    }
+    return {
+      check: check, start: start, minutes: minutes,
+      signedIn: function () { drop(LOCK); touch(); },
+      locked: function () { return get(LOCK) === '1'; },
+      // Called by a time clock or TV board that uses a staff login
+      keepScreen: function () { function b() { put(SCREEN, Date.now()); } b(); setInterval(b, 20000); window.addEventListener('pagehide', function () { drop(SCREEN); }); }
+    };
+  })();
+
   window.VA = {
+    idle: idle,
     photoRow: photoRow, bindPhotoRow: bindPhotoRow,
     live: live, updatedText: updatedText, notify: notify, openPdf: openPdf, openPdfWith: openPdfWith,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,

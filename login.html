@@ -33,6 +33,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
 .pw { position: relative; } .pw input { padding-right: 64px; }
 .pw .show { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--teal); font: 600 13px Inter, sans-serif; padding: 8px; cursor: pointer; }
 .btn.block { min-height: 48px; font-size: 15px; }
+.idlenote { background: #F0FAF8; border: 1px solid #BFE3DE; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; } .idlenote b { display: block; }
 @media (max-width: 860px) {
   body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .aside { min-height: 0; position: static; padding: 22px 20px 26px; padding-top: max(22px, env(safe-area-inset-top)); gap: 16px; }
@@ -47,6 +48,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
   <!-- Sign in -->
   <form class="panel card" id="v-signin" hidden>
     <h1>Sign in</h1>
+    <div class="idlenote" id="si-idle" role="status" hidden><b>You were signed out</b><span id="si-idlet"></span></div>
     <div class="field"><label for="si-email">Username or email</label><input id="si-email" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
     <div class="field"><label for="si-pass">Password</label><div class="pw"><input id="si-pass" type="password" autocomplete="current-password" required><button type="button" class="show" id="si-show" aria-label="Show password" aria-pressed="false">Show</button></div></div>
     <div class="error-box" id="si-err" hidden></div>
@@ -114,6 +116,10 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
 
   if (!VA.configured) { show('setup'); return; }
 
+  // Sent here by the automatic sign-out
+  var im = new URLSearchParams(location.search).get('idle');
+  if (im) { document.getElementById('si-idlet').textContent = 'There was no activity for ' + VA.idle.minutes(im) + ' minutes. Sign in to go back to the page you were on.'; document.getElementById('si-idle').hidden = false; }
+
   var recovering = /type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') { recovering = true; show('newpass'); } });
 
@@ -121,6 +127,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
     var s = (await sb.auth.getSession()).data.session;
     if (!s) { show('signin'); return; }
     if (recovering) { show('newpass'); return; }
+    if (VA.idle.locked()) { show('signin'); return; }   // timed out while a time clock or TV board was running
     try {
       var who = await VA.link();
       if (who && who.role) {
@@ -182,7 +189,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
     var r = await sb.auth.updateUser({ password: document.getElementById('np-pass').value });
     if (r.error) { err('np-err', VA.errText(r.error)); return; }
     try { await sb.rpc('va_password_changed'); } catch (x) {}
-    recovering = false;
+    recovering = false; VA.idle.signedIn();
     history.replaceState(null, '', location.pathname);
     VA.toast('Password saved');
     route();

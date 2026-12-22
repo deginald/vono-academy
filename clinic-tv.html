@@ -115,7 +115,7 @@ html, body { background: #0E1830; color: #fff; margin: 0; min-height: 100%; }
   if (key) { load(); setInterval(load, 8000); }
   else if (window.VA && window.Promise) {
     VA.requireRole(['director', 'instructor']).then(function (who) {
-      if (!who) return; signedIn = who; load();
+      if (!who) return; signedIn = who; load(); VA.idle.keepScreen();
       VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_punches', 'va_floor_checkin'], load);
       setInterval(load, 15000);
     });

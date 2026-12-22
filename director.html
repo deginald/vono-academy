@@ -23,6 +23,9 @@
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
 <style>
+.idlegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 44px; }
+.idlepick { display: flex; gap: 8px; } .idlepick .btn { flex: 1; min-height: 46px; padding: 0 6px; border: 1px solid var(--teal); border-radius: 10px; white-space: nowrap; } .idlepick .btn.secondary { border-color: var(--field); }
+.idlestay { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; } .idlestay b { font-weight: 600; } .idlestay span { color: var(--muted); text-align: right; }
 .hrwhy { background: #F0FAF8; border: 1px solid #BFE3DE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .hrwhy textarea { min-height: 90px; font-size: 15px; line-height: 1.4; }
 #hrdiff { display: flex; flex-direction: column; gap: 6px; } .hrd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; font-variant-numeric: tabular-nums; } .hrd > b { font-size: 14px; font-weight: 600; } .hrd em { font-style: normal; font-weight: 600; color: #115E59; margin-left: 6px; }
@@ -901,7 +904,7 @@ body.kiosk main { padding: 20px 22px; }
   var sb = VA.sb, C = VACalc, esc = VA.esc;
   document.getElementById('brand').innerHTML = VA.brandHTML();
   var who = await VA.requireRole(['director', 'instructor', 'owner']);
-  if (!who) return;
+  if (!who || !VA.idle.check(who)) return;   // unused too long on this browser: sign in again first
   var support = who.role === 'owner';
   if (support && !who.viewing) { location.replace('owner.html'); return; }
   if (support) {
@@ -4991,6 +4994,31 @@ body.kiosk main { padding: 20px 22px; }
   // ---------- Settings (director) ----------
   var ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function idleCard(sc) {
+    if (sc.idle_minutes == null) return '';   // hidden until update-auto-signout.sql is run
+    var stay = [['Time clock', 'Only runs clock-ins'], ['Clinic TV board', 'First name and last initial'], ['Front desk login', 'No student records'], ['Students’ own logins', 'See only their own record']];
+    return '<section class="card" id="idleset"><div class="idlegrid"><div style="display:flex;flex-direction:column;gap:16px"><div><h2 style="margin:0">Automatic sign-out</h2><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.5">Signs staff out when a computer or phone sits unused, so student records aren’t left open.</p></div>' +
+      '<div role="group" aria-labelledby="idlbl" style="display:flex;flex-direction:column;gap:8px"><span id="idlbl" style="font-size:13px;font-weight:600;color:var(--muted)">Sign staff out after</span><div class="idlepick">' +
+      [10, 15, 30, 60].map(function (n) { var on = n === sc.idle_minutes; return '<button type="button" class="btn' + (on ? '' : ' secondary') + '" data-idle="' + n + '" aria-pressed="' + on + '">' + n + ' min</button>'; }).join('') +
+      '</div><span style="font-size:13px;color:var(--muted)">A warning shows for the last minute.</span></div><div class="error-box" id="idlerr" hidden></div></div>' +
+      '<div><h3 style="font:600 15px Inter,sans-serif;margin:0 0 12px">These stay on all day</h3>' + stay.map(function (x) { return '<div class="idlestay"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div></section>';
+  }
+  function bindIdleCard() {
+    document.querySelectorAll('[data-idle]').forEach(function (b) {
+      b.onclick = async function () {
+        var n = Number(b.dataset.idle), e = document.getElementById('idlerr');
+        if (n === S.school.idle_minutes) return;
+        e.hidden = true;
+        document.querySelectorAll('[data-idle]').forEach(function (x) { x.disabled = true; });
+        var r = await sb.from('va_schools').update({ idle_minutes: n }).eq('id', S.school.id);
+        document.querySelectorAll('[data-idle]').forEach(function (x) { x.disabled = false; });
+        if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; }
+        S.school.idle_minutes = n;
+        document.querySelectorAll('[data-idle]').forEach(function (x) { var on = Number(x.dataset.idle) === n; x.classList.toggle('secondary', !on); x.setAttribute('aria-pressed', on); });
+        VA.toast('Staff sign out after ' + n + ' minutes');
+      };
+    });
+  }
   function viewSettings() {
     var sc = S.school;
     // Breaks are date ranges; older single closed days are shown as one-day breaks
@@ -5027,6 +5055,7 @@ body.kiosk main { padding: 20px 22px; }
       '<button class="btn secondary" id="ba" type="button" style="flex:0 0 auto">Add break</button></div>' +
       '<span class="hint" style="font-size:12px;color:var(--muted)">For a single day off, leave Last day blank. No absences are counted on any of these days.</span><div id="bl"></div>' +
       '<div class="error-box" id="se" hidden></div><div><button class="btn" id="ss" type="button">Save school settings</button></div></section>' +
+      idleCard(sc) +
       '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="consentset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Consent forms</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="apptset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Appointments</h2><div class="muted">Loading…</div></section>' +
@@ -5091,6 +5120,7 @@ body.kiosk main { padding: 20px 22px; }
       drawBreaks();
       VA.toast('Break added. Click Save school settings to keep it.');
     };
+    bindIdleCard();
     document.getElementById('newsem').onclick = semesterForm;
     bindNoticeSettings();
     document.getElementById('ss').onclick = async function () {
@@ -5276,7 +5306,7 @@ body.kiosk main { padding: 20px 22px; }
       return { sec: sec, name: name, key: name.toLowerCase().replace(/[^a-z]+/g, '-') };
     });
     var seen = {}; items.forEach(function (x) { if (seen[x.key]) x.key += '-' + x.sec.id; seen[x.key] = 1; });
-    var ORDER = ['Semesters', 'School', 'Classes', 'Notices', 'Clinic', 'Consent forms', 'Appointments', 'Tuition'];
+    var ORDER = ['Semesters', 'School', 'Automatic sign-out', 'Classes', 'Notices', 'Clinic', 'Consent forms', 'Appointments', 'Tuition'];
     items.sort(function (a, b) { var i = ORDER.indexOf(a.name), j = ORDER.indexOf(b.name); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
     if (!setSec || !items.some(function (x) { return x.key === setSec; })) setSec = items[0].key;
     var wrap = document.createElement('div'); wrap.className = 'setwrap';
@@ -6906,6 +6936,7 @@ body.kiosk main { padding: 20px 22px; }
   if (myEmp && !support) await loadMyClock();
   if (myEmp) document.getElementById('navmy').hidden = false;
   await reload();
+  VA.idle.start(who, who.name, function () { return S.school && S.school.idle_minutes; });
   document.getElementById('navws').hidden = !((can('staff') && empOn()) || myEmp);
 
   // ---------- Live updates ----------
