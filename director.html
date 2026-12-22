@@ -387,6 +387,17 @@ table.wsg tr.wrk td { border-bottom: 0; }
 .wsleg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; margin-top: 12px; align-items: center; } .wsleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
 .rbare { display: block; }
 .empcard { padding: 18px 20px; }
+table.etbl td { padding-top: 12px; padding-bottom: 12px; }
+table.etbl th { position: relative; }
+.eax { position: relative; height: 14px; margin: 0 2px; } .eax span { position: absolute; transform: translateX(-50%); font-size: 11px; font-weight: 500; color: #8A93A6; white-space: nowrap; top: 0; } .eax span:first-child { transform: none; } .eax span:last-child { transform: translateX(-100%); }
+tr.ewk td { padding: 16px 10px 8px; border-bottom: 1px solid var(--line); } tr.ewk:first-child td { padding-top: 6px; }
+tr.ewk div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13.5px; } tr.ewk b { font-weight: 700; color: #14213D; } tr.ewk span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.eday b { display: block; font-weight: 600; white-space: nowrap; } .eday small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.etl { position: relative; height: 9px; border-radius: 5px; background: #F1F3F6; } .etl .s { position: absolute; top: 0; bottom: 0; background: #DCE2EA; border-radius: 5px; } .etl .w { position: absolute; top: 0; bottom: 0; background: var(--teal); border-radius: 5px; } .etl .w.now { background: repeating-linear-gradient(45deg, var(--teal) 0 6px, #3E9A90 6px 12px); }
+.eln { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; } .enotes { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.efx { text-align: right; } .efx .btn { margin: 2px 0 2px 6px; white-space: nowrap; }
+.emd { display: none; }
+@media (max-width: 700px) { table.etbl .eday { display: none; } .emd { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 7px; } .emd b { color: #14213D; font-size: 14px; } .eax { display: none; } .eln { font-size: 12px; } table.etbl .efx .btn { padding: 0 9px; } .rtiles { grid-template-columns: 1fr 1fr !important; } .empcard { padding: 14px 12px; } }
 @media print { .empcard { border: 0; padding: 0; } }
 .sfrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto 34px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0F2F5; }
 .sfrow:last-child { border-bottom: 0; }
@@ -3917,12 +3928,60 @@ body.kiosk main { padding: 20px 22px; }
       rows += '<tr class="wkrow' + (w.over && w.limit ? ' wkover' : '') + '"><td colspan="5"><b>Week of ' + esc(C.fmtMD(w.start)) + (w.limit ? ' · limit ' + w.limit : '') + '</b></td><td class="num"><b>' + h2(w.net) + '</b></td>' +
         ((hasNote ? 1 : 0) + (editable ? 1 : 0) ? '<td colspan="' + ((hasNote ? 1 : 0) + (editable ? 1 : 0)) + '">' + (w.over ? '<span style="color:' + (w.limit ? 'var(--red)' : 'var(--amber-ink)') + ';font-weight:700">' + (w.limit ? 'Over the limit: ' + wl : 'Over 40 hours') + '</span>' : '') + '</td>' : '') + '</tr>';
     });
+    // On-screen sheet: one line per day with a time bar; the printed/emailed sheet below keeps the full columns
+    var hm2 = function (x) { var p = String(x || '').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
+    var lm = function (iso, d) { var m = C.localMinutes(new Date(iso), t), d2 = C.localDate(new Date(iso), t); return d2 > d ? 1440 : d2 < d ? 0 : m; };
+    var lo = 1440, hi = 0;
+    res.days.forEach(function (d) {
+      if (d.shift) { lo = Math.min(lo, hm2(d.shift.start)); hi = Math.max(hi, hm2(d.shift.end)); }
+      d.entries.forEach(function (en) { lo = Math.min(lo, lm(en.in_at, d.date)); if (en.out_at) hi = Math.max(hi, lm(en.out_at, d.date)); });
+    });
+    if (lo >= hi) { lo = 8 * 60; hi = 17 * 60; }
+    lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60;
+    if (hi - lo < 360) { var padH = 360 - (hi - lo); lo = Math.max(0, lo - Math.floor(padH / 120) * 60); hi = Math.min(1440, lo + 360); }
+    var span = hi - lo, pos = function (m) { return Math.max(0, Math.min(100, (m - lo) * 100 / span)); };
+    var hourLbl = function (m) { var h = Math.floor(m / 60) % 24; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
+    var chipK = function (f) { return f.k === 'noclock' ? 'r' : f.k === 'unsched' ? 'g' : 'a'; };
+    var srows = '';
+    res.weeks.forEach(function (w, wi) {
+      var wover = w.over && w.limit;
+      srows += '<tr class="ewk"><td colspan="' + (editable ? 4 : 3) + '"><div><b>Week of ' + esc(C.fmtMD(w.start)) + '</b><span' + (wover ? ' style="color:#B42318;font-weight:600"' : '') + '>' + h2(w.net) + (w.limit ? ' of ' + w.limit + ' hrs' + (wover ? ' · over the limit' : '') : ' hrs' + (w.over ? ' · over 40' : '')) + '</span></div></td></tr>';
+      w.days.forEach(function (d) {
+        var bar = '<div class="etl">';
+        if (d.shift) bar += '<span class="s" style="left:' + pos(hm2(d.shift.start)) + '%;width:' + (pos(hm2(d.shift.end)) - pos(hm2(d.shift.start))) + '%"></span>';
+        var lines = [], notes = [], fixes = '';
+        d.flags.forEach(function (f) { notes.push('<span class="rchip ' + chipK(f) + '">' + esc(f.t) + '</span>'); });
+        d.entries.forEach(function (en) {
+          var ci = setH ? en.cin : en.in_at, co = setH ? en.cout : en.out_at;
+          if (ci && (co || en.working)) { var a1 = pos(lm(ci, d.date)), b1 = co ? pos(lm(co, d.date)) : pos(Math.min(hi, C.localMinutes(new Date(), t))); bar += '<span class="w' + (en.working ? ' now' : '') + '" style="left:' + a1 + '%;width:' + Math.max(0.6, b1 - a1) + '%"></span>'; }
+          var ln = (ci ? C.fmtTime(ci, t) : '—') + ' – ' + (co ? C.fmtTime(co, t) : en.working ? 'now' : '—');
+          if (setH && en.out_at) ln += ' · clocked ' + C.fmtTime(en.in_at, t) + ' – ' + C.fmtTime(en.out_at, t);
+          lines.push(esc(ln));
+          if (srcBy[en.id] === 'phone') notes.push('<span class="rchip b">Phone</span>');
+          if (en.missing) notes.push('<span class="rchip r">No clock-out</span>');
+          if (en.working) notes.push('<span class="rchip t">At work now</span>');
+          if (en.edits && en.edits.length) notes.push('<span class="rchip g" title="' + esc(en.edits.map(function (x) { return x.note + (x.by_name ? ' · ' + x.by_name : ''); }).join('\n')) + '">Edited</span>');
+          if (editable) fixes += '<button class="btn secondary small" type="button" data-efix="' + en.id + '">' + (d.entries.length > 1 ? 'Fix ' + esc(C.fmtTime(en.in_at, t)) : 'Fix') + '</button>';
+        });
+        if (d.lunch) lines.push('lunch −' + h2(d.lunch));
+        bar += '</div>';
+        var seen = {}; notes = notes.filter(function (n) { if (seen[n]) return false; seen[n] = 1; return true; });
+        if (editable && !d.entries.length) fixes = '<button class="btn secondary small" type="button" data-eadd="' + d.date + '">Add</button>';
+        srows += '<tr><td class="eday"><b>' + esc(C.fmtDate(d.date).replace(/, \d{4}$/, '')) + '</b>' + (d.shift ? '<small>Sched ' + esc(C.fmtTime(C.zoned(d.date, d.shift.start, t), t)) + ' – ' + esc(C.fmtTime(C.zoned(d.date, d.shift.end, t), t)) + '</small>' : '<small>Not scheduled</small>') + '</td>' +
+          '<td><div class="emd"><b>' + esc(C.fmtDate(d.date).replace(/, \d{4}$/, '')) + '</b>' + (d.shift ? ' · Sched ' + esc(C.fmtTime(C.zoned(d.date, d.shift.start, t), t)) + ' – ' + esc(C.fmtTime(C.zoned(d.date, d.shift.end, t), t)) : '') + '</div>' + bar + '<div class="eln">' + (lines.length ? lines.join(' · ') : 'No time') + (notes.length ? '<span class="enotes">' + notes.join('') + '</span>' : '') + '</div></td>' +
+          '<td class="num"' + (d.net ? '' : ' style="color:var(--muted)"') + '>' + h2(d.net) + '</td>' + (editable ? '<td class="efx">' + fixes + '</td>' : '') + '</tr>';
+      });
+    });
+    var axis = '<div class="eax">'; for (var hh = lo; hh <= hi; hh += (span > 720 ? 180 : span > 480 ? 120 : 60)) axis += '<span style="left:' + pos(hh) + '%">' + hourLbl(hh) + '</span>'; axis += '</div>';
+    var screenTbl = '<div class="table-wrap screenonly"><table class="rt etbl"><thead><tr><th scope="col" class="eday" style="width:150px">Day</th><th scope="col">' + axis + '<span class="sr-only">Time counted, gray is scheduled</span></th><th scope="col" class="num" style="width:70px">Hours</th>' + (editable ? '<th scope="col" style="width:110px"><span class="sr-only">Fix</span></th>' : '') + '</tr></thead><tbody>' + srows +
+      '</tbody><tfoot><tr><td>Total</td><td></td><td class="num">' + h2(res.total) + '</td>' + (editable ? '<td></td>' : '') + '</tr></tfoot></table></div>' +
+      '<div class="muted screenonly" style="font-size:12.5px;margin-top:10px">Teal is time counted' + (setH ? ' (scheduled hours only)' : '') + ', gray is the scheduled shift. Print and email keep the full columns.</div>';
     var sub = esc(C.fmtMD(from)) + ' – ' + esc(C.fmtMD(to)) + ', ' + to.slice(0, 4) + ' · ' + esc(ruleText()) + (setH ? ' · Counts scheduled hours only' : '') + (e.week_limit ? ' · Limit ' + e.week_limit + ' hrs/week' : '');
     return { res: res, html: '<div class="empsheet"><div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Employee Hours</div><div style="font-size:9.5pt;color:#444;margin-top:2px">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + ' · ' + sub + '</div></div><div style="font-size:9pt;color:#444;text-align:right">Printed ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap" class="screenonly"><div><h2 style="margin:0">' + esc(e.name) + ' · Employee ID ' + esc(e.employee_code) + '</h2><div class="muted" style="font-size:14px">' + sub + '</div></div>' +
       '<div style="text-align:right"><div class="muted" style="font-size:12px;font-weight:700">TOTAL HOURS</div><div class="display" style="font-size:30px;font-weight:700">' + h2(res.total) + '</div></div></div>' +
       (res.missing ? '<div class="error-box noprint" style="margin-top:8px">' + res.missing + ' day' + (res.missing === 1 ? ' has' : 's have') + ' a clock-in with no clock-out. Those count 0 hours until you fix them.</div>' : '') +
-      (res.days.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>' + (setH ? 'Counted in' : 'In') + '</th><th>' + (setH ? 'Counted out' : 'Out') + '</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th>' + (hasNote ? '<th>Note</th>' : '') + (editable ? '<th class="noprint" style="width:70px"></th>' : '') + '</tr></thead><tbody>' + rows +
+      (res.days.length ? screenTbl + '<div class="table-wrap printonly"><table class="t"><thead><tr><th>Date</th><th>' + (setH ? 'Counted in' : 'In') + '</th><th>' + (setH ? 'Counted out' : 'Out') + '</th><th class="num">Time</th><th class="num">Lunch</th><th class="num">Hours</th>' + (hasNote ? '<th>Note</th>' : '') + (editable ? '<th class="noprint" style="width:70px"></th>' : '') + '</tr></thead><tbody>' + rows +
         '<tr><td colspan="5"><b>Total</b></td><td class="num"><b>' + h2(res.total) + '</b></td>' + (cols > 7 ? '<td colspan="' + (cols - 7) + '"></td>' : '') + '</tr></tbody></table></div>' : '<div class="muted" style="padding:10px 0">No time between these dates.</div>') +
       '<div class="printonly" style="font-size:8.5pt;color:#555;margin-top:8px">' + esc(ruleText()) + '. From Vono Academy records.</div></div>' };
   }
@@ -4741,11 +4800,21 @@ body.kiosk main { padding: 20px 22px; }
           box('Students', srows.length, (srows.length - leftN) + ' finished · ' + leftN + ' left') + box('Hours attended', Math.round(tot.att).toLocaleString('en-US'), (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled') +
           box('Over the absence limit', over, 'limit ' + limitH + ' hrs') + box('Passed', passed + ' of ' + withG.length, avg ? 'average ' + avg + '%' : 'no report cards yet') + box('Graduated', grads, 'this semester') + '</div>' +
         '<div class="printonly" style="font-size:9pt;margin-bottom:6px"><b>' + Math.round(tot.att).toLocaleString('en-US') + '</b> hours attended (' + (tot.sched ? Math.round(tot.att * 100 / tot.sched) : 0) + '% of scheduled) · <b>' + over + '</b> over absence limit · <b>' + passed + ' of ' + withG.length + '</b> passed' + (avg ? ' · avg ' + avg + '%' : '') + ' · <b>' + grads + '</b> graduated</div>' +
-        (srows.length ? '<div class="table-wrap"><table class="t semrep"><thead><tr><th>Student</th><th>ID</th><th>Class · level</th><th class="num">Scheduled</th><th class="num">Attended</th><th class="num">Attend. %</th><th class="num">Absence hrs</th><th class="num">Excused</th><th class="num">Services</th><th class="num">Final grade</th><th>Result</th><th>Status at end</th></tr></thead><tbody>' +
+        (srows.length ? '<div class="card screenonly" style="padding:4px 18px;margin-top:4px"><div class="table-wrap"><table class="rt"><thead><tr><th scope="col">Student</th><th scope="col" class="hm" style="width:19%">Attended of scheduled</th><th scope="col" class="num">Absence</th><th scope="col" class="num hm">Services</th><th scope="col" class="num">Grade</th><th scope="col">Result</th><th scope="col" class="hm">Status at end</th></tr></thead><tbody>' +
+          srows.map(function (r) {
+            var subl = esc(r.s.student_code || '') + (r.s.student_code ? ' · ' : '') + '<i style="background:' + classColor(r.s.class_id) + '"></i>' + esc(r.cls || 'No class');
+            var res = !r.result ? '<span class="mu">—</span>' : r.result === 'Passed' ? '<span class="rchip t">Passed</span>' : r.result === 'Did not pass' ? '<span class="rchip r">Did not pass</span>' : '<span class="rchip g">' + esc(r.result) + '</span>';
+            var st = statusOf(r.s), stc = !r.left && st !== 'leave' ? '<span class="mu" style="font-size:13.5px">Enrolled</span>' : '<span class="rchip ' + (st === 'graduated' ? 't' : st === 'leave' ? 'b' : st === 'transferred' ? 'g' : 'a') + '">' + esc((STATUS[st] || st) + (r.s.status_date ? ' · ' + C.fmtMD(r.s.status_date) : '')) + '</span>';
+            return '<tr><td>' + whoCell(r.s, subl) + '</td>' +
+              '<td class="hm" title="' + h1(r.att) + ' of ' + Math.round(r.sched) + ' scheduled hours">' + (r.pct == null ? '<span class="mu" style="font-size:13px">No scheduled hours</span>' : '<div style="display:flex;align-items:center;gap:9px"><div class="rbar" style="flex:1"><i' + (r.pct < 80 ? ' class="lo"' : '') + ' style="width:' + r.pct + '%"></i></div><b style="font-variant-numeric:tabular-nums;font-weight:600;min-width:38px;text-align:right">' + r.pct + '%</b></div>') + '</td>' +
+              '<td class="num"' + (r.over ? ' style="color:#B42318"' : '') + ' title="' + (r.exc ? h1(r.exc) + ' excused hours' : '') + '">' + h1(r.abs) + (r.exc ? '<small style="display:block;font-size:11.5px;color:var(--muted);font-weight:500">' + h1(r.exc) + ' excused</small>' : '') + '</td>' +
+              '<td class="num mu hm">' + r.svc + '</td><td class="num">' + (r.grade || '<span class="mu">—</span>') + '</td><td>' + res + '</td><td class="hm">' + stc + '</td></tr>';
+          }).join('') + '</tbody></table></div></div><div class="muted screenonly" style="font-size:12.5px;margin-top:10px">Everyone enrolled at any point in the semester. Red absence hours are over the ' + limitH + '-hour limit. Hover a bar to see hours attended of scheduled. Grade and result come from each student’s report card for this semester.</div>' +
+          '<div class="table-wrap printonly"><table class="t semrep"><thead><tr><th>Student</th><th>ID</th><th>Class · level</th><th class="num">Scheduled</th><th class="num">Attended</th><th class="num">Attend. %</th><th class="num">Absence hrs</th><th class="num">Excused</th><th class="num">Services</th><th class="num">Final grade</th><th>Result</th><th>Status at end</th></tr></thead><tbody>' +
           srows.map(function (r) {
             return '<tr><td>' + esc(r.s.last_name + ', ' + r.s.first_name) + '</td><td>' + esc(r.s.student_code || '') + '</td><td>' + esc(r.cls) + '</td><td class="num">' + Math.round(r.sched) + '</td><td class="num">' + h1(r.att) + '</td><td class="num">' + (r.pct == null ? '—' : r.pct + '%') + '</td>' +
               '<td class="num"' + (r.over ? ' style="color:var(--red);font-weight:700"' : '') + '>' + h1(r.abs) + (r.over ? '*' : '') + '</td><td class="num">' + h1(r.exc) + '</td><td class="num">' + r.svc + '</td><td class="num">' + (r.grade || '—') + '</td><td>' + chip(r) + '</td><td>' + esc(r.status) + '</td></tr>';
-          }).join('') + '</tbody></table></div><div class="muted" style="font-size:13px;margin-top:8px">Everyone enrolled at any point in the semester. * Over the absence limit. Final grade and Result come from each student’s report card for this semester.</div>'
+          }).join('') + '</tbody></table></div><div class="muted printonly" style="font-size:13px;margin-top:8px">Everyone enrolled at any point in the semester. * Over the absence limit. Final grade and Result come from each student’s report card for this semester.</div>'
           : '<div class="muted">No students in this semester' + (rep.cls ? ' for this class' : '') + '.</div>');
       document.getElementById('rsem').onchange = function () { rep.sem = this.value; viewReports(); };
       bindTools('Semester close-out', ['Student', 'ID', 'Class / level', 'Scheduled hours', 'Hours attended', 'Attendance %', 'Absence hours', 'Excused hours', 'Services', 'Final grade', 'Result', 'Status at end'],
