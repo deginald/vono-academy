@@ -366,6 +366,25 @@ body { min-height: 100dvh; }
 .iroster { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
 .rh2 { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid var(--line); }
 .rh2 h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.ivic { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 700 12px Inter, sans-serif; flex: 0 0 auto; }
+.ivstk { position: relative; height: 8px; border-radius: 4px; background: #EBEEF2; } .ivstk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--teal); } .ivstk i.lo { background: #B7791F; } .ivstk i.out { background: #B42318; }
+.ivstk em { position: absolute; top: -4px; width: 2px; height: 16px; background: #14213D; border-radius: 1px; margin-left: -1px; }
+.ivsup { padding: 16px 20px 6px; margin-bottom: 12px; } .ivsuph { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+table.wsg th { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+table.wsg th.today { color: #3157A8; background: #F4F7FC; } table.wsg td.today { background: #F4F7FC; }
+table.wsg td { border-bottom-color: #F0F2F5; padding: 9px 6px; }
+table.wsg td.who { font-weight: 500; }
+table.wsg .shc { display: flex; min-width: 96px; border-radius: 10px; padding: 7px 10px; font-weight: 600; background: #E7F3F1; color: #0F766E; }
+table.wsg .shc.chg { background: #FBF3E4; color: #8A5A10; } table.wsg .shc.off { background: #FCEDEB; color: #B42318; } table.wsg .shc.to { background: #F3EEFB; color: #6B3FA0; }
+table.wsg .shc.none { background: none; color: #C2C8D2; min-width: 0; } table.wsg .shc.closed { background: #F1F3F6; color: var(--muted); }
+table.wsg .shc i { font-size: 11px; font-weight: 500; }
+table.wsg .shc .tb { display: block; position: relative; height: 4px; border-radius: 2px; background: rgba(15,118,110,.15); margin-top: 6px; }
+table.wsg .shc .tb b { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: #0F766E; }
+table.wsg .shc.chg .tb { background: rgba(183,121,31,.18); } table.wsg .shc.chg .tb b { background: #B7791F; }
+table.wsg button.shc:hover { outline: 2px solid #14213D; outline-offset: 1px; }
+table.wsg tr.wrk td { border-bottom: 0; }
+.wct { display: inline-flex; align-items: flex-end; gap: 6px; font-weight: 600; font-size: 13px; } .wct i { display: block; width: 6px; border-radius: 2px; background: #9DB4E0; }
+.wsleg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; margin-top: 12px; align-items: center; } .wsleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
 .rbare { display: block; }
 .empcard { padding: 18px 20px; }
 @media print { .empcard { border: 0; padding: 0; } }
@@ -4299,7 +4318,7 @@ body.kiosk main { padding: 20px 22px; }
     if (!(can('staff') && empOn())) { viewMySchedule(); return; }
     if (!wsState.start) wsState.start = weekStart(today());
     var start = wsState.start, end = C.addDays(start, 6), t = tz(), td = today();
-    main.innerHTML = '<div class="noprint">' + staffTabs('#schedule') + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4)) + '</div><section class="card" id="wsb"><div class="loading">Loading…</div></section>';
+    main.innerHTML = '<div class="noprint">' + staffTabs('#schedule') + head('Work schedule', esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4), '<div id="wshr"></div>') + '</div><div id="wsb"><div class="loading">Loading…</div></div>';
     var data;
     try { data = VA.must(await sb.rpc('va_emp_schedule', { p_from: start, p_to: C.addDays(start, 34) })); }
     catch (x) { document.getElementById('wsb').innerHTML = '<div class="error-box">' + esc(VA.errText(x)) + '</div>'; return; }
@@ -4309,39 +4328,60 @@ body.kiosk main { padding: 20px 22px; }
     // Over-limit warnings for this week and the next four
     var warn = [];
     emps.forEach(function (e) { if (!e.week_limit) return; for (var k = 0; k < 5; k++) { var ws = C.addDays(start, 7 * k), m = weekMins(e, ws); if (m > e.week_limit * 60) warn.push({ e: e, ws: ws, m: m }); } });
-    var top = '<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center"><button class="btn secondary small" id="wsp" type="button" aria-label="Previous week">‹</button><b style="font-size:17px">' + esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + '</b><button class="btn secondary small" id="wsn" type="button" aria-label="Next week">›</button>' + (weekStart(td) !== start ? '<button class="btn secondary small" id="wst" type="button">This week</button>' : '') + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary small" id="wspr" type="button">Print</button>' + (edit ? '<button class="btn secondary small" id="wsreg" type="button">Edit regular week</button><button class="btn small" id="wsday" type="button">Change a day</button>' : '') + '</div></div>' +
+    document.getElementById('wshr').innerHTML = '<div class="rtool" style="margin:0;justify-content:flex-end"><div class="rmon"><button type="button" id="wsp" aria-label="Previous week">‹</button><b style="font-size:16px;padding:0 6px;white-space:nowrap">' + esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end).replace(/^[A-Za-z]+ /, start.slice(5, 7) === end.slice(5, 7) ? '' : '$&')) + '</b><button type="button" id="wsn" aria-label="Next week">›</button></div>' + (weekStart(td) !== start ? '<button class="btn secondary" id="wst" type="button">This week</button>' : '') +
+      '<button class="btn secondary" id="wspr" type="button">Print</button>' + (edit ? '<button class="btn secondary" id="wsreg" type="button">Edit regular week</button><button class="btn" id="wsday" type="button">Change a day</button>' : '') + '</div>';
+    var top = '' +
       (edit && warn.length ? warn.map(function (w) { return '<div class="error-box noprint" style="margin-bottom:10px"><b>Over the weekly limit:</b> ' + esc(w.e.name) + ' is scheduled ' + h2(w.m) + ' of ' + w.e.week_limit + ' hours the week of ' + esc(C.fmtMD(w.ws)) + '. ' + (w.ws !== start ? '<button class="linkbtn" type="button" data-wsgo="' + w.ws + '">Open that week</button>' : '') + '</div>'; }).join('') : '') +
       '<div class="rphead printonly"><div><div style="font-weight:700;font-size:12pt">' + esc(S.ns.letterhead.name || S.school.name) + '</div><div style="font-size:15pt;font-weight:700;color:#14213D;margin-top:2px">Work schedule</div><div style="font-size:9.5pt;color:#444">' + esc(C.fmtMD(start)) + ' – ' + esc(C.fmtMD(end)) + ', ' + end.slice(0, 4) + '</div></div></div>';
-    if (!emps.length) { document.getElementById('wsb').innerHTML = top + '<div class="muted">No active employees yet.' + (edit ? ' Add them on the <a href="#staff">Staff page</a>.' : '') + '</div>'; bindTop(); return; }
+    if (!emps.length) { document.getElementById('wsb').innerHTML = top + '<section class="card"><div class="muted">No active employees yet.' + (edit ? ' Add them on the <a href="#staff">Staff page</a>.' : '') + '</div></section>'; bindTop(); return; }
     function cell(e, d) {
       var inf = sfs[e.id].info(d), attr = edit ? ' data-wsc="' + e.id + '|' + d + '"' : '', tag = edit ? 'button type="button"' : 'span';
       if (inf.closed) return '<span class="shc closed">Closed</span>';
       if (inf.off && inf.timeoff) { var rsn = (data.timeoff_reasons || {})[inf.timeoff.id]; return '<' + tag + ' class="shc to"' + attr + (rsn ? ' title="' + esc(rsn) + '"' : '') + '>Time off<i>' + (inf.timeoff.start ? esc(hm12(d, inf.timeoff.start) + '–' + hm12(d, inf.timeoff.end)) : 'Approved') + '</i></' + tag.split(' ')[0] + '>'; }
       if (inf.partOff) { var rs2 = (data.timeoff_reasons || {})[inf.timeoff.id]; return '<' + tag + ' class="shc to"' + attr + (rs2 ? ' title="' + esc(rs2) + '"' : '') + '>' + esc(shiftText(d, inf)) + '<i>Time off ' + esc(hm12(d, inf.timeoff.start) + '–' + hm12(d, inf.timeoff.end)) + '</i></' + tag.split(' ')[0] + '>'; }
       if (inf.off) return inf.changed ? '<' + tag + ' class="shc off"' + attr + '>Off<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i></' + tag.split(' ')[0] + '>' : '<' + tag + ' class="shc none"' + attr + '>—</' + tag.split(' ')[0] + '>';
-      return '<' + tag + ' class="shc' + (inf.changed ? ' chg' : '') + '"' + attr + '>' + esc(shiftText(d, inf)) + (inf.changed ? '<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i>' : '') + '</' + tag.split(' ')[0] + '>';
+      var a0 = Math.max(420, Math.min(1140, C.timeToMin(inf.start))), b0 = Math.max(420, Math.min(1140, C.timeToMin(inf.end)));
+      var tbar = b0 > a0 ? '<span class="tb" aria-hidden="true"><b style="left:' + ((a0 - 420) / 7.2).toFixed(1) + '%;width:' + ((b0 - a0) / 7.2).toFixed(1) + '%"></b></span>' : '';
+      return '<' + tag + ' class="shc' + (inf.changed ? ' chg' : '') + '"' + attr + '>' + esc(shiftText(d, inf)) + (inf.changed ? '<i>Changed' + (inf.note ? ': ' + esc(inf.note) : '') + '</i>' : '') + tbar + '</' + tag.split(' ')[0] + '>';
     }
     var narrow = window.innerWidth < 700, body;
     var me = emps.find(function (e) { return e.me; });
-    var mine = me ? '<div class="card" style="border:2px solid var(--teal);padding:12px 14px;margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--teal)">YOU</div><div style="font-weight:700">' + esc(me.name) + '</div><div class="muted" style="font-size:13px">' + h2(weekMins(me, start)) + ' scheduled hours this week' + (me.week_limit ? ' · limit ' + me.week_limit : '') + '</div></div>' : '';
+    var mine = '';
+    // Number boxes
+    var tot = emps.reduce(function (a, e) { return a + weekMins(e, start); }, 0);
+    var dRef = td >= start && td <= end ? td : start;
+    var onRef = emps.filter(function (e) { return !!sfs[e.id](dRef); });
+    var offSet = {}, toN = 0, chN = 0;
+    emps.forEach(function (e) { days.forEach(function (d) { var i = sfs[e.id].info(d); if (i.timeoff && (i.off || i.partOff)) { toN++; offSet[e.id] = 1; } else if (i.off && i.changed) { chN++; offSet[e.id] = 1; } }); });
+    var offN = Object.keys(offSet).length;
+    top = '<div class="rtiles noprint">' + rtile('Scheduled this week', h2(tot), 'hours, lunch taken off') +
+      rtile('Working ' + (dRef === td ? 'today' : C.fmtDate(dRef).replace(/,.*/, '')), onRef.length, onRef.length ? esc(onRef.map(function (e) { return e.name.split(' ')[0]; }).join(', ')) : 'no one scheduled') +
+      rtile('Off this week', offN, (toN ? toN + ' day' + (toN === 1 ? '' : 's') + ' time off' : '') + (toN && chN ? ' · ' : '') + (chN ? chN + ' changed day' + (chN === 1 ? '' : 's') : '') || 'everyone as usual', offN ? '#6B3FA0' : '') +
+      '<div class="rtl" id="wsask"><span>Time off asked</span><b>…</b><small>&nbsp;</small></div></div>' + top;
     if (narrow) {
       body = mine + '<div class="dlist" style="display:flex;flex-direction:column;gap:10px">' + days.map(function (d) {
         var on = emps.filter(function (e) { var i = sfs[e.id].info(d); return !i.off && !i.closed || (i.off && i.changed); });
         return '<div class="card"><b style="font-size:14px">' + esc(C.fmtDate(d)) + (d === td ? ' · Today' : '') + '</b>' + (on.length ? on.map(function (e) { return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span>' + esc(e.name) + '</span>' + cell(e, d) + '</div>'; }).join('') : '<div class="muted" style="font-size:13px">' + (sfs[emps[0].id].info(d).closed ? 'Closed' : 'No one scheduled') + '</div>') + '</div>';
       }).join('') + '</div>';
     } else {
-      body = mine + '<div class="table-wrap"><table class="sg"><thead><tr><th>Employee</th>' + days.map(function (d) { return '<th class="' + (d === td ? 'today' : '') + '">' + esc(C.fmtDate(d).replace(/,.*/, '') + ' ' + d.slice(8).replace(/^0/, '')) + (d === td ? ' · Today' : '') + '</th>'; }).join('') + '<th style="text-align:right">Hours</th></tr></thead><tbody>' +
+      var maxN = 1, cnt = days.map(function (d) { var n = emps.filter(function (e) { return !!sfs[e.id](d); }).length; if (n > maxN) maxN = n; return n; });
+      body = '<section class="card" style="padding:4px 20px 14px"><div class="table-wrap"><table class="sg wsg"><thead><tr><th scope="col">Employee</th>' + days.map(function (d) { return '<th scope="col" class="' + (d === td ? 'today' : '') + '">' + esc(C.fmtDate(d).replace(/,.*/, '') + ' ' + d.slice(8).replace(/^0/, '')) + (d === td ? ' · today' : '') + '</th>'; }).join('') + '<th scope="col" style="text-align:right">Hours</th></tr></thead><tbody>' +
         emps.map(function (e) {
-          var m = weekMins(e, start), over = e.week_limit && m > e.week_limit * 60;
-          return '<tr><td class="who">' + esc(e.name) + (e.me ? ' <span class="chip grey">You</span>' : '') + '</td>' + days.map(function (d) { return '<td>' + cell(e, d) + '</td>'; }).join('') +
-            '<td class="tot"' + (over ? ' style="color:var(--red)"' : '') + '>' + h2(m) + (e.week_limit ? '<div style="font-size:11.5px;font-weight:600;color:' + (over ? 'var(--red)' : 'var(--muted)') + '">of ' + e.week_limit + ' max</div>' : '') + '</td></tr>';
+          var m = weekMins(e, start), over = e.week_limit && m > e.week_limit * 60, pc = e.week_limit ? Math.min(100, m * 100 / (e.week_limit * 60)) : 0;
+          var nm = { first_name: e.name.split(' ')[0], last_name: e.name.split(' ').slice(1).join(' ') || ' ', id: e.id };
+          return '<tr><td class="who"><div class="rwho">' + avatar(nm) + '<div><b style="font-weight:600">' + esc(e.name) + '</b>' + (e.me ? ' <span class="rchip g" style="margin-left:4px">You</span>' : '') + '<small>' + (e.week_limit ? 'Up to ' + e.week_limit + ' hrs a week' : 'No weekly limit') + '</small></div></div></td>' + days.map(function (d) { return '<td' + (d === td ? ' class="today"' : '') + '>' + cell(e, d) + '</td>'; }).join('') +
+            '<td class="tot"' + (over ? ' style="color:var(--red)"' : '') + '>' + h2(m) + (e.week_limit ? '<div style="font-size:11.5px;font-weight:600;color:' + (over ? 'var(--red)' : 'var(--muted)') + '">of ' + e.week_limit + ' max</div><div class="rbar" style="width:90px;margin:5px 0 0 auto;height:5px"><i' + (over ? ' style="width:100%;background:#B42318"' : ' style="width:' + pc.toFixed(0) + '%"') + '></i></div>' : '<div style="font-size:11.5px;color:var(--muted)">no limit</div>') + '</td></tr>';
         }).join('') +
-        '<tr><td class="muted" style="font-size:13px">Working</td>' + days.map(function (d) { var n = emps.filter(function (e) { return !!sfs[e.id](d); }).length; return '<td><b>' + (n || '') + '</b></td>'; }).join('') + '<td></td></tr></tbody></table></div>' +
-        '<div class="noprint muted" style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:10px;align-items:center"><span><span class="shc" style="padding:2px 8px">8:00 – 4:30</span> Regular</span><span><span class="shc chg" style="padding:2px 8px">9:00 – 1:00</span> Changed for that day</span><span><span class="shc off" style="padding:2px 8px">Off</span> Day off</span>' + (edit ? '<span>Click any box to change that day.</span>' : '') + '<span>Hours = scheduled hours, with lunch taken off.</span></div>';
+        '<tr class="wrk"><td class="muted" style="font-size:13px">Working</td>' + days.map(function (d, i) { var n = cnt[i]; return '<td' + (d === td ? ' class="today"' : '') + '>' + (n ? '<span class="wct"><i style="height:' + Math.max(4, Math.round(n / maxN * 20)) + 'px"></i>' + n + '</span>' : '') + '</td>'; }).join('') + '<td class="tot">' + h2(tot) + '</td></tr></tbody></table></div>' +
+        '<div class="noprint muted wsleg"><span><i style="background:#E7F3F1"></i>Regular</span><span><i style="background:#FBF3E4"></i>Changed for that day</span><span><i style="background:#F3EEFB"></i>Approved time off</span><span><i style="background:#FCEDEB"></i>Day off</span>' + (edit ? '<span>Click any shift to change that day.</span>' : '') + '<span>The small bar shows where the shift sits in the day, 7 AM to 7 PM. Hours have lunch taken off.</span></div></section>';
     }
-    document.getElementById('wsb').innerHTML = top + body + '<div class="noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px" id="tocard"><div class="muted">Loading time off…</div></div>';
+    document.getElementById('wsb').innerHTML = top + body + '<section class="card noprint" style="margin-top:14px" id="tocard"><div class="muted">Loading time off…</div></section>';
     drawTimeoffAdmin(document.getElementById('tocard'), false, viewSchedule);
+    sb.rpc('va_timeoff_list', { p_waiting_only: true }).then(function (x) {
+      var el = document.getElementById('wsask'); if (!el) return;
+      var n = x.error ? 0 : (x.data || []).length;
+      el.innerHTML = '<span>Time off asked</span><b' + (n ? ' style="color:#B7791F"' : '') + '>' + n + '</b><small>' + (n ? 'waiting for you' : 'nothing waiting') + '</small>';
+    });
     function bindTop() {
       document.getElementById('wsp').onclick = function () { wsState.start = C.addDays(start, -7); viewSchedule(); };
       document.getElementById('wsn').onclick = function () { wsState.start = C.addDays(start, 7); viewSchedule(); };
@@ -6412,7 +6452,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'desk') viewDesk();
     else if (top === 'clients') viewClients(h.split('/')[1]);
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
-    else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name }); }
+    else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name, bindDots: bindDots }); }
     else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });

@@ -56,22 +56,20 @@
       if (!manage) { drawSimple(); return; }
       var act = active(), lows = act.filter(function (p) { return low(p) || asked(p); }), nAsk = act.filter(asked).length, onord = act.filter(function (p) { return p.on_order > 0; });
       var cats = []; act.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); }); cats.sort();
-      var right = '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
-        '<button class="btn secondary" type="button" id="ivtake">Take out</button><button class="btn secondary" type="button" id="ivrecv">Receive delivery</button>' +
-        (manage ? '<button class="btn secondary" type="button" id="ivcount">Count shelf</button><button class="btn" type="button" id="ivadd">+ Add product</button>' : '') + '</div>';
-      var html = env.head('Inventory', 'Products the school uses: take them out as they’re used, add deliveries, and reorder when they run low.', right) +
-        '<div class="stats">' +
-        '<div class="stat"><div class="k">Products</div><div class="v">' + act.length + '</div></div>' +
-        '<div class="stat red"><div class="k">To reorder</div><div class="v">' + lows.length + '</div><div class="s">' + (nAsk ? nAsk + ' asked by instructors · ' : '') + '<a href="#" id="ivreo">See the reorder list</a></div></div>' +
-        '<div class="stat"><div class="k">On order</div><div class="v">' + onord.length + '</div></div>' +
-        '<div class="stat"><div class="k">Used this month</div><div class="v">' + data.used_month + '</div><div class="s">' + (data.cost_known ? 'items · about ' + money(data.used_month_cost) : 'items') + ' · <a href="#" id="ivuse">Usage by month</a></div></div></div>';
+      var right = '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center"><button class="btn secondary" type="button" id="ivtake">Take out</button><button class="btn secondary" type="button" id="ivrecv">Receive delivery</button>' +
+        (manage ? '<div class="rdm"><button type="button" class="rdots" aria-haspopup="true" aria-expanded="false" aria-label="More inventory actions">⋯</button><div class="smenu" role="menu" hidden><button type="button" role="menuitem" id="ivcount">Count shelf<span>Set what’s really on the shelf</span></button><button type="button" role="menuitem" id="ivuse2">Usage by month</button></div></div><button class="btn" type="button" id="ivadd">+ Add product</button>' : '') + '</div>';
+      var tile = function (k, v, sub, color) { return '<div class="rtl"><span>' + k + '</span><b' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>'; };
+      var html = env.head('Inventory', 'Take products out as they’re used, add deliveries, and reorder when they run low', right) +
+        '<div class="rtiles">' + tile('Products', act.length, cats.length ? 'in ' + cats.length + ' categor' + (cats.length === 1 ? 'y' : 'ies') : 'on the list') +
+        tile('To reorder', lows.length, (nAsk ? nAsk + ' asked by instructors · ' : '') + '<a href="#" id="ivreo" style="color:var(--teal);font-weight:600;text-decoration:none">Reorder list</a>', lows.length ? '#B42318' : '') +
+        tile('On order', onord.length, onord.length ? 'waiting for delivery' : 'nothing on order') +
+        tile('Used this month', data.used_month, (data.cost_known ? 'items · about ' + money(data.used_month_cost) : 'items') + ' · <a href="#" id="ivuse" style="color:var(--teal);font-weight:600;text-decoration:none">By month</a>') + '</div>';
       if (mode === 'reorder') html += reorderHtml(lows.concat(act.filter(function (p) { return extra.indexOf(p.id) !== -1 && lows.indexOf(p) === -1; })));
       else if (mode === 'usage') html += '<section class="card" id="ivusage"><div class="muted">Loading…</div></section>';
       else {
-        html += '<div class="toolbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:16px 0 10px">' +
-          '<div class="seg2">' + [['all', 'All'], ['low', 'To reorder (' + lows.length + ')']].concat(cats.map(function (c) { return [c, c]; })).map(function (t) {
-            return '<button type="button" class="btn secondary small' + (tab === t[0] ? ' picked' : '') + '" data-ivtab="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
-          '<input type="search" class="ivin" id="ivq" placeholder="Search products" value="' + esc(q) + '" style="width:240px"></div>';
+        html += '<div class="rtool"><div class="fchp" role="group" aria-label="Show">' + [['all', 'All · ' + act.length], ['low', 'To reorder · ' + lows.length]].concat(cats.map(function (c) { return [c, c]; })).map(function (t) {
+            return '<button type="button"' + (tab === t[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ' data-ivtab="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><span class="sp"></span>' +
+          '<input type="search" class="ivin" id="ivq" placeholder="Search products" value="' + esc(q) + '" style="width:260px" aria-label="Search products"></div>';
         var list = data.products.filter(function (p) {
           if (!showRetired && !p.active) return false;
           if (tab === 'low' && !needs(p)) return false;
@@ -79,14 +77,22 @@
           if (q && (p.name + ' ' + (p.supplier || '') + ' ' + (p.category || '')).toLowerCase().indexOf(q.toLowerCase()) === -1) return false;
           return true;
         });
-        html += '<section class="card" style="padding:6px 16px">' + (list.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Product</th><th>Category</th><th>Size</th><th class="num">On hand</th><th class="num">Reorder at</th><th>Supplier</th><th>Status</th><th></th></tr></thead><tbody>' +
+        var PAL = [['#EBF0FA', '#3157A8'], ['#E7F3F1', '#0F766E'], ['#FBF3E4', '#B7791F'], ['#F3EEFB', '#6B3FA0'], ['#FCEDEB', '#B42318'], ['#EEF0F4', '#3B4660']];
+        var icon = function (p) { var k = p.category || p.name, ci = cats.indexOf(p.category), pc = PAL[(ci < 0 ? 5 : ci) % PAL.length]; return '<span class="ivic" aria-hidden="true" style="background:' + pc[0] + ';color:' + pc[1] + '">' + esc(String(k).replace(/[^A-Za-z ]/g, '').trim().slice(0, 2).toUpperCase() || '·') + '</span>'; };
+        var bar = function (p) {
+          var top = Math.max(p.on_hand, p.reorder_at * 2, 1), w = Math.min(100, p.on_hand * 100 / top), mk = Math.min(100, p.reorder_at * 100 / top);
+          var cl = p.on_hand <= 0 ? 'out' : low(p) ? 'lo' : '';
+          return '<div class="ivstk" role="img" aria-label="' + p.on_hand + ' on hand, reorder at ' + p.reorder_at + '"><i class="' + cl + '" style="width:' + Math.max(p.on_hand > 0 ? 3 : 2, w).toFixed(0) + '%"></i>' + (p.reorder_at > 0 ? '<em style="left:' + mk.toFixed(0) + '%"></em>' : '') + '</div>';
+        };
+        html += '<section class="card" style="padding:4px 20px">' + (list.length ? '<div class="table-wrap"><table class="rt"><thead><tr><th scope="col">Product</th><th scope="col" class="hm" style="width:22%">On hand · reorder point</th><th scope="col" class="num">On hand</th><th scope="col" class="hm">Supplier</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Take out</span></th></tr></thead><tbody>' +
           list.map(function (p) {
-            var chip = !p.active ? '<span class="chip grey">Retired</span>' : p.on_hand <= 0 ? '<span class="chip alert">Out</span>' : low(p) ? '<span class="chip serious">Low</span>' : '<span class="chip ok">OK</span>';
-            if (p.active && p.on_order > 0) chip += ' <span class="chip headsup">On order · ' + p.on_order + '</span>';
-            if (p.active && asked(p)) chip += ' <span class="chip ivask" title="' + esc(askedLine(p).replace(/<[^>]+>/g, '')) + '">Asked by ' + (p.asked_mine ? 'you' : esc((p.asked_by || 'someone').split(' ')[0])) + '</span>';
-            return '<tr class="clickable" data-ivp="' + p.id + '"><td><b>' + esc(p.name) + '</b></td><td>' + esc(p.category || '') + '</td><td>' + esc(p.size || '') + '</td><td class="num"><b>' + p.on_hand + '</b></td><td class="num">' + p.reorder_at + '</td><td>' + esc(p.supplier || '') + '</td><td>' + chip + '</td>' +
+            var chip = !p.active ? '<span class="rchip g">Retired</span>' : p.on_hand <= 0 ? '<span class="rchip r">Out</span>' : low(p) ? '<span class="rchip a">Low</span>' : '<span class="rchip t">OK</span>';
+            if (p.active && p.on_order > 0) chip += ' <span class="rchip g">On order · ' + p.on_order + '</span>';
+            if (p.active && asked(p)) chip += ' <span class="rchip b" title="' + esc(askedLine(p).replace(/<[^>]+>/g, '')) + '">Asked by ' + (p.asked_mine ? 'you' : esc((p.asked_by || 'someone').split(' ')[0])) + '</span>';
+            return '<tr class="clickable" data-ivp="' + p.id + '" style="cursor:pointer' + (p.active ? '' : ';opacity:.6') + '"><td><div class="rwho">' + icon(p) + '<div style="min-width:0"><b style="font-weight:600">' + esc(p.name) + '</b><small>' + esc([p.category, p.size].filter(Boolean).join(' · ')) + '</small></div></div></td>' +
+              '<td class="hm">' + bar(p) + '</td><td class="num"' + (p.on_hand <= 0 ? ' style="color:#B42318"' : '') + '>' + p.on_hand + '</td><td class="hm mu">' + esc(p.supplier || '') + '</td><td><div style="display:flex;gap:4px;flex-wrap:wrap">' + chip + '</div></td>' +
               '<td style="text-align:right">' + (p.active ? '<button class="btn secondary small" type="button" data-ivt="' + p.id + '">Take out</button>' : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div>'
+          }).join('') + '</tbody></table></div><div class="muted" style="font-size:12.5px;margin:8px 0 10px">The dark tick is the reorder point. The bar turns amber at or below it and red when the shelf is empty.</div>'
           : '<div class="muted" style="padding:14px 0">' + (data.products.length ? 'No products match.' : (manage ? 'No products yet. Tap “+ Add product” to start your list.' : 'No products yet. A director adds them.')) + '</div>') + '</section>' +
           (data.products.some(function (p) { return !p.active; }) ? '<div style="margin-top:8px"><label style="font-size:14px"><input type="checkbox" id="ivret"' + (showRetired ? ' checked' : '') + '> Show retired products</label></div>' : '');
       }
@@ -104,18 +110,23 @@
     function reorderHtml(lows) {
       var g = grouped(lows), by = g.by, sup = g.sup, nAsk = lows.filter(asked).length;
       var others = active().filter(function (p) { return lows.indexOf(p) === -1; });
-      return '<section class="card" id="ivreolist" style="margin-top:16px"><div class="line"><h2 style="margin:0">Reorder list</h2><div class="row noprint"><button class="btn secondary small" type="button" id="ivprint">Print</button><button class="btn secondary small" type="button" id="ivback">Back to the list</button></div></div>' +
-        '<div class="muted" style="font-size:14px">What instructors asked for' + (nAsk ? ' (' + nAsk + ', marked in purple)' : '') + ' and everything at or below its reorder point, by supplier. Change how many to order if you need to.</div>' +
+      var supCost = function (list) { var t = 0, k = true; list.forEach(function (p) { var n = qtys[p.id] !== undefined ? parseInt(qtys[p.id], 10) || 0 : p.on_order ? 0 : toOrder(p); if (p.cost == null) k = false; else t += n * Number(p.cost); }); return k ? t : null; };
+      return '<div id="ivreolist" style="margin-top:4px"><div class="rtool noprint"><div><h2 style="margin:0;font-size:20px">Reorder list</h2><div class="muted" style="font-size:13.5px;margin-top:2px">' + lows.length + ' product' + (lows.length === 1 ? '' : 's') + ' · grouped by supplier · instructor requests first. Change how many to order if you need to.</div></div><span class="sp"></span>' +
+        '<button class="btn secondary" type="button" id="ivback">‹ All products</button><button class="btn secondary" type="button" id="ivprint">Print</button></div>' +
         (lows.length ? sup.map(function (s) {
-          return '<h3 style="margin:16px 0 4px">' + esc(s) + '</h3><table class="t"><tbody>' + by[s].map(function (p) {
-            return '<tr><td><b>' + esc(label(p)) + '</b>' + (asked(p) ? '<div class="ivwho">Asked by ' + esc(p.asked_by || 'someone') + ', ' + esc(day(p.asked_at)) + ' <button type="button" class="lnk noprint" data-ivclr="' + p.id + '">Not needed</button></div>' : '') +
-              '<div class="muted" style="font-size:13px">' + p.on_hand + ' on hand · reorder at ' + p.reorder_at + (p.on_order ? ' · <b>' + p.on_order + ' already on order</b>' : '') + '</div></td>' +
-              '<td class="num" style="width:140px">Order <input type="number" class="ivin" min="0" step="1" data-ord="' + p.id + '" value="' + (qtys[p.id] !== undefined ? esc(qtys[p.id]) : p.on_order ? 0 : toOrder(p)) + '" style="width:70px;display:inline-block" aria-label="How many ' + esc(p.name) + ' to order"' + (manage ? '' : ' disabled') + '></td></tr>';
-          }).join('') + '</tbody></table>';
-        }).join('') + (manage ? '<div class="row noprint" style="margin-top:14px"><button class="btn" type="button" id="ivordered">Mark as ordered</button></div><div class="muted noprint" style="font-size:13px;margin-top:6px">Marked products show “On order” until the delivery is received.</div>' : '')
-          : '<div class="muted" style="padding:14px 0">Nothing is low or asked for right now.</div>') +
-        (others.length ? '<div class="row noprint" style="margin-top:14px;align-items:center"><select id="ivextra" class="ivin" style="max-width:320px" aria-label="Add another product to this list"><option value="">+ Add another product to this list</option>' +
-          others.map(function (p) { return '<option value="' + p.id + '">' + esc(label(p)) + ' (' + p.on_hand + ' on hand)</option>'; }).join('') + '</select></div>' : '') + '</section>';
+          var c = supCost(by[s]), n = by[s].length;
+          return '<section class="card ivsup"><div class="ivsuph"><div><h3 style="margin:0;font-size:17px">' + esc(s) + '</h3><div class="muted" style="font-size:12.5px">' + n + ' product' + (n === 1 ? '' : 's') + (c != null ? ' · about ' + money(c) : '') + '</div></div>' +
+            (manage ? '<button class="btn small noprint" type="button" data-ivsupord="' + esc(s) + '">Mark ' + n + ' ordered</button>' : '') + '</div>' +
+            '<table class="rt"><tbody>' + by[s].map(function (p) {
+            return '<tr data-ivsupr="' + esc(s) + '"><td><b style="font-weight:600">' + esc(label(p)) + '</b>' + (p.on_hand <= 0 ? ' <span class="rchip r" style="margin-left:4px">Out</span>' : '') + (asked(p) ? ' <span class="rchip b" style="margin-left:4px">Asked by ' + esc((p.asked_by || 'someone').split(' ')[0]) + ', ' + esc(day(p.asked_at)) + '</span> <button type="button" class="linkbtn noprint" style="font-size:13px" data-ivclr="' + p.id + '">Not needed</button>' : '') +
+              '<div class="muted" style="font-size:12.5px;margin-top:2px">' + p.on_hand + ' on hand · reorder at ' + p.reorder_at + (p.on_order ? ' · <b>' + p.on_order + ' already on order</b>' : '') + '</div></td>' +
+              '<td class="num" style="width:150px;font-weight:500">Order <input type="number" class="ivin" min="0" step="1" data-ord="' + p.id + '" value="' + (qtys[p.id] !== undefined ? esc(qtys[p.id]) : p.on_order ? 0 : toOrder(p)) + '" style="width:72px;display:inline-block;text-align:right" aria-label="How many ' + esc(p.name) + ' to order"></td>' +
+              '<td class="num mu" style="width:100px">' + (p.cost != null ? money(p.cost) + ' ea' : '') + '</td></tr>';
+          }).join('') + '</tbody></table></section>';
+        }).join('') + (manage ? '<div class="rtool noprint" style="margin-top:4px"><span class="muted" style="font-size:13px">Marked products show “On order” until the delivery is received.</span><span class="sp"></span><button class="btn secondary" type="button" id="ivordered">Mark all as ordered</button></div>' : '')
+          : '<section class="card"><div class="muted">Nothing is low or asked for right now.</div></section>') +
+        (others.length ? '<div class="rtool noprint" style="margin-top:10px"><select id="ivextra" class="ivin" style="max-width:340px" aria-label="Add another product to this list"><option value="">+ Add another product to this list</option>' +
+          others.map(function (p) { return '<option value="' + p.id + '">' + esc(label(p)) + ' (' + p.on_hand + ' on hand)</option>'; }).join('') + '</select></div>' : '') + '</div>';
     }
 
     var qtys = {};
@@ -190,6 +201,19 @@
       main.querySelectorAll('[data-ivt]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); takeForm(b.dataset.ivt); }; });
       main.querySelectorAll('[data-ivp]').forEach(function (tr) { tr.onclick = function () { productCard(tr.dataset.ivp); }; });
       main.querySelectorAll('[data-ord]').forEach(function (i) { i.oninput = function () { qtys[i.dataset.ord] = i.value; }; });
+      if (env.bindDots) env.bindDots(main);
+      if ($('ivuse2')) $('ivuse2').onclick = function () { mode = 'usage'; draw(); };
+      main.querySelectorAll('[data-ivsupord]').forEach(function (b) {
+        b.onclick = async function () {
+          var items = []; main.querySelectorAll('tr[data-ivsupr]').forEach(function (tr) { if (tr.dataset.ivsupr !== b.dataset.ivsupord) return; var i = tr.querySelector('[data-ord]'); var n = parseInt(i.value, 10); if (n > 0) items.push({ id: i.dataset.ord, qty: n }); });
+          if (!items.length) { env.toast('Enter how many to order', true); return; }
+          this.disabled = true;
+          var r = await sb.rpc('va_inventory_ordered', { p_items: items });
+          if (r.error) { env.toast(err(r.error), true); this.disabled = false; return; }
+          items.forEach(function (x) { delete qtys[x.id]; });
+          env.toast(items.length + ' product' + (items.length === 1 ? '' : 's') + ' from ' + b.dataset.ivsupord + ' marked as ordered'); refresh();
+        };
+      });
       if ($('ivordered')) $('ivordered').onclick = async function () {
         var items = []; main.querySelectorAll('[data-ord]').forEach(function (i) { var n = parseInt(i.value, 10); if (n > 0) items.push({ id: i.dataset.ord, qty: n }); });
         if (!items.length) { env.toast('Enter how many to order', true); return; }
