@@ -387,6 +387,7 @@ table.wsg tr.wrk td { border-bottom: 0; }
 .wsleg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; margin-top: 12px; align-items: center; } .wsleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
 .rbare { display: block; }
 .empcard { padding: 18px 20px; }
+table.svp td.num { white-space: nowrap; }
 table.etbl td { padding-top: 12px; padding-bottom: 12px; }
 table.etbl th { position: relative; }
 .eax { position: relative; height: 14px; margin: 0 2px; } .eax span { position: absolute; transform: translateX(-50%); font-size: 11px; font-weight: 500; color: #8A93A6; white-space: nowrap; top: 0; } .eax span:first-child { transform: none; } .eax span:last-child { transform: translateX(-100%); }
@@ -4913,7 +4914,7 @@ body.kiosk main { padding: 20px 22px; }
         '</tbody></table><div style="font-size:8.5pt;color:#444;margin-top:6px">' + (land ? 'Each box: completed / required.' : 'Numbers are services completed.') + ' Shaded boxes = requirement met. Students furthest behind are listed first.</div></div>';
       body.innerHTML = tools('') + phead('Services progress', (rep.cls ? esc(S.classById[rep.cls].name) : 'All classes') + ' · ' + srows.length + ' enrolled student' + (srows.length === 1 ? '' : 's')) + ptable +
         '<h2 class="noprint" style="margin:6px 0 2px">Services progress</h2><div class="muted noprint" style="font-size:14px;margin-bottom:10px">Completed / required, enrolled students, furthest behind first</div>' +
-        (types.length ? '<div class="table-wrap screenonly"><table class="t"><thead><tr><th scope="col">Student</th><th scope="col">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (types.length ? '<div class="table-wrap screenonly"><table class="t svp"><thead><tr><th scope="col">Student</th><th scope="col">Overall</th>' + types.map(function (ty) { return '<th scope="col" class="num">' + esc(ty.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           srows.map(function (r) { return '<tr data-sid="' + r.s.id + '" style="cursor:pointer"><td style="min-width:220px">' + whoCell(r.s) + '</td><td style="min-width:120px"><div style="display:flex;align-items:center;gap:8px"><div class="rbar" style="flex:1"><i' + (r.pct < 50 ? ' class="lo"' : '') + ' style="width:' + r.pct + '%"></i></div><b style="font-variant-numeric:tabular-nums">' + r.pct + '%</b></div></td>' + r.cells.map(function (c) { return '<td class="num">' + c[0] + ' / ' + c[1] + '</td>'; }).join('') + '</tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="muted">No required services are set up yet.</div>');
       body.querySelectorAll('tr[data-sid]').forEach(function (tr) { tr.onclick = function () { location.hash = 'student/' + tr.dataset.sid; }; });
