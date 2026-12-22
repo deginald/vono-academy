@@ -137,7 +137,7 @@ main { display: flex; align-items: center; justify-content: center; padding: 40p
       }
       var stop = who && (who.inactive ? 'This login has been turned off. Ask your director.'
         : who.closed ? (who.graduated ? 'Your 30 days of access after graduating have ended. Ask your school if you need a copy of your records.' : 'Your student account is closed. Ask your school if you need a copy of your records.')
-        : who.school_off ? 'This school’s Vono Academy account is turned off. Contact Vono Academy support.'
+        : who.school_off ? 'Vono Academy is turned off for this school right now. Ask your school’s director.'
         : who.locked ? (who.is_director ? 'This login is locked after too many wrong passwords. Contact Vono Academy support to unlock it.' : 'This login is locked after too many wrong passwords. Ask your director to unlock it.') : '');
       if (stop) { await sb.auth.signOut(); show('signin'); err('si-err', stop); return; }
       document.getElementById('ul-email').textContent = s.user.email;

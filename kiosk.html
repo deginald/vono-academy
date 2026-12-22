@@ -122,6 +122,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     </form>
   </section>
 </div>
+<div id="billbar" hidden></div>
 <script>
 (async function () {
   var sb = VA.sb, C = VACalc;
@@ -337,6 +338,21 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     pad.appendChild(b);
   });
 
+  // ---------- Renewal message, and the pause if it isn't paid ----------
+  var IDLE = 'Enter your ID', paused = false;
+  async function bill() {
+    if (gone) return;
+    var g = await VA.bill.gate(mode === 'station' ? token : null);
+    if (!g) return;   // offline, or billing isn't set up: leave the clock as it is
+    paused = g.state !== 'ok'; IDLE = paused ? 'The time clock is paused' : 'Enter your ID';
+    VA.bill.bar(document.getElementById('billbar'), g, 'clock');
+    pad.querySelectorAll('button').forEach(function (b) { b.disabled = paused; b.style.opacity = paused ? .35 : ''; });
+    code.disabled = paused; if (paused) code.value = '';
+    var r = document.getElementById('result'); if (r.classList.contains('idle')) r.textContent = IDLE;
+    if (!paused) flush();
+  }
+  setInterval(bill, 600000); document.addEventListener('visibilitychange', function () { if (!document.hidden) bill(); });
+
   // ---------- Result card ----------
   // Only the student at the clock sees their name, briefly, then it clears for the next person
   var resultTimer;
@@ -345,7 +361,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     r.className = 'result ' + (cls || '');
     r.innerHTML = html;
     clearTimeout(resultTimer);
-    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = 'Enter your ID'; }, ms || (cls === 'err' ? 4000 : 3000));
+    resultTimer = setTimeout(function () { r.className = 'result idle'; r.textContent = IDLE; }, ms || (cls === 'err' ? 4000 : 3000));
   }
   function showPerson(s, line, lineCls, extra) {
     var staff = !!s.staff;
@@ -377,7 +393,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     e.preventDefault();
     var c = code.value.trim();
     code.value = '';
-    if (!c) return;
+    if (!c || paused) return;
     var at = new Date();
     try {
       var r = await api.punch(c);
@@ -395,6 +411,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
         saveQueue();
         showPerson(st, 'Saved at ' + C.fmtTime(at, school.timezone) + ' · will sync when back online');
       } else {
+        if (/is paused/.test(VA.errText(err))) { bill(); return; }
         showResult('<div><b>' + VA.esc(VA.errText(err)) + '</b><br>Check the number and try again, or see your instructor.</div>', 'err');
       }
     }
@@ -415,7 +432,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
       var item = queue[0];
       try { await api.punch(item.code, item.at); queue.shift(); saveQueue(); }
       catch (e) {
-        if (isNetErr(e) || signedOut(e)) break;
+        if (isNetErr(e) || signedOut(e) || /is paused/.test(VA.errText(e))) break;   // kept here until it can be sent
         VA.toast('Could not sync a saved clock-in for ID ' + item.code + ': ' + VA.errText(e), true);
         queue.shift(); saveQueue();
       }
@@ -426,7 +443,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
   window.addEventListener('online', flush);
   window.addEventListener('offline', updateNet);
   setInterval(flush, 30000);
-  updateNet(); flush();
+  updateNet(); flush(); bill();
 
   // Close forgotten clock-outs regularly. No list of who's in is shown on this public screen.
   async function sweep() { if (gone) return; try { await api.sweep(); } catch (e) { if (mode === 'station' && signedOut(e)) goneOut('This time clock was signed out. Sign in again.'); } }

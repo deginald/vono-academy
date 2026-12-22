@@ -877,6 +877,10 @@ body.kiosk .side .foot .clockbtn, body.kiosk .side .foot .who { grid-column: 1 /
 body.kiosk main { padding: 20px 22px; }
 @media (max-width: 900px) { .logwrap { flex-direction: column; align-items: stretch; } .logwrap .logmain, .logwrap .logside { flex: 0 0 auto; width: 100%; } .logwrap .logside { order: -1; } }
 @media (max-width: 640px) { .qk { grid-template-columns: 1fr 1fr; } .qk .q-desk { display: none; } .qk span { display: none; } }
+.svcoff { min-height: 100dvh; background: var(--navy); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 32px 16px; box-sizing: border-box; max-width: none; }
+.svcoff .brandrow { color: #fff; } .svcoff .card { width: 100%; max-width: 560px; box-sizing: border-box; padding: 32px; border-radius: 20px; display: flex; flex-direction: column; gap: 20px; } .svcoff .card[hidden] { display: none; } .svcoff #dlset { max-width: 760px; display: block; } .svcoff #dlset[hidden] { display: none; }
+.svcoff h1 { font: 700 27px 'Space Grotesk', sans-serif; margin: 0; } .svcoff p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); } .svcoff p:last-child { margin: 0; }
+.offsum { background: #F5F6F8; border-radius: 12px; padding: 16px 18px; display: flex; justify-content: space-between; gap: 16px; font-size: 16px; } .offbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #offinv { grid-column: 1 / -1; min-height: 52px; } #offout:nth-child(2) { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
@@ -916,7 +920,7 @@ body.kiosk main { padding: 20px 22px; }
     </div>
     </div>
   </nav>
-  <div class="mainwrap"><div id="clockbar" class="noprint" hidden></div><main id="main"><div class="loading">Loading…</div></main></div>
+  <div class="mainwrap"><div id="billbar" hidden></div><div id="clockbar" class="noprint" hidden></div><main id="main"><div class="loading">Loading…</div></main></div>
 </div>
 <script>
 (async function () {
@@ -1052,7 +1056,7 @@ body.kiosk main { padding: 20px 22px; }
   document.addEventListener('webkitfullscreenchange', fsSync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && (isFs() || deskLocked())) keepAwake(); });
   if (deskLocked()) { document.addEventListener('click', keepAwake); keepAwake(); }
-  document.getElementById('acct').onclick = function () { pinGate(function () { VA.accountModal(who, isStaffLogin() ? { prefs: function () { prefsForm(); } } : null); }); };
+  document.getElementById('acct').onclick = function () { pinGate(function () { VA.accountModal(who, isStaffLogin() ? { prefs: function () { prefsForm(); }, billing: isDir && BILL ? function () { location.hash = '#billing'; } : null } : null); }); };
 
   var S = {};   // everything loaded from the database
   var main = document.getElementById('main');
@@ -1135,6 +1139,67 @@ body.kiosk main { padding: 20px 22px; }
       if (r.error) { this.disabled = false; this.value = S.school.id; VA.toast(VA.errText(r.error), true); return; }
       location.hash = '#dashboard'; location.reload();
     };
+  }
+
+  // ---------- Billing ----------
+  var BILL = null;   // the renewal message; null until update-billing.sql is run
+  async function billCheck() {
+    if (support) return;
+    var g = await VA.bill.gate(); if (!g) return;
+    if (BILL && BILL.state !== g.state) { location.reload(); return; }   // paused, turned off or turned back on
+    BILL = g; VA.bill.bar(document.getElementById('billbar'), g, 'staff');
+  }
+  function invRow(i) {
+    var late = !i.paid_on && i.due_date < C.localDate(new Date(), S.school.timezone);
+    return '<div class="billinv"><b>' + esc(i.no) + '</b><span class="what">' + esc(i.kind === 'renewal' ? VA.bill.day(i.period_start, 1) + ' to ' + VA.bill.day(i.period_end, 1) : i.lines[0].title) + '</span><span>' + VA.bill.money(i.total) + '</span><span><i class="billchip' + (i.paid_on ? '' : late ? ' late' : ' due') + '" style="font-style:normal">' + (i.paid_on ? 'Paid' : late ? 'Late' : 'Due') + '</i></span>' +
+      '<span class="acts"><button class="btn secondary small" type="button" data-inv="' + i.id + '" aria-label="View invoice ' + esc(i.no) + '">View</button></span></div>';
+  }
+  async function viewBilling() {
+    main.innerHTML = head('Billing', '') + '<div class="loading">Loading…</div>';
+    var r = await sb.rpc('va_bill_info'), b = r.data;
+    if (location.hash !== '#billing') return;
+    if (r.error) { main.innerHTML = head('Billing', '') + '<div class="error-box">' + esc(VA.errText(r.error)) + '</div>'; return; }
+    var open = b.invoices.filter(function (i) { return !i.paid_on; }), next = open.filter(function (i) { return i.kind === 'renewal'; })[0], owe = open.reduce(function (n, i) { return n + Number(i.total); }, 0);
+    var plan = b.plan === 'yearly' ? 'Yearly plan' : 'Monthly plan';
+    main.innerHTML = head('Billing', '') +
+      '<section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap"><div>' + (b.plan === 'free' && !open.length ? '<h2 style="margin:0">No payment due</h2><div class="muted" style="margin-top:6px;font-size:15px">Your school isn’t being billed right now.</div>'
+        : owe ? '<div class="muted" style="font-size:14px">' + (open.length > 1 ? 'Total due' : 'Next payment') + '</div><div style="font:700 34px \'Space Grotesk\',sans-serif;margin:4px 0 6px">' + VA.bill.money(owe) + '</div><div style="font-size:15px">' + (open.length > 1 ? open.length + ' invoices, listed below' : 'Due ' + VA.bill.day(open[0].due_date, 1)) + (next ? ' · ' + plan : '') + '</div>'
+        : '<div class="muted" style="font-size:14px">Next payment</div><div style="font:700 27px \'Space Grotesk\',sans-serif;margin:4px 0 6px">' + VA.bill.day(b.next_due, 1) + '</div><div style="font-size:15px">' + plan + '. Nothing is due now.</div>') + '</div>' +
+        (open.length === 1 ? '<button class="btn" type="button" data-inv="' + open[0].id + '">View invoice</button>' : b.can_invoice ? '<button class="btn secondary" type="button" id="binow">Get the next invoice now</button>' : '') + '</section>' +
+      '<section class="card"><h2 style="margin:0">For your business office</h2><div class="muted" style="margin:6px 0 14px;font-size:15px">Anything you add here shows on your invoices.</div><form id="bof" class="row" style="align-items:flex-end">' +
+        '<div class="field" style="flex:1 1 200px"><label for="bopo">Purchase order number</label><input id="bopo" maxlength="60" value="' + esc(b.po || '') + '"></div><div class="field" style="flex:1 1 220px"><label for="boem">Billing email</label><input id="boem" type="email" maxlength="200" value="' + esc(b.bill_email || '') + '"></div>' +
+        '<button class="btn secondary" type="submit" style="flex:0 0 auto">Save</button></form><div class="error-box" id="boe" role="alert" hidden style="margin-top:12px"></div></section>' +
+      '<section class="card"><h2 style="margin:0 0 10px">Invoices</h2>' + (b.invoices.map(invRow).join('') || '<div class="muted" style="font-size:15px">No invoices yet.</div>') + '</section>';
+    main.querySelectorAll('[data-inv]').forEach(function (x) { x.onclick = function () { VA.bill.invoice(b.invoices.filter(function (i) { return i.id === x.dataset.inv; })[0]); }; });
+    var n = document.getElementById('binow'); if (n) n.onclick = async function () {
+      n.disabled = true; var q = await sb.rpc('va_bill_invoice_now');
+      if (q.error) { n.disabled = false; VA.toast(VA.errText(q.error), true); return; }
+      await viewBilling(); VA.bill.invoice(q.data);
+    };
+    document.getElementById('bof').onsubmit = async function (ev) {
+      ev.preventDefault(); var e = document.getElementById('boe'), sv = this.querySelector('button'); e.hidden = true; sv.disabled = true;
+      var q = await sb.rpc('va_bill_contact', { p_po: document.getElementById('bopo').value, p_email: document.getElementById('boem').value }); sv.disabled = false;
+      if (q.error) { e.textContent = VA.errText(q.error); e.hidden = false; return; }
+      VA.toast('Saved'); await billCheck(); viewBilling();
+    };
+  }
+  // Service is off: a director can only see the invoice or download records
+  async function serviceOff(g) {
+    var i = g.invoice, dl = g.state === 'off';
+    if (dl) { try { await load(); } catch (x) { console.error(x); dl = false; } }
+    document.title = 'Service is off · Vono Academy';
+    document.querySelector('.shell').hidden = true; document.querySelector('.shell').style.display = 'none';
+    var el = document.createElement('main'); el.className = 'svcoff';
+    el.innerHTML = '<div class="brandrow">' + VA.brandHTML() + '</div><section class="card"><div style="text-align:center"><h1>Service is off</h1><p>The renewal was due ' + VA.bill.day(g.due) + '. Pay to turn everything back on. Your records are safe.</p></div>' +
+      (i ? '<div class="offsum"><span>' + esc(i.lines[0].title.replace('Vono Academy ', '').replace(/^./, function (x) { return x.toUpperCase(); })) + (i.lines.length > 1 ? ' and setup' : '') + '</span><b>' + VA.bill.money(i.total) + '</b></div>' : '') +
+      '<div class="offbtns">' + (i ? '<button class="btn" type="button" id="offinv">View invoice and how to pay</button>' : '') + (dl ? '<button class="btn secondary" type="button" id="offdl">Download records</button>' : '') + '<button class="btn secondary" type="button" id="offout">Sign out</button></div>' +
+      '<p style="text-align:center;font-size:14px">' + (dl ? 'You can download your records until ' + VA.bill.day(g.until, 1) + '.' : 'Need your records? Email support@vonoacademy.com.') + '</p></section><section class="card" id="dlset" hidden></section>';
+    document.body.appendChild(el);
+    if (i) document.getElementById('offinv').onclick = function () { VA.bill.invoice(i); };
+    if (dl) document.getElementById('offdl').onclick = async function () { var b = document.getElementById('dlset'); b.hidden = false; await drawDownloadAll(); b.scrollIntoView({ behavior: 'smooth' }); };
+    document.getElementById('offout').onclick = VA.signOut;
+    setInterval(function () { if (!DL || DL.end) billCheck(); }, 60000);   // opens again by itself once it's paid
+    VA.idle.start(who, who.name, function () { return S.school && S.school.idle_minutes; });
   }
 
   // Reloads data, then shows whatever page is current by then
@@ -7273,6 +7338,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'reportcard') viewReportcard(h.split('/')[1]);
     else if (top === 'midterm') viewMidterm(h.split('/')[1]);
     else if (top === 'settings') viewSettings();
+    else if (top === 'billing' && isDir && BILL) viewBilling();
     else if (top === 'services') viewServicesSetup();
     else if (top === 'log') viewLog(h.split('/')[1]);
     else if (top === 'staff') viewStaff();
@@ -7293,6 +7359,9 @@ body.kiosk main { padding: 20px 22px; }
   try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
   if (myEmp && !support) await loadMyClock();
   if (myEmp) document.getElementById('navmy').hidden = false;
+  await billCheck();
+  if (BILL && (BILL.state === 'off' || BILL.state === 'closed')) { if (isDir) await serviceOff(BILL); else VA.signOut(); return; }
+  setInterval(billCheck, 600000);
   await reload();
   VA.idle.start(who, who.name, function () { return S.school && S.school.idle_minutes; });
   document.getElementById('navws').hidden = !((can('staff') && empOn()) || myEmp);
@@ -7307,7 +7376,7 @@ body.kiosk main { padding: 20px 22px; }
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (top === 'desk') { deskRefresh(); return; }
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted'].indexOf(top) !== -1) return;
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted', 'billing'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);

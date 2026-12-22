@@ -235,6 +235,7 @@
     var uname = who.username || '';
     var m = modal('<h2>My account</h2>' +
       (opts && opts.prefs ? '<button class="btn secondary" id="acpref" type="button">My preferences: quick actions, dashboard, students list</button>' : '') +
+      (opts && opts.billing ? '<button class="btn secondary" id="acbill" type="button">Billing and invoices</button>' : '') +
       (isStudent
         ? '<div class="field"><label for="un">Username</label><input id="un" autocapitalize="off" spellcheck="false" value="' + esc(uname) + '" placeholder="' + (who.role === 'owner' ? 'For example: vono-owner' : 'For example: marcus.j') + '"><span class="hint">Sign in with this instead of your email. Letters, numbers, dots and dashes; no spaces.</span></div>' +
           '<div class="error-box" id="une" hidden></div><div><button class="btn secondary" id="uns" type="button">Save username</button></div>' +
@@ -245,6 +246,7 @@
       '<div class="row"><button class="btn secondary" id="pwx" type="button">Close</button><button class="btn" id="pws" type="button">Save password</button></div>');
     m.el.querySelector('#pwx').onclick = m.close;
     var ap = m.el.querySelector('#acpref'); if (ap) ap.onclick = function () { m.close(); opts.prefs(); };
+    var ab = m.el.querySelector('#acbill'); if (ab) ab.onclick = function () { m.close(); opts.billing(); };
     m.el.querySelector('#pws').onclick = async function () {
       var e = m.el.querySelector('#pwe'); e.hidden = true; this.disabled = true;
       try { await savePassword(m.el, who, true); } catch (x) { e.textContent = errText(x); e.hidden = false; this.disabled = false; return; }
@@ -255,6 +257,49 @@
       var r = await sb.rpc('va_set_my_username', { p_username: m.el.querySelector('#un').value });
       if (r.error) { e.textContent = errText(r.error); e.hidden = false; return; }
       who.username = r.data; m.el.querySelector('#un').value = r.data; toast('Username saved. You can sign in with ' + r.data + ' now.');
+    };
+  }
+
+  // ---------- Billing: the renewal message and the invoice (used by the time clock, staff pages and owner page) ----------
+  function billDay(d, year) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: year || String(d).slice(0, 4) !== String(new Date().getFullYear()) ? 'numeric' : undefined }); }
+  function money(n, cents) { n = Number(n) || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents || n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  // null until update-billing.sql is run, so nothing shows before then
+  async function billGate(token) {
+    try { var r = await (token ? sb.rpc('va_station_bill', { p_token: token }) : sb.rpc('va_bill_gate')); return r.error ? null : r.data; } catch (e) { return null; }
+  }
+  // Draws the one message that stays up until the renewal is paid
+  function billBar(el, g, where) {
+    var stop = g && g.state !== 'ok', on = g && (g.show || stop);
+    el.hidden = !on; if (!on) { el.innerHTML = ''; return; }
+    el.className = 'billbar' + (stop ? ' stop' : '') + (where === 'clock' ? ' clock' : ' noprint'); el.setAttribute('role', 'status');
+    var due = billDay(g.due), pay = ' Log in to your account to make a payment.', i = g.invoice;
+    el.innerHTML = '<span>' + (where === 'clock' ? (stop ? '<b>The time clock is paused.</b>' + pay : '<b>Renewal due ' + due + '.</b>' + pay)
+      : stop ? '<b>Paused until the renewal is paid.</b> You can look but not change anything.' + (g.director ? (i ? ' ' + money(i.total) + ' was due ' + due + '.' : '') : pay)
+      : g.director && i ? '<b>Renewal due ' + due + ':</b> ' + money(i.total) : '<b>Renewal due ' + due + '.</b>' + pay) + '</span>' +
+      (where !== 'clock' && g.director && i ? '<button class="btn secondary" type="button">View invoice</button>' : '');
+    var b = el.querySelector('button'); if (b) b.onclick = function () { invoice(i); };
+  }
+  function invoiceHTML(i) {
+    var t = i.bill_to || {}, cell = function (k, v) { return '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>'; };
+    return '<div class="inv"><div class="invtop"><div><div class="invlogo">Vono <span>ACADEMY</span></div><div>Vono LLC<br>support@vonoacademy.com</div></div><h2>Invoice</h2></div>' +
+      '<div class="invfacts">' + cell('Invoice number', i.no) + cell('Invoice date', billDay(i.invoice_date, 1)) + cell('Due date', billDay(i.due_date, 1)) + (i.po ? cell('Purchase order', i.po) : '') + '</div>' +
+      '<div><small>Bill to</small><div><b>' + esc(t.name) + '</b>' + [t.street, [t.city, [t.state, t.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), i.bill_email].filter(Boolean).map(function (x) { return '<br>' + esc(x); }).join('') + '</div></div>' +
+      '<table><thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead><tbody>' + i.lines.map(function (l) { return '<tr><td><b>' + esc(l.title) + '</b>' + (l.detail ? '<br><span>' + esc(l.detail) + '</span>' : '') + '</td><td>' + money(l.amount, 1) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>' + (i.paid_on ? 'Total paid' : 'Total due') + '</td><td>' + money(i.total, 1) + '</td></tr></tfoot></table>' +
+      (i.paid_on ? '<div class="invpay"><b>Paid ' + billDay(i.paid_on, 1) + '</b>' + (i.paid_how ? '<br>' + esc(i.paid_how) + (i.paid_note ? ', ' + esc(i.paid_note) : '') : '') + '</div>'
+        : '<div class="invpay"><b>How to pay</b><br>By check: make it out to Vono LLC and write ' + esc(i.no) + ' on it. Email support@vonoacademy.com for the mailing address.</div>') +
+      '<div class="invend">' + (i.kind === 'renewal' ? 'Service is paused after 5 days late and turned off after 10. ' : '') + 'Payments are not refundable. Questions? Email support@vonoacademy.com.</div></div>';
+  }
+  function invoice(i) {
+    var m = modal(invoiceHTML(i) + '<div class="row noprint"><button class="btn secondary" type="button">Close</button><button class="btn" type="button">Print or save as PDF</button></div>');
+    m.el.classList.add('invmodal'); m.el.setAttribute('aria-label', 'Invoice ' + i.no);
+    var b = m.el.querySelectorAll('.row button'), t = document.title;
+    b[0].onclick = m.close; b[1].focus({ preventScroll: true });
+    b[1].onclick = function () {
+      document.title = 'Vono Academy invoice ' + i.no; document.body.classList.add('invprint');
+      var pg = document.createElement('style'); pg.textContent = '@page { size: letter portrait; margin: 0.6in; }'; document.head.appendChild(pg);
+      var done = function () { document.title = t; document.body.classList.remove('invprint'); pg.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done); window.print();
     };
   }
 
@@ -423,6 +468,7 @@
     photoRow: photoRow, bindPhotoRow: bindPhotoRow,
     live: live, updatedText: updatedText, notify: notify, openPdf: openPdf, openPdfWith: openPdfWith,
     PERMS: PERMS, ALL_PERMS: ALL_PERMS, PRESETS: PRESETS, callAuth: callAuth, signIn: signIn, accountModal: accountModal,
+    bill: { gate: billGate, bar: billBar, invoice: invoice, day: billDay, money: money },
     sb: sb, configured: configured, esc: esc, errText: errText, toast: toast, must: must,
     link: link, homeFor: homeFor, requireRole: requireRole, fetchAll: fetchAll,
     signOut: signOut, brandHTML: brandHTML, modal: modal,

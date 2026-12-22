@@ -176,3 +176,27 @@ table.appt tr.dimrow td { color: #9AA3B5; }
 .picslot .x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 15px; cursor: pointer; }
 .okbox { display: flex; gap: 10px; align-items: flex-start; background: #F0FAF8; border: 1px solid #BFE3DE; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.4; cursor: pointer; }
 .okbox input { width: 22px; height: 22px; margin: 0; flex: 0 0 auto; accent-color: #0F766E; }
+
+/* ---------- Billing: renewal message and invoice ---------- */
+.billbar { background: #FEF3D6; color: #5C3D00; padding: 11px 28px; min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; font-size: 15px; line-height: 1.45; }
+.billbar[hidden] { display: none; }
+.billbar b { font-weight: 700; } .billbar .btn { min-height: 44px; flex: 0 0 auto; }
+.billbar.stop { background: #FDE8E6; color: #8A1C12; }
+.billbar.clock { justify-content: center; text-align: center; font-size: 16px; min-height: 0; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); }
+.modal.invmodal { max-width: 760px; padding: 30px 32px 22px; gap: 22px; }
+.inv { display: flex; flex-direction: column; gap: 26px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+.inv small { display: block; font-size: 13px; color: var(--muted); } .inv b { font-weight: 600; }
+.invtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.invlogo { font: 700 25px 'Space Grotesk', sans-serif; margin-bottom: 6px; } .invlogo span { font: 600 12px Inter, sans-serif; color: #7A5A12; letter-spacing: .08em; }
+.modal .inv h2 { font: 700 30px 'Space Grotesk', sans-serif; margin: 0; }
+.invfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; border-top: 2px solid var(--navy); border-bottom: 1px solid var(--field); padding: 16px 0; }
+.inv table { width: 100%; border-collapse: collapse; } .inv th { font-size: 13px; font-weight: 600; color: var(--muted); text-align: left; padding: 0 0 10px; }
+.inv td { border-top: 1px solid var(--field); padding: 14px 0; vertical-align: top; } .inv td span { color: var(--muted); }
+.inv th:last-child, .inv td:last-child { text-align: right; padding-left: 16px; font-variant-numeric: tabular-nums; }
+.inv tfoot td { border-top: 2px solid var(--navy); font: 700 20px 'Space Grotesk', sans-serif; }
+.invpay { background: #F5F6F8; border-radius: 12px; padding: 16px 18px; } .invend { font-size: 13px; color: var(--muted); }
+.billrow { display: flex; justify-content: space-between; gap: 4px 20px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15px; flex-wrap: wrap; } .billrow > span:first-child { color: var(--muted); } .billrow b { font-weight: 600; }
+.billinv { display: grid; grid-template-columns: 86px minmax(0, 1fr) 96px 84px auto; gap: 6px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; } .billinv b { font-weight: 600; } .billinv .acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.billchip { display: inline-block; background: #E3F4EC; color: #14532D; border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; } .billchip.due { background: #FEF0C7; color: #6B4700; } .billchip.late { background: #FDE8E6; color: #8A1C12; } .billchip.none { background: #EDF0F5; color: #3D475C; }
+@media (max-width: 640px) { .billbar { padding: 11px 16px; } .modal.invmodal { padding: 20px 18px; } .billinv { grid-template-columns: 1fr auto; } .billinv .what { grid-column: 1 / -1; grid-row: 2; } .billinv .acts { grid-column: 1 / -1; justify-content: flex-start; } }
+@media print { body.invprint { background: #fff !important; } body.invprint > *:not(.modal-bg) { display: none !important; } body.invprint .modal-bg { position: static; display: block; background: none; padding: 0; } body.invprint .modal { max-width: none; max-height: none; overflow: visible; padding: 0; box-shadow: none; border-radius: 0; } body.invprint .modal .noprint { display: none !important; } body.invprint .modal .inv h2 { font-size: 30px !important; } body.invprint .invpay { border: 1px solid var(--field); } }

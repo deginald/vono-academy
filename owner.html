@@ -64,6 +64,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 .ryset { display: flex; justify-content: space-between; gap: 20px; background: #F5F6F8; border-radius: 12px; padding: 13px 16px; font-size: 15px; margin-top: 18px; } .ryset b { font-weight: 600; }
 .rych { font: 600 15px Inter, sans-serif; margin: 20px 0 4px; } .ryrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; } .rych + .ryrow { border-top: 0; } .ryrow span + span { color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
+.offgrew { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; background: #FEF3D6; color: #5C3D00; border-radius: 12px; padding: 13px 16px; margin: 6px 0 16px; font-size: 15px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -72,6 +73,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     <div id="brand"></div>
     <div class="school">Owner dashboard</div>
     <a class="nav on" href="#schools" data-v="schools">Schools</a>
+    <a class="nav" href="#billing" data-v="billing" id="navbill" hidden>Billing <span class="cnt" id="bcnt" hidden></span></a>
     <a class="nav" href="#forms" data-v="forms">Form requests <span class="cnt" id="fcnt" hidden></span></a>
     <a class="nav" href="#demos" data-v="demos">Demo requests <span class="cnt" id="dcnt" hidden></span></a>
     <a class="nav" href="#admins" aria-disabled="true" style="opacity:.7">Owner admins <span class="later">Later</span></a>
@@ -235,6 +237,91 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     };
   }
 
+  // ---------- Billing ----------
+  var bills = null, day = function (d, y) { return VA.bill.day(d, y); }, money = function (n) { return VA.bill.money(n); };
+  async function loadBills() {
+    var r = await sb.rpc('va_owner_bill_list'); bills = r.error ? null : r.data;   // stays hidden until update-billing.sql is run
+    document.getElementById('navbill').hidden = !bills; if (!bills) return;
+    var n = bills.accounts.filter(function (b) { return b.show || b.state !== 'ok'; }).length, c = document.getElementById('bcnt'); c.textContent = n; c.hidden = !n;
+  }
+  function billChip(b) {
+    if (b.plan === 'free') return '<span class="billchip none">No charge</span>';
+    if (b.state === 'paused') return '<span class="billchip late">Paused</span>';
+    if (b.state !== 'ok') return '<span class="billchip late">Off</span>';
+    return b.show ? '<span class="billchip due">Due ' + day(b.due) + '</span>' : '<span class="billchip">Paid up</span>';
+  }
+  function billPrice(b) { var p = b.open && b.open.lines ? b.open.lines[0].amount : b.price || (b.plan === 'yearly' ? b.yearly : b.monthly); return p ? money(p) : 'Needs a price'; }
+  function invRow(i, who_) {
+    var late = !i.paid_on && !i.voided_at && i.due_date < C.localDate(new Date(), 'America/New_York');
+    return '<div class="billinv"><b>' + esc(i.no) + '</b><span class="what">' + (who_ ? esc(i.bill_to.name) + ' · ' : '') + esc(i.kind === 'renewal' ? day(i.period_start, 1) + ' to ' + day(i.period_end, 1) : i.lines[0].title) + '</span><span>' + money(i.total) + '</span>' +
+      '<span><i class="billchip' + (i.voided_at ? ' none' : i.paid_on ? '' : late ? ' late' : ' due') + '" style="font-style:normal">' + (i.voided_at ? 'Canceled' : i.paid_on ? 'Paid' : late ? 'Late' : 'Due') + '</i></span><span class="acts"><button class="btn secondary small" type="button" data-iv="' + i.id + '" aria-label="View invoice ' + esc(i.no) + '">View</button>' +
+      (who_ || i.voided_at ? '' : i.paid_on ? '<button class="btn secondary small" type="button" data-iu="' + i.id + '">Undo paid</button>' : i.kind === 'charge' ? '<button class="btn small" type="button" data-ip="' + i.id + '">Mark as paid</button><button class="btn secondary small" type="button" data-ic="' + i.id + '">Cancel</button>' : '') + '</span></div>';
+  }
+  function bindView(root, list) { root.querySelectorAll('[data-iv]').forEach(function (x) { x.onclick = function () { VA.bill.invoice(list.filter(function (i) { return i.id === x.dataset.iv; })[0]); }; }); }
+  function viewBilling() {
+    if (!bills) { main.innerHTML = head('Billing') + '<section class="card"><div class="muted">Billing isn’t set up yet.</div></section>'; return; }
+    var a = bills.accounts;
+    main.innerHTML = head('Billing', 'Every account, what it pays and when. Open a school to change its billing.') +
+      '<section class="card"><h2>Accounts</h2><div class="table-wrap"><table class="t"><thead><tr><th scope="col">Account</th><th scope="col">Plan</th><th scope="col" class="num">Students</th><th scope="col" class="num">Price</th><th scope="col">Next due</th><th scope="col">Status</th></tr></thead><tbody>' +
+      a.map(function (b) { return '<tr><th scope="row" style="font-weight:600">' + (b.school ? '<a href="#school/' + b.school + '">' + esc(b.name) + '</a>' : esc(b.name)) + '</th><td>' + (b.plan === 'free' ? 'No charge' : b.plan === 'yearly' ? 'Yearly' : 'Monthly') + '</td><td class="num">' + b.students + '</td><td class="num">' + (b.plan === 'free' ? '' : billPrice(b)) + '</td><td>' + (b.next_due ? day(b.next_due, 1) : '') + '</td><td>' + billChip(b) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+      '<section class="card"><h2>Invoices</h2>' + (bills.invoices.map(function (i) { return invRow(i, true); }).join('') || '<div class="muted" style="font-size:15px">No invoices yet.</div>') + '</section>';
+    bindView(main, bills.invoices);
+  }
+  // A small form in a window: fields, then one call to the database
+  function ask(title, sub, body, btn, run) {
+    var m = VA.modal('<h2>' + title + '</h2>' + (sub ? '<div class="muted" style="font-size:14.5px;line-height:1.5">' + sub + '</div>' : '') + body + '<div class="error-box" role="alert" hidden></div><div class="row"><button class="btn secondary" type="button">Cancel</button><button class="btn" type="button">' + btn + '</button></div>');
+    var b = m.el.querySelectorAll('.row:last-child button'), e = m.el.querySelector('.error-box'); b[0].onclick = m.close;
+    b[1].onclick = async function () { e.hidden = true; b[1].disabled = true; var r = await run(m.el); b[1].disabled = false; if (r.error) { e.textContent = VA.errText(r.error); e.hidden = false; return; } m.close(); VA.toast('Saved'); await refresh(); };
+    return m;
+  }
+  function num(id) { var v = val(id).replace(/[$,\s]/g, ''); return v === '' ? null : isNaN(v) ? -1 : Number(v); }
+  function planForm(b) {
+    var nw = b.plan === 'free';
+    var m = ask(nw ? 'Set up billing' : 'Change plan or price', b.students + ' billable students' + (b.monthly ? ': ' + esc(b.group.toLowerCase()) + ', ' + money(b.monthly) + ' a month or ' + money(b.yearly) + ' a year.' : '. Over 200, so type the price you quoted.'),
+      '<div class="field"><label for="bpl">Plan</label><select id="bpl"><option value="yearly"' + (b.plan === 'yearly' ? ' selected' : '') + '>Yearly</option><option value="monthly"' + (b.plan === 'monthly' ? ' selected' : '') + '>Monthly</option><option value="free">No charge</option></select></div><div id="bpx" style="display:flex;flex-direction:column;gap:14px">' +
+      field('bdu', nw ? 'First payment due' : 'Next payment due', b.next_due || b.today, { attrs: 'type="date"', hint: 'The renewal message shows 30 days before for yearly and 10 days before for monthly.' }) +
+      field('bpr', 'Your own price (optional)', b.price || '', { attrs: 'inputmode="decimal"', hint: b.monthly ? 'Leave blank to go by the number of students.' : 'Needed for over 200 students.' }) +
+      field('bse', 'Setup fee on the next invoice (optional)', nw ? b.setup || '' : b.setup_fee || '', { attrs: 'inputmode="decimal"', hint: 'Added once.' }) + '</div>', 'Save', function () {
+        var p = val('bpl'), f = p === 'free';
+        return sb.rpc('va_owner_bill_save', { p_account: b.account, p_plan: p, p_due: f ? null : val('bdu') || null, p_price: f ? null : num('bpr'), p_setup: f ? null : num('bse') });
+      });
+    var s = m.el.querySelector('#bpl'); s.onchange = function () { m.el.querySelector('#bpx').style.display = s.value === 'free' ? 'none' : 'flex'; };
+  }
+  function paidForm(b, i) {
+    ask('Mark ' + esc(i.no) + ' as paid', esc(i.bill_to.name) + ', ' + money(i.total) + (i.kind === 'renewal' ? '. This takes the message down and turns everything back on.' : '.'),
+      '<div class="field"><label for="ipd">Day it was paid</label><input id="ipd" type="date" value="' + b.today + '"></div><div class="field"><label for="ipw">How</label><select id="ipw"><option>Check</option><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Other</option></select></div>' + field('ipn', 'Check number or note (optional)', '', { attrs: 'maxlength="200"', hint: 'The school sees this on the invoice.' }), 'Mark as paid',
+      function () { return sb.rpc('va_owner_bill_paid', { p_invoice: i.id, p_on: val('ipd') || null, p_how: val('ipw'), p_note: val('ipn') }); });
+  }
+  function chargeForm(b, pre) {
+    ask('Add a charge', 'This makes its own invoice. A late charge never pauses the school.', field('ict', 'What it’s for', pre ? pre.title : '', { attrs: 'maxlength="120"' }) + field('icd', 'Details (optional)', pre ? 'The difference for the ' + pre.months + ' month' + (pre.months === 1 ? '' : 's') + ' left this year' : '', { attrs: 'maxlength="300"' }) +
+      '<div class="row">' + field('ica', 'Amount', pre ? pre.amount : '', { attrs: 'inputmode="decimal"' }) + field('icu', 'Due', C.localDate(new Date(Date.now() + 30 * 864e5), 'America/New_York'), { attrs: 'type="date"' }) + '</div>', 'Make the invoice',
+      function () { return sb.rpc('va_owner_bill_charge', { p_account: b.account, p_title: val('ict'), p_detail: val('icd'), p_amount: num('ica'), p_due: val('icu') || null }); });
+  }
+  async function drawBilling(s) {
+    if (!bills) return;
+    var r = await sb.rpc('va_owner_bill', { p_account: s.account_id }), b = r.data, box = document.getElementById('billc');
+    if (r.error || !box || location.hash !== '#school/' + s.id) return;
+    var on = b.plan !== 'free', row = function (k, v) { return '<div class="billrow"><span>' + k + '</span><b>' + v + '</b></div>'; };
+    box.innerHTML = '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 style="margin:0">Billing</h2>' + billChip(b) + '</div>' +
+      (on ? row('Plan', b.plan === 'yearly' ? 'Yearly' : 'Monthly') + row('Billable students', b.students + ', ' + esc(b.group.toLowerCase())) + row('Price', billPrice(b) + (b.price ? ' (your own price)' : '')) + row(b.show ? 'Due' : 'Next payment due', day(b.due, 1) + (b.more_until ? ' (more time given)' : '')) + (b.setup_fee && !b.open ? row('Setup fee on the next invoice', money(b.setup_fee)) : '')
+        : '<div class="muted" style="font-size:15px;line-height:1.5">This account isn’t being billed. It never sees a renewal message and never gets paused.</div>') +
+      (b.grew ? '<div class="offgrew"><span>This school ' + esc(b.grew.title.charAt(0).toLowerCase() + b.grew.title.slice(1)) + '. The difference for the ' + b.grew.months + ' month' + (b.grew.months === 1 ? '' : 's') + ' left is <b>' + money(b.grew.amount) + '</b>.</span><button class="btn secondary small" type="button" id="bgrew">Add this charge</button></div>' : '') +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;margin-top:' + (on ? 0 : 16) + 'px">' + (b.open ? '<button class="btn" type="button" id="bpaid">Mark as paid</button><button class="btn secondary" type="button" id="bmore">Give more time</button>' : on ? '<button class="btn secondary" type="button" id="bmake">Make the next invoice now</button>' : '') +
+        '<button class="btn ' + (on ? 'secondary' : '') + '" type="button" id="bplan">' + (on ? 'Change plan or price' : 'Set up billing') + '</button><button class="btn secondary" type="button" id="bchg">Add a charge</button></div></section>' +
+      (on ? '<section class="card"><h2 style="margin:0 0 4px">If it isn’t paid</h2><div class="muted" style="margin:0 0 12px;font-size:15px">This happens by itself unless you give more time.</div>' + row(day(b.due), 'Due. The renewal message stays up.') + row(day(b.pause), 'Paused. The time clock stops and staff can only look.') + row(day(b.off), 'Off. The director can only see the invoice or download records.') + '</section>' : '') +
+      (b.invoices.length ? '<section class="card"><h2 style="margin:0 0 10px">Invoices</h2>' + b.invoices.map(function (i) { return invRow(i); }).join('') + '</section>' : '');
+    box.hidden = false;
+    var get = function (id) { return b.invoices.filter(function (i) { return i.id === id; })[0]; }, on_ = function (id, f) { var e = document.getElementById(id); if (e) e.onclick = f; };
+    var act = async function (btn, fn, args) { btn.disabled = true; var q = await sb.rpc(fn, args); btn.disabled = false; if (q.error) { VA.toast(VA.errText(q.error), true); return; } await loadBills(); drawBilling(s); };
+    on_('bpaid', function () { paidForm(b, b.open); }); on_('bplan', function () { planForm(b); }); on_('bchg', function () { chargeForm(b); }); on_('bgrew', function () { chargeForm(b, b.grew); });
+    on_('bmake', function () { act(this, 'va_owner_bill_invoice', { p_account: b.account }); });
+    on_('bmore', function () { ask('Give more time', 'The school keeps working until this day, plus the 5 days before a pause.', field('bmu', 'New due date', '', { attrs: 'type="date"' }), 'Give more time', function () { return sb.rpc('va_owner_bill_more', { p_account: b.account, p_until: val('bmu') || null }); }); });
+    bindView(box, b.invoices);
+    box.querySelectorAll('[data-ip]').forEach(function (x) { x.onclick = function () { paidForm(b, get(x.dataset.ip)); }; });
+    box.querySelectorAll('[data-ic]').forEach(function (x) { x.onclick = function () { if (confirm('Cancel invoice ' + get(x.dataset.ic).no + '?')) act(x, 'va_owner_bill_void', { p_invoice: x.dataset.ic }); }; });
+    box.querySelectorAll('[data-iu]').forEach(function (x) { x.onclick = function () { var i = get(x.dataset.iu); if (confirm('Mark ' + i.no + ' as not paid?' + (i.kind === 'renewal' ? ' If it’s late, the school can be paused or turned off right away.' : ''))) act(x, 'va_owner_bill_unpaid', { p_invoice: i.id }); }; });
+  }
+
   // ---------- How long this school keeps full student records ----------
   async function drawRecordYears(s) {
     var d = null;
@@ -274,6 +361,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '<div class="stat"><div class="k">Classes</div><div class="v">' + s.classes + '</div><div class="s"><br></div></div>' +
       '<div class="stat"><div class="k">Last activity</div><div class="v" style="font-size:22px">' + (s.last_activity ? esc(when(s.last_activity)) : 'None yet') + '</div><div class="s"><br></div></div></div>' +
       accountCard(s) +
+      '<div id="billc" hidden style="display:contents"></div>' +
       '<section class="card" id="recs" hidden></section>' +
       '<div class="grid2">' +
       '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Admin login</h2>' +
@@ -305,6 +393,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
       '</div>';
 
     bindAccountCard(s);
+    drawBilling(s);
     drawRecordYears(s);
     main.querySelectorAll('[data-unlock]').forEach(function (b) {
       b.onclick = async function () {
@@ -521,12 +610,13 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
     });
   }
 
-  async function refresh() { await load(); route(); }
+  async function refresh() { await load(); await loadBills(); route(); }
   function route() {
     var h = location.hash.slice(1) || 'schools', top = h.split('/')[0];
     window.scrollTo(0, 0);
-    document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : top === 'demos' ? 'demos' : 'schools')); });
+    document.querySelectorAll('.side a.nav[data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === (top === 'form' || top === 'forms' ? 'forms' : top === 'demos' ? 'demos' : top === 'billing' ? 'billing' : 'schools')); });
     if (top === 'new') viewNew(h.split('/')[1]);
+    else if (top === 'billing') viewBilling();
     else if (top === 'forms') viewForms();
     else if (top === 'demos') viewDemos();
     else if (top === 'form') viewForm(h.split('/')[1]);
@@ -535,6 +625,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   }
   window.addEventListener('hashchange', route);
   try { await load(); } catch (e) { main.innerHTML = '<div class="error-box">' + esc(VA.errText(e)) + '</div>'; return; }
+  await loadBills();
   await loadForms();
   await loadDemos();
   route();
