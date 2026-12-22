@@ -3962,7 +3962,7 @@ body.kiosk main { padding: 20px 22px; }
         r.days.forEach(function (d) { if (!d.entries.length && d.shift && d.date <= today()) miss++; });
         var wk = r.weeks.slice(-2).reverse();
         return '<div class="rtiles noprint" style="grid-template-columns:repeat(' + (1 + wk.length + (miss ? 1 : 0)) + ',minmax(0,1fr))">' + rtile('Total hours', h2(r.total), C.fmtDate(emp.from) + ' – ' + C.fmtDate(emp.to)) +
-          wk.map(function (w) { var over = lim && w.net > lim; return rtile('Week of ' + C.fmtDate(w.start).replace(/^[A-Za-z]+, /, ''), h2(w.net), lim ? 'of ' + lim + ' limit' + (over ? ' · <b style="color:#B42318">over</b>' : '') : w.days.length + ' day' + (w.days.length === 1 ? '' : 's'), over ? '#B42318' : ''); }).join('') +
+          wk.map(function (w) { var over = lim && w.net > lim * 60; return rtile('Week of ' + C.fmtDate(w.start).replace(/^[A-Za-z]+, /, ''), h2(w.net), lim ? 'of ' + lim + ' limit' + (over ? ' · <span style="color:#B42318;font-weight:600">over</span>' : '') : w.days.length + ' day' + (w.days.length === 1 ? '' : 's'), over ? '#B42318' : ''); }).join('') +
           (miss ? rtile('Scheduled, no clock-in', miss, 'day' + (miss === 1 ? '' : 's') + ' to check', '#B42318') : '') + '</div>';
       })() : '') +
       '<section class="card empcard">' + parts.map(function (p) { return p.t.html; }).join('<div class="pagebreak"></div>') + '</section>' +
