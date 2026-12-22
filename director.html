@@ -23,6 +23,9 @@
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
 <style>
+.hrwhy { background: #F0FAF8; border: 1px solid #BFE3DE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.hrwhy textarea { min-height: 90px; font-size: 15px; line-height: 1.4; }
+#hrdiff { display: flex; flex-direction: column; gap: 6px; } .hrd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; font-variant-numeric: tabular-nums; } .hrd > b { font-size: 14px; font-weight: 600; } .hrd em { font-style: normal; font-weight: 600; color: #115E59; margin-left: 6px; }
 .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 10px 16px; font: 600 14px Inter, sans-serif; color: #14213D; cursor: pointer; min-height: 44px; }
 .seg button.on { background: #14213D; color: #fff; }
@@ -1965,6 +1968,9 @@ body.kiosk main { padding: 20px 22px; }
       '<div class="field"><label for="f6" id="f6l">' + (pros ? 'Planned start date' : 'Tracking start date') + '</label><input id="f6" type="date" value="' + esc(s ? s.start_date : C.localDate(new Date(), tz())) + '"><span class="hint" id="f6h">' + (pros ? 'Their first day of class. You can change it when you make them active.' : 'The first day this student clocks in with Vono Academy. Hours and absences are counted from this day.') + '</span></div>' +
       '<div class="row"><div class="field"><label for="f7">Hours earned before that date</label><input id="f7" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_hours : 0) + '"><span class="hint">For example, from earlier records or a transfer student’s previous school</span></div>' +
       '<div class="field"><label for="f8">Absence hours already used this semester</label><input id="f8" type="number" min="0" step="0.25" value="' + esc(s ? s.starting_absence_hours || 0 : 0) + '"><span class="hint">Before the tracking start date</span></div></div>' +
+      (s ? '<section id="hrwhy" class="hrwhy" aria-label="Reason for changing hours" hidden><div id="hrdiff" aria-live="polite"></div>' +
+        '<div class="field"><label for="f10">Reason for the change (required)</label><textarea id="f10" maxlength="500" placeholder="For example: Transcript from previous school showed 8 more hours"></textarea>' +
+        '<span class="hint">Saved in the student’s Change history with your name and the time.</span></div></section>' : '') +
       '<div class="error-box" id="fe" hidden></div>' +
       '<div class="row"><button class="btn secondary" id="fx" type="button">Cancel</button><button class="btn" id="fs" type="button">Save</button></div>');
     m.el.querySelector('#fx').onclick = m.close;
@@ -1977,6 +1983,22 @@ body.kiosk main { padding: 20px 22px; }
         m.el.querySelectorAll('input[name=fk]').forEach(function (x) { x.closest('label').style.border = x.checked ? '2px solid var(--teal)' : '1px solid var(--line)'; });
       };
     });
+    // Prior hours or absence hours changed: show old and new, and ask why
+    function hoursChanges() {
+      if (!s) return [];
+      return [['Hours earned', s.starting_hours, '#f7'], ['Absence hours', s.starting_absence_hours, '#f8']].map(function (x) {
+        var a = Number(x[1] || 0), b = Number(m.el.querySelector(x[2]).value || 0);
+        return { label: x[0], from: a, to: b, diff: Math.round((b - a) * 100) / 100 };
+      }).filter(function (x) { return x.from !== x.to; });
+    }
+    function showWhy() {
+      var ch = hoursChanges(), box = m.el.querySelector('#hrwhy');
+      box.hidden = !ch.length;
+      m.el.querySelector('#hrdiff').innerHTML = ch.map(function (x) {
+        return '<div class="hrd"><b>' + x.label + '</b><span><span class="muted">' + x.from + '</span> → <b>' + x.to + '</b> <em>' + (x.diff > 0 ? '+' : '−') + Math.abs(x.diff) + ' hrs</em></span></div>';
+      }).join('');
+    }
+    if (s) ['#f7', '#f8'].forEach(function (id) { m.el.querySelector(id).addEventListener('input', showWhy); });
     m.el.querySelector('#fs').onclick = async function () {
       var v = function (id) { var el = m.el.querySelector(id); return el ? el.value.trim() : ''; };
       var rec = { first_name: v('#f1'), last_name: v('#f2'), student_code: v('#f3'), email: v('#f4') || null,
@@ -1984,10 +2006,13 @@ body.kiosk main { padding: 20px 22px; }
       var e = m.el.querySelector('#fe');
       if (!rec.first_name || !rec.last_name || !rec.student_code || !rec.start_date) { e.textContent = 'First name, last name, student ID and start date are required.'; e.hidden = false; return; }
       if (S.classes.length && !rec.class_id) { e.textContent = 'Choose a class for this student.'; e.hidden = false; return; }
+      var hrs = hoursChanges();
+      if (hrs.length && v('#f10').length < 3) { e.textContent = 'Enter a reason for changing the hours.'; e.hidden = false; m.el.querySelector('#f10').focus(); return; }
       this.disabled = true;
       var isPros = !s && kind() === 'pros';
       if (isPros) { rec.status = 'prospective'; rec.active = false; }
-      var r = s ? await sb.from('va_students').update(rec).eq('id', s.id)
+      var r = hrs.length ? await sb.rpc('va_student_save', { p_student: s.id, p: rec, p_reason: v('#f10') })
+                : s ? await sb.from('va_students').update(rec).eq('id', s.id)
                 : await sb.from('va_students').insert(Object.assign({ school_id: S.school.id }, rec));
       this.disabled = false;
       if (r.error) {
@@ -2184,7 +2209,10 @@ body.kiosk main { padding: 20px 22px; }
         if (r.restored_at) items.push({ at: r.restored_at, html: '<div class="flag"><div><div class="t">Restored online credit for ' + C.fmtDate(r.day) + '</div><div class="d">By ' + esc(r.restored_by_name || 'staff') + ' · ' + fmtDT(r.restored_at) + '</div></div></div>' });
       });
       var slog = VA.must(await sb.from('va_student_log').select('*').eq('student_id', id));
-      slog.forEach(function (e) { items.push({ at: e.at, html: '<div class="flag"><div><div class="t">' + esc(e.what) + '</div><div class="d">By ' + esc(e.by_name || 'staff') + ' · ' + fmtDT(e.at) + '</div></div></div>' }); });
+      slog.forEach(function (e) {
+        // Hours changes keep the reason on its own line
+        var cut = /^(Hours earned before start date|Absence hours already used) changed from /.test(e.what) ? e.what.indexOf(' · ') : -1;
+        items.push({ at: e.at, html: '<div class="flag"><div><div class="t">' + esc(cut > 0 ? e.what.slice(0, cut) : e.what) + '</div>' + (cut > 0 ? '<div style="font-size:14px;line-height:1.45;margin:2px 0;overflow-wrap:anywhere">' + esc(e.what.slice(cut + 3)) + '</div>' : '') + '<div class="d">By ' + esc(e.by_name || 'staff') + ' · ' + fmtDT(e.at) + '</div></div></div>' }); });
       items.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
       var hel = document.getElementById('hist');
       if (!hel) return; // left the page while loading

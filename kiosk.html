@@ -190,7 +190,7 @@ body { background: var(--navy); color: #fff; display: flex; flex-direction: colu
     sweep: function () { return rpc('va_station_sweep', { p_token: token }); }
   } : {
     school: async function () { var x = VA.must(await sb.from('va_schools').select('*').single()); return { school_id: x.id, school_name: x.name, timezone: x.timezone }; },
-    roster: function () { return VA.fetchAll(function () { return sb.from('va_students').select('id,first_name,last_name,student_code').eq('active', true); }); },
+    roster: function () { return rpc('va_clock_roster'); },
     punch: function (c, at) { return rpc('va_kiosk_punch', { p_code: c, p_at: at || null }); },
     sweep: function () { return rpc('va_close_stale_punches'); }
   };
