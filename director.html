@@ -7068,7 +7068,7 @@ body.kiosk main { padding: 20px 22px; }
       '<div class="muted" style="font-size:14px;line-height:1.5;margin-top:6px;max-width:620px">One shared login for the time clock tablet or computer. It opens the time clock only: no student records or settings. Time clock address: <b style="color:#14213D;overflow-wrap:anywhere">' + esc(clockUrl) + '</b></div></div>' +
       (st ? '<button class="btn ' + (st.active ? 'danger' : 'secondary') + ' small" id="ta" type="button" style="flex:0 0 auto">' + (st.active ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
       (err ? '<div class="error-box">' + esc(err) + '</div>' : '') +
-      '<div class="row" style="align-items:flex-end"><div class="field"><label for="tu">Username</label><input id="tu" autocapitalize="off" spellcheck="false" placeholder="For example: cfcc-timeclock" value="' + esc(st ? st.username : '') + '"></div>' +
+      '<div class="row" style="align-items:flex-end"><div class="field"><label for="tu">Username</label><input id="tu" autocapitalize="off" spellcheck="false" placeholder="For example: yourschool-timeclock" value="' + esc(st ? st.username : '') + '"></div>' +
       '<div class="field"><label for="tp">' + (st ? 'New password (leave blank to keep)' : 'Password') + '</label><input id="tp" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>' +
       '<button class="btn" id="ts" type="button" style="flex:0 0 auto">Save login</button></div>' +
       '<div class="error-box" id="te" hidden></div>' +

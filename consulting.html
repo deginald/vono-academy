@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vono Consulting · Help for barber and beauty schools and shops</title>
+<meta name="description" content="Consulting for barber and beauty schools and shop owners: starting and growing a program, layout and design, coaching, instructor training, going digital and proper documentation. On site or virtual.">
+<link rel="canonical" href="https://vonoacademy.com/consulting">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0A1220">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vonoacademy.com/consulting">
+<meta property="og:title" content="Vono Consulting">
+<meta property="og:description" content="Build a program that’s ready for its first class. Consulting for barber and beauty schools and shop owners.">
+<meta property="og:image" content="https://vonoacademy.com/landing/consulting-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:#F6F8FA;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.55;color:#14213D;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+img{max-width:100%;height:auto;display:block}
+a{color:#0F766E}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0}
+h2{font-size:clamp(30px,3.6vw,42px);line-height:1.15;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0}
+:focus-visible{outline:3px solid #0F766E;outline-offset:3px;border-radius:4px}
+.dark :focus-visible,.fam :focus-visible,footer :focus-visible{outline-color:#D9AE5E}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#0F766E;color:#fff;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#0B5F58}
+.btn:disabled{opacity:.7;cursor:default}
+.dark{background-color:#14213D;color:#fff}
+.grid{background-image:linear-gradient(rgba(160,185,230,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(160,185,230,.07) 1px,transparent 1px);background-size:32px 32px}
+/* Vono family bar and footer: the same on vonoacademy.com, /consulting and vonoapp.com */
+.fam{background:#0A1220}
+.fam .wrap{display:flex;gap:24px}
+.fam a{color:#C9D2E3;text-decoration:none;font-size:13.5px;line-height:20px;padding:12px 0}
+.fam a:hover{color:#fff}
+.fam a.on{color:#E9C681;font-weight:600;box-shadow:inset 0 -2px 0 #D9AE5E}
+/* top bar */
+.bar{background:#fff;border-bottom:1px solid #E3E7EE;position:sticky;top:0;z-index:10}
+.bar .wrap{min-height:70px;display:flex;align-items:center;gap:32px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213D}
+.logo img{width:38px;height:38px;border-radius:10px}
+.logo b{font:700 22px 'Space Grotesk',sans-serif}
+.logo span{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#8A6518;margin-top:3px}
+.links{display:flex;gap:26px;flex:1}
+.links a{color:#3A4660;text-decoration:none;padding:10px 0}
+.links a:hover{color:#0F766E}
+.menu{display:none;margin-left:auto;height:44px;padding:0 18px;border:1px solid #C9D0DC;border-radius:12px;background:#fff;color:#14213D;font:600 15px Inter,sans-serif;cursor:pointer}
+/* hero */
+.hero .wrap{padding-top:clamp(48px,5vw,64px);padding-bottom:clamp(48px,5vw,64px);display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(38px,5vw,58px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.hero .lead{margin-top:24px;font-size:19px;line-height:1.6;color:#C9D2E3;max-width:34em}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.hero .btn{min-height:56px;font-size:17px;padding:0 26px}
+.hero .ghost{background:transparent;border:1px solid #56627C}
+.hero .ghost:hover{background:rgba(255,255,255,.07)}
+.hero img{width:100%;max-width:520px;margin:0 auto}
+/* experience */
+.exp{background:#fff;border-bottom:1px solid #E3E7EE}
+.exp .wrap{padding-top:36px;padding-bottom:36px;display:grid;grid-template-columns:repeat(5,1fr);gap:24px 20px}
+.exp b{display:block;font:700 24px/1.4 'Space Grotesk',sans-serif}
+.exp span{color:#5B6477;font-size:15px}
+/* services */
+.sec{padding-top:96px;padding-bottom:72px}
+.sub{margin-top:14px;font-size:18px;color:#4A556C}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 44px;margin-top:48px}
+.cols h3{font:600 16px Inter,sans-serif;color:#0F766E;margin-bottom:18px}
+.svc{border-top:1px solid #CDD4DF;padding:22px 0 26px}
+.svc h4{font-size:20px;line-height:1.3;margin-bottom:6px}
+.svc p{color:#4A556C}
+.svc a{font-weight:600}
+/* floor plan */
+.layout{padding-bottom:96px}
+.layout .panel{border-radius:18px;padding:clamp(18px,4vw,52px);display:grid;grid-template-columns:1fr 1.45fr;gap:36px 56px;align-items:center}
+.layout h2{font-size:clamp(28px,3.2vw,38px)}
+.layout p{margin-top:18px;font-size:17px;color:#C9D2E3}
+.layout p.note{font-size:15px;color:#A9B6CF}
+.plan{display:block;width:100%;height:auto;font-family:Inter,sans-serif}
+/* how */
+.how{background:#fff;border-top:1px solid #E3E7EE;border-bottom:1px solid #E3E7EE}
+.how .wrap{padding-top:88px;padding-bottom:88px}
+.how .two{display:grid;grid-template-columns:1fr 1.08fr;gap:44px 72px;margin-top:44px;align-items:start}
+.how ol{list-style:none;margin:0;padding:0;display:grid;gap:28px}
+.how li{border-top:1px solid #CDD4DF;padding-top:24px}
+.how h3{font-size:21px;margin-bottom:8px}
+.how li p{color:#4A556C}
+.lp{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(20,33,61,.08),0 18px 40px rgba(20,33,61,.12);overflow:hidden}
+.lp .top{padding:24px 26px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;font-size:14px;color:#5B6477}
+.lp .top b{font:700 21px 'Space Grotesk',sans-serif;color:#14213D}
+.lp .prog{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 26px 20px}
+.lp .prog i{height:6px;border-radius:3px;background:#E3E7EE}
+.lp .prog .d{background:#0F766E} .lp .prog .n{background:#D9AE5E}
+.lp ul{list-style:none;margin:0;padding:0}
+.lp ul li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 26px;border-top:1px solid #E9ECF1;font-size:15.5px;font-weight:500}
+.lp em{font-style:normal;font-size:13px;font-weight:600;padding:4px 11px;border-radius:8px;white-space:nowrap;background:#EEF1F5;color:#4A556C}
+.lp em.d{background:#DDF3EE;color:#0B5750} .lp em.n{background:#FBEFD3;color:#6B4A06}
+/* about */
+.about{padding-top:96px;padding-bottom:96px;display:grid;grid-template-columns:minmax(0,460px) 1fr;gap:48px 72px;align-items:center}
+.about img{width:100%;border-radius:18px}
+.about p{margin-top:16px;font-size:18px;line-height:1.65;color:#3A4660}
+.about h2+p{margin-top:22px}
+/* more from Vono */
+.more{padding-bottom:96px}
+.more h2{font-size:clamp(26px,3vw,34px);margin-bottom:28px}
+.more .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.more .c{border:1px solid #E3E7EE;background:#fff;border-radius:18px;padding:30px;text-decoration:none;color:#14213D;display:block}
+.more .c:hover{border-color:#B9C2D0}
+.more .c b{font:700 22px 'Space Grotesk',sans-serif}
+.more .c b small{font:600 13px Inter,sans-serif;letter-spacing:.1em;color:#8A6518;margin-left:4px}
+.more .c span{display:block;margin:12px 0 18px;color:#4A556C}
+.more .c strong{font-weight:600;color:#0F766E}
+.more .c.k{background:#0A1220;border-color:#0A1220;color:#fff} .more .c.k span{color:#C9D2E3} .more .c.k strong{color:#E9C681}
+/* contact */
+.contact .wrap{padding-top:88px;padding-bottom:88px;display:grid;grid-template-columns:1fr 1.25fr;gap:48px 72px;align-items:start}
+.contact .txt p{margin-top:18px;font-size:18px;color:#C9D2E3}
+.contact .txt a{color:#E9C681}
+form{position:relative;background:#fff;color:#14213D;border-radius:18px;padding:clamp(22px,3vw,34px);display:grid;grid-template-columns:1fr 1fr;gap:18px}
+form label{font-size:15px;font-weight:600;display:block}
+form input,form select,form textarea{display:block;width:100%;height:48px;margin-top:6px;border:1px solid #8A94A8;border-radius:10px;padding:0 14px;background:#fff;color:#14213D;font:400 16px Inter,sans-serif}
+form textarea{height:112px;padding:12px 14px;resize:vertical}
+form input:focus,form select:focus,form textarea:focus{outline:2px solid #0F766E;outline-offset:0;border-color:#0F766E}
+form .full,.msg{grid-column:1/-1}
+form .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
+.msg{border-radius:10px;padding:12px 14px;font-size:15px}
+.msg.ok{background:#DDF3EE;color:#0B5750} .msg.err{background:#FDECEC;color:#9B1C1C}
+/* footer */
+footer{background:#0A1220;color:#C9D2E3;font-size:15px;line-height:1.55}
+footer .wrap{padding-top:52px;padding-bottom:32px}
+footer a{color:inherit;text-decoration:none}
+footer a:hover{color:#fff;text-decoration:underline}
+footer .ftop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px 72px}
+footer .fname{font:700 22px 'Space Grotesk',sans-serif;color:#fff}
+footer .ftop nav{display:flex;flex-wrap:wrap;gap:0 32px;color:#fff}
+footer .ftop nav a{padding:11px 0}
+footer .fbot{margin-top:30px;padding-top:20px;border-top:1px solid #263149;font-size:13.5px;color:#A3AEC4;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:center}
+footer .fbot nav{display:flex;flex-wrap:wrap;gap:0 22px}
+footer .fbot nav a{padding:9px 0}
+footer [hidden]{display:none!important}
+/* tablets and phones */
+@media (max-width:960px){
+  .hero .wrap,.layout .panel,.how .two,.contact .wrap{grid-template-columns:1fr}
+  .exp .wrap{grid-template-columns:repeat(3,1fr)}
+  .cols{grid-template-columns:1fr 1fr}
+  .about{grid-template-columns:minmax(0,320px) 1fr;gap:40px;align-items:start}
+}
+@media (max-width:860px){
+  .bar .wrap{flex-wrap:wrap;gap:0 12px;padding-top:13px;padding-bottom:13px}
+  .bar .btn{display:none}
+  .menu{display:block}
+  .links{display:none;flex:1 0 100%;flex-direction:column;gap:0;padding:8px 0 0}
+  .links.open{display:flex}
+  .links a{padding:12px 0;color:#14213D}
+}
+@media (max-width:640px){
+  .exp .wrap,.cols,.about,.more .two,form{grid-template-columns:1fr}
+  .sec{padding-top:60px;padding-bottom:48px}
+  .cols{gap:26px}
+  .layout,.more{padding-bottom:60px}
+  .about,.how .wrap,.contact .wrap{padding-top:60px;padding-bottom:60px}
+  .plan text{font-size:18.5px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="fam" aria-label="Vono family"><div class="wrap"><a href="https://vonoapp.com/">Booking app</a><a href="./">Academy</a><a href="consulting" class="on" aria-current="page">Consulting</a></div></nav>
+<header class="bar"><div class="wrap">
+  <a class="logo" href="consulting" aria-label="Vono Consulting home"><img src="landing/icon.png" alt=""><b>Vono</b><span>Consulting</span></a>
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="links">Menu</button>
+  <nav class="links" id="links" aria-label="Page"><a href="#services">Services</a><a href="#how">How it works</a><a href="#about">About</a></nav>
+  <a class="btn" href="#contact">Request a call</a>
+</div></header>
+
+<main>
+<section class="hero dark grid"><div class="wrap">
+  <div>
+    <h1>Build a program that’s ready for its first class.</h1>
+    <p class="lead">Consulting for barber and beauty schools and shop owners, from a licensed barber who has written the curriculum, run the program and sat on the inspector’s side of the table.</p>
+    <div class="cta"><a class="btn" href="#contact">Request a call</a><a class="btn ghost" href="#services">See the services</a></div>
+  </div>
+  <img src="landing/chair-blueprint.png" alt="Blueprint drawing of a classic barber chair" width="747" height="960">
+</div></section>
+
+<section class="exp" aria-label="Experience"><div class="wrap">
+  <div><b>35+ years</b><span>Licensed barber</span></div>
+  <div><b>26+ years</b><span>Licensed instructor</span></div>
+  <div><b>State board</b><span>Former inspector and examiner</span></div>
+  <div><b>2 programs</b><span>Built and approved</span></div>
+  <div><b>Shop owner</b><span>Former barbershop and salon</span></div>
+</div></section>
+
+<section class="wrap sec" id="services">
+  <h2>Build it, teach it, run it</h2>
+  <p class="sub">Seven ways I help schools and shops, on site or virtual.</p>
+  <div class="cols">
+    <div><h3>Build it</h3>
+      <div class="svc"><h4>Starting a program</h4><p>From idea to opening day: building curriculum, student handbook and policies.</p></div>
+      <div class="svc"><h4>Growing a program</h4><p>Recruitment, building a reputation and retention.</p></div>
+      <div class="svc"><h4>Layout and design</h4><p>A floor plan for your school or shop that makes the most of your space. <a href="#layout">See a sample</a></p></div>
+    </div>
+    <div><h3>Teach it</h3>
+      <div class="svc"><h4>Coaching</h4><p>One-on-one support for directors, instructors and owners working through a problem or a big change.</p></div>
+      <div class="svc"><h4>Instructor training</h4><p>Get new instructors ready for the classroom and the clinic floor, or set up your own prep course.</p></div>
+    </div>
+    <div><h3>Run it</h3>
+      <div class="svc"><h4>Going digital</h4><p>Move hours, attendance, services and records off paper, and train your staff on the new way.</p></div>
+      <div class="svc"><h4>Proper documentation</h4><p>Forms, policies and student records that are complete, organized and easy to find when someone asks.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap layout" id="layout"><div class="panel dark grid">
+  <div>
+    <h2>See your space before you spend on it</h2>
+    <p>Send your measurements and I will create a layout for your school or shop: where the chairs, sinks, classroom and front desk go, and how to fit more without crowding the floor.</p>
+    <p class="note">Sample school layout shown. Not to scale.</p>
+  </div>
+  <div><svg class="plan" viewBox="0 0 640 430" role="img" aria-label="Sample floor plan with a classroom, a clinic floor with twelve chairs, a shampoo area, reception and a dispensary"><defs><g id="stn" fill="none" stroke="#ffffff" stroke-width="1.3"><rect x="-17" y="-24" width="34" height="9"></rect><rect x="-10" y="-7" width="20" height="19" rx="5"></rect><path d="M-13 -4V9M13 -4V9M-7 17H7"></path></g><g id="dsk" fill="none" stroke="#ffffff" stroke-width="1.2"><rect x="-22" y="-8" width="44" height="13"></rect><circle cx="-11" cy="13" r="5"></circle><circle cx="11" cy="13" r="5"></circle></g><g id="bwl" fill="none" stroke="#ffffff" stroke-width="1.3"><rect x="-14" y="-12" width="28" height="22" rx="4"></rect><ellipse cx="0" cy="-1" rx="8" ry="6"></ellipse></g></defs><g fill="none" stroke="#ffffff" stroke-width="3.5"><path d="M20 20H620V390H470M420 390H20V20"></path><path d="M215 20V165M215 215V390"></path><path d="M215 285H330M380 285H400M400 285V390"></path><path d="M500 390V285H530M575 285H620"></path></g><g fill="none" stroke="#D9AE5E" stroke-width="1.3"><path d="M420 390A50 50 0 0 1 470 340V390"></path><path d="M215 215A50 50 0 0 1 165 165H215"></path></g><use href="#stn" transform="translate(250 50) rotate(0)"></use><use href="#stn" transform="translate(317 50) rotate(0)"></use><use href="#stn" transform="translate(384 50) rotate(0)"></use><use href="#stn" transform="translate(451 50) rotate(0)"></use><use href="#stn" transform="translate(518 50) rotate(0)"></use><use href="#stn" transform="translate(585 50) rotate(0)"></use><use href="#stn" transform="translate(250 178) rotate(180)"></use><use href="#stn" transform="translate(317 178) rotate(180)"></use><use href="#stn" transform="translate(384 178) rotate(180)"></use><use href="#stn" transform="translate(451 178) rotate(180)"></use><use href="#stn" transform="translate(518 178) rotate(180)"></use><use href="#stn" transform="translate(585 178) rotate(180)"></use><path d="M232 202H600" stroke="#ffffff" stroke-width="1.3"></path><rect x="75" y="38" width="85" height="8" fill="none" stroke="#ffffff" stroke-width="1.3"></rect><use href="#dsk" x="68" y="92"></use><use href="#dsk" x="150" y="92"></use><use href="#dsk" x="68" y="132"></use><use href="#dsk" x="150" y="132"></use><use href="#dsk" x="68" y="262"></use><use href="#dsk" x="150" y="262"></use><use href="#dsk" x="68" y="302"></use><use href="#dsk" x="150" y="302"></use><use href="#dsk" x="68" y="342"></use><use href="#dsk" x="150" y="342"></use><use href="#bwl" x="240" y="372"></use><use href="#bwl" x="278" y="372"></use><use href="#bwl" x="316" y="372"></use><use href="#bwl" x="354" y="372"></use><path d="M412 318H448V330H424V352H412Z" fill="none" stroke="#ffffff" stroke-width="1.3"></path><path d="M514 376H606M514 366H606" stroke="#ffffff" stroke-width="1.3"></path><text x="92" y="215" text-anchor="middle" fill="#E9C681" font-size="14" font-weight="600">Classroom</text><text x="417" y="118" text-anchor="middle" fill="#E9C681" font-size="14" font-weight="600">Clinic floor</text><text x="300" y="325" text-anchor="middle" fill="#E9C681" font-size="14" font-weight="600">Shampoo</text><text x="450" y="308" text-anchor="middle" fill="#E9C681" font-size="14" font-weight="600">Reception</text><text x="560" y="330" text-anchor="middle" fill="#E9C681" font-size="14" font-weight="600">Dispensary</text><g stroke="#8FA3C8" stroke-width="1.2" fill="none"><path d="M20 412H620M20 406V418M620 406V418"></path></g><rect x="220" y="402" width="200" height="20" fill="#14213D"></rect><text x="320" y="417" text-anchor="middle" fill="#C9D2E3" font-size="13.5">Your measurements</text></svg></div>
+</div></section>
+
+<section class="how" id="how"><div class="wrap">
+  <h2>How we work together</h2>
+  <div class="two">
+    <ol>
+      <li><h3>1. We talk</h3><p>Tell me what you’re building or fixing, where you are, and when you need it done.</p></li>
+      <li><h3>2. You get a written plan</h3><p>The steps, who does what, the timeline and the price, before any work starts.</p></li>
+      <li><h3>3. We do the work</h3><p>On site or virtual. Your documents are tailored to your school or shop, and they’re yours to keep.</p></li>
+    </ol>
+    <div class="lp">
+      <div class="top"><div><b>Program launch plan</b><div>Sample: new barbering program</div></div><div><b>3</b> of 6 done</div></div>
+      <div class="prog" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></div>
+      <ul>
+        <li>Goals and budget <em class="d">Done</em></li>
+        <li>Curriculum <em class="d">Done</em></li>
+        <li>Student handbook and policies <em class="d">Done</em></li>
+        <li>Floor plan <em class="n">This month</em></li>
+        <li>Instructors hired and trained <em>Up next</em></li>
+        <li>First class <em>Up next</em></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="wrap about" id="about">
+  <img src="landing/deginald-king.jpg" alt="Deginald King" width="920" height="1150" loading="lazy">
+  <div>
+    <h2>I’m Deginald King.</h2>
+    <p>I have been a licensed barber for over 35 years and a licensed instructor for over 26 years. I’ve owned a unisex shop, and I’ve worked for the North Carolina barber board as an inspector and an examiner.</p>
+    <p>I have built two programs from page one of the curriculum and gotten both approved through the community college system. The barbering program has doubled in size, and the instructor program has run without a break since it started. I know what it takes to get a program open and keep it growing.</p>
+    <p>I’m also an Air Force veteran.</p>
+  </div>
+</section>
+
+<section class="wrap more" aria-label="More from Vono">
+  <h2>Once you’re open, Vono keeps you running</h2>
+  <div class="two">
+    <a class="c" href="./"><b>Vono <small>ACADEMY</small></b><span>For schools: hours, attendance, services, the clinic floor and state reports.</span><strong>Visit vonoacademy.com</strong></a>
+    <a class="c k" href="https://vonoapp.com/"><b>Vono</b><span>For working pros and shops: booking, clients, earnings and a Find a Pro listing.</span><strong>Visit vonoapp.com</strong></a>
+  </div>
+</section>
+
+<section class="contact dark" id="contact"><div class="wrap">
+  <div class="txt">
+    <h2>Request a call</h2>
+    <p>Tell me a little about your school or shop and I’ll reach out to set up a time.</p>
+    <p>Or email <a href="mailto:support@vonoacademy.com?subject=Consulting%20request">support@vonoacademy.com</a></p>
+  </div>
+  <form id="cf" novalidate>
+    <label>Your name<input name="name" autocomplete="name" required maxlength="120"></label>
+    <label>School or shop<input name="school" autocomplete="organization" required maxlength="90"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+    <label>I need help with<select name="programs"><option>Starting a program</option><option>Growing a program</option><option>Layout and design</option><option>Coaching</option><option>Instructor training</option><option>Going digital</option><option>Proper documentation</option><option>Something else</option></select></label>
+    <label class="full">What are you working on?<textarea name="notes" maxlength="2000"></textarea></label>
+    <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="msg" id="cmsg" role="status" hidden></div>
+    <div class="full"><button class="btn" type="submit" id="csend">Send request</button></div>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="ftop">
+    <div><div class="fname">Vono</div><div>Tools and guidance for the beauty and wellness trades.</div></div>
+    <nav aria-label="Vono sites"><a href="https://vonoapp.com/">Booking app</a><a href="./">Academy</a><a href="consulting">Consulting</a><a href="#contact">Contact</a></nav>
+  </div>
+  <div class="fbot"><span>© <span id="yr">2026</span> Vono</span><span>Independent of any state board. Program approval is always the state’s decision.</span><nav aria-label="Legal" data-legal hidden><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav></div>
+</div></footer>
+
+<script src="legal.js"></script>
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+(function () {
+  var m = document.getElementById('menu'), l = document.getElementById('links');
+  function set(open) { l.classList.toggle('open', open); m.setAttribute('aria-expanded', open); }
+  m.onclick = function () { set(!l.classList.contains('open')); };
+  l.onclick = function (e) { if (e.target.tagName === 'A') set(false); };
+})();
+// Consulting requests go through the same door as demo requests: saved in the owner dashboard and emailed to the owner.
+(function () {
+  var f = document.getElementById('cf'), msg = document.getElementById('cmsg'), btn = document.getElementById('csend');
+  function say(t, ok) { msg.textContent = t; msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.hidden = false; }
+  f.onsubmit = async function (e) {
+    e.preventDefault(); msg.hidden = true;
+    var d = {}; new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); });
+    if (!d.name || !d.school) { say('Please fill in your name and your school or shop.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { say('Please check your email address.'); return; }
+    d.school = 'Consulting request from ' + d.school;   // this is what sets it apart from a demo request
+    var cfg = window.VA_CONFIG || {};
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/va-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ action: 'demo', form: d })
+      });
+      var out = {}; try { out = await r.json(); } catch (x) {}
+      if (!r.ok || out.error) throw new Error(out.error || 'Something went wrong.');
+      f.reset(); say('Thank you! Your request is in. I’ll reach out to set up a time.', true);
+    } catch (x) {
+      say((x instanceof TypeError ? 'We couldn’t reach the server. ' : (x && x.message ? x.message + ' ' : '')) + 'You can also email support@vonoacademy.com.');
+    }
+    btn.disabled = false; btn.textContent = 'Send request';
+  };
+})();
+</script>
+</body>
+</html>

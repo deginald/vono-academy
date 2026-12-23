@@ -36,6 +36,12 @@ p{margin:0}
 .btn:hover{background:#0B5F58}
 .btn2{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:12px;border:1.5px solid #C9D0DC;background:#fff;font:600 16px Inter,sans-serif;color:#14213D;text-decoration:none;white-space:nowrap}
 .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0F766E}
+/* Vono family bar and footer: the same on vonoacademy.com, /consulting and vonoapp.com */
+.fam{background:#0A1220}
+.fam .wrap{display:flex;gap:24px}
+.fam a{color:#C9D2E3;text-decoration:none;font-size:13.5px;line-height:20px;padding:12px 0}
+.fam a:hover{color:#fff}
+.fam a.on{color:#E9C681;font-weight:600;box-shadow:inset 0 -2px 0 #D9AE5E}
 /* top bar */
 .bar{background:#fff;border-bottom:1px solid #E3E7EE;position:sticky;top:0;z-index:10}
 .bar .wrap{height:70px;display:flex;align-items:center;gap:28px}
@@ -116,15 +122,18 @@ form .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
 .msg.ok{background:#E0F2EF;color:#115E59}
 .msg.err{background:#FDECEC;color:#9B1C1C}
 /* footer */
-footer{background:#14213D;color:#9AA8C7}
-footer .wrap{padding-top:28px;padding-bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px}
-footer .brandf{display:flex;align-items:center;gap:8px}
-footer .brandf img{width:15px;height:26px}
-footer .brandf b{color:#fff;font:700 17px 'Space Grotesk',sans-serif}
-footer .brandf span.s{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#D9AE5E}
-footer nav{display:flex;gap:22px;flex-wrap:wrap}
-footer a{text-decoration:none}
-footer a:hover{color:#fff}
+footer{background:#0A1220;color:#C9D2E3;font-size:15px;line-height:1.55}
+footer .wrap{padding-top:52px;padding-bottom:32px}
+footer a{color:inherit;text-decoration:none}
+footer a:hover{color:#fff;text-decoration:underline}
+footer .ftop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px 72px}
+footer .fname{font:700 22px 'Space Grotesk',sans-serif;color:#fff}
+footer .ftop nav{display:flex;flex-wrap:wrap;gap:0 32px;color:#fff}
+footer .ftop nav a{padding:11px 0}
+footer .fbot{margin-top:30px;padding-top:20px;border-top:1px solid #263149;font-size:13.5px;color:#A3AEC4;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:center}
+footer .fbot nav{display:flex;flex-wrap:wrap;gap:0 22px}
+footer .fbot nav a{padding:9px 0}
+footer [hidden]{display:none!important}
 /* tablets and phones */
 @media (max-width:960px){
   .links{display:none}
@@ -161,6 +170,7 @@ footer a:hover{color:#fff}
 </head>
 <body>
 
+<nav class="fam" aria-label="Vono family"><div class="wrap"><a href="https://vonoapp.com/">Booking app</a><a href="./" class="on" aria-current="page">Academy</a><a href="consulting">Consulting</a></div></nav>
 <header class="bar"><div class="wrap">
   <a class="logo" href="./" aria-label="Vono Academy home"><img src="landing/icon.png" alt=""><b>Vono</b><span>Academy</span></a>
   <nav class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#demo">Contact</a></nav>
@@ -266,8 +276,11 @@ footer a:hover{color:#fff}
 </main>
 
 <footer><div class="wrap">
-  <span class="brandf"><img src="logo.png" alt=""><b>Vono</b><span class="s">Academy</span><span style="margin-left:6px">· part of the Vono family</span></span>
-  <nav><a href="login.html">Log in</a><a href="#demo">Contact</a><a href="terms.html" data-legal hidden>Terms</a><a href="privacy.html" data-legal hidden>Privacy</a><span>© <span id="yr">2026</span> Vono</span></nav>
+  <div class="ftop">
+    <div><div class="fname">Vono</div><div>Tools and guidance for the beauty and wellness trades.</div></div>
+    <nav aria-label="Vono sites"><a href="https://vonoapp.com/">Booking app</a><a href="./">Academy</a><a href="consulting">Consulting</a><a href="#demo">Contact</a></nav>
+  </div>
+  <div class="fbot"><span>© <span id="yr">2026</span> Vono</span><nav aria-label="More"><a href="login.html">Log in</a><a href="terms.html" data-legal hidden>Terms</a><a href="privacy.html" data-legal hidden>Privacy</a></nav></div>
 </div></footer>
 
 <script src="legal.js"></script>
