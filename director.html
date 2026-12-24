@@ -23,6 +23,7 @@
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
 <script src="guide.js"></script>
+<script src="checks.js"></script>
 <style>
 .rxl { display: flex; flex-direction: column; } .rxl > div { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); padding: 10px 0; font-size: 15px; } .rxl b { font-weight: 600; } .rxl span { color: var(--muted); text-align: right; }
 .rxout { background: var(--bg); border-radius: 12px; padding: 13px 16px; font-size: 14px; line-height: 1.5; } .rxout b { font-weight: 600; }
@@ -330,6 +331,7 @@ body { min-height: 100dvh; }
 .side .progl { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin-bottom: 4px; }
 .side .progsw { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: 600 14px Inter, sans-serif; padding: 0 10px; }
 .side .progsw option { color: #14213D; }
+.side .navg, .side .nav { -webkit-user-select: none; user-select: none; }
 .side .navg { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; background: none; border: 0; text-align: left; font: 700 11px Inter, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: #E3B341; padding: 16px 14px 4px; cursor: default; }
 .side.collapsible .navg { cursor: pointer; border-radius: 10px; padding: 12px 14px; margin-top: 2px; font-size: 12px; }
 .side.collapsible .navg:hover { background: rgba(255,255,255,.06); }
@@ -904,6 +906,7 @@ body.kiosk main { padding: 20px 22px; }
     <button type="button" class="navg" data-g="students" aria-expanded="true">Students<span class="gc" hidden></span><span class="chev" aria-hidden="true">▾</span></button>
     <a class="nav" href="#students" data-v="students" data-p="students_view" hidden>Students</a>
     <a class="nav" href="#log" data-v="log" data-p="services_log" hidden>Log services</a>
+    <a class="nav" href="#checks" data-v="checks" id="navchecks" hidden>Service checks <span class="cnt" id="chkcnt" hidden></span></a>
     <a class="nav" href="#flags" data-v="flags" data-p="flags_view" hidden>Flags to review <span class="cnt" id="flagcnt" hidden></span></a>
     <button type="button" class="navg" data-g="reports" aria-expanded="true">Reports<span class="gc" hidden></span><span class="chev" aria-hidden="true">▾</span></button>
     <a class="nav" href="#reports" data-v="reports" data-p="reports" hidden>Reports</a>
@@ -924,7 +927,7 @@ body.kiosk main { padding: 20px 22px; }
     </div>
     </div>
   </nav>
-  <div class="mainwrap"><div id="billbar" hidden></div><div id="clockbar" class="noprint" hidden></div><main id="main"><div class="loading">Loading…</div></main></div>
+  <div class="mainwrap"><div id="billbar" hidden></div><div id="clockbar" class="noprint" hidden></div><div id="checkbar" class="noprint" hidden></div><main id="main"><div class="loading">Loading…</div></main></div>
 </div>
 <script>
 (async function () {
@@ -976,9 +979,9 @@ body.kiosk main { padding: 20px 22px; }
       var open = !fold || navOpen === gr.el.dataset.g;
       gr.el.setAttribute('aria-expanded', open ? 'true' : 'false');
       gr.items.forEach(function (a) { a.classList.toggle('gshut', !open); });
-      // a closed heading still shows the Flags count
-      var gc = gr.el.querySelector('.gc'), fc = document.getElementById('flagcnt'), n = 0;
-      if (!open && gr.items.indexOf(document.querySelector('a.nav[href="#flags"]')) !== -1 && fc && !fc.hidden) n = fc.textContent;
+      // a closed heading still shows the Flags and Service checks counts
+      var gc = gr.el.querySelector('.gc'), n = 0;
+      if (!open) [['#flags', 'flagcnt'], ['#checks', 'chkcnt']].forEach(function (z) { var fc = document.getElementById(z[1]); if (gr.items.indexOf(document.querySelector('a.nav[href="' + z[0] + '"]')) !== -1 && fc && !fc.hidden) n += Number(fc.textContent) || 0; });
       if (gc.hidden !== !n) gc.hidden = !n; if (n && gc.textContent !== String(n)) gc.textContent = n;
     });
   }
@@ -5488,6 +5491,7 @@ body.kiosk main { padding: 20px 22px; }
       idleCard(sc) +
       (dlOn() ? '<section class="card" id="dlset"><h2 style="margin:0">Download all records</h2><div class="muted">Loading…</div></section>' : '') +
       '<section class="card" id="clinicset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Clinic</h2><div class="muted">Loading…</div></section>' +
+      '<section class="card" id="checkset" style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0">Service checks</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="consentset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Consent forms</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="apptset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Appointments</h2><div class="muted">Loading…</div></section>' +
       '<section class="card" id="tuitionset" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Tuition</h2><div class="muted">Loading…</div></section>' +
@@ -5721,6 +5725,7 @@ body.kiosk main { padding: 20px 22px; }
       }
       e.hidden = true; VA.toast('Services and prices saved'); clinicSettings();
     };
+    if (window.VAChecks) VAChecks.settings({ sb: sb, esc: esc, toast: VA.toast, errText: VA.errText, after: function () { if (CHK) CHK.start(); } });
     VAConsent.settings({ sb: sb, toast: VA.toast, errText: VA.errText });
     VAAppts.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
     VATuition.settings({ sb: sb, toast: VA.toast, errText: VA.errText, after: async function () { await load(); } });
@@ -5731,14 +5736,14 @@ body.kiosk main { padding: 20px 22px; }
   function settingsLayout() {
     var secs = Array.prototype.filter.call(main.children, function (x) { return x.tagName === 'SECTION' && x.classList.contains('card'); });
     if (secs.length < 2) return;
-    var NAMES = { dlset: 'Download records', clinicset: 'Clinic', consentset: 'Consent forms', apptset: 'Appointments', tuitionset: 'Tuition' };
+    var NAMES = { checkset: 'Service checks', dlset: 'Download records', clinicset: 'Clinic', consentset: 'Consent forms', apptset: 'Appointments', tuitionset: 'Tuition' };
     var items = secs.map(function (sec, i) {
       var h = sec.querySelector('h2'), name = NAMES[sec.id] || (h ? h.textContent.trim() : 'Section ' + (i + 1));
       if (!sec.id) sec.id = 'setsec' + i;
       return { sec: sec, name: name, key: name.toLowerCase().replace(/[^a-z]+/g, '-') };
     });
     var seen = {}; items.forEach(function (x) { if (seen[x.key]) x.key += '-' + x.sec.id; seen[x.key] = 1; });
-    var ORDER = ['Semesters', 'School', 'Automatic sign-out', 'Classes', 'Notices', 'Clinic', 'Consent forms', 'Appointments', 'Tuition', 'Download records'];
+    var ORDER = ['Semesters', 'School', 'Automatic sign-out', 'Classes', 'Notices', 'Service checks', 'Clinic', 'Consent forms', 'Appointments', 'Tuition', 'Download records'];
     items.sort(function (a, b) { var i = ORDER.indexOf(a.name), j = ORDER.indexOf(b.name); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
     if (!setSec || !items.some(function (x) { return x.key === setSec; })) setSec = items[0].key;
     var wrap = document.createElement('div'); wrap.className = 'setwrap';
@@ -7334,7 +7339,7 @@ body.kiosk main { padding: 20px 22px; }
 
   // ---------- Router ----------
   // The Instructor Guide shows only for a school that has lessons or discussions in it, and only for logins allowed to open it
-  var guideOn = false;
+  var guideOn = false, CHK = null;
   async function guideCheck() {
     var g = null; try { g = VA.must(await sb.rpc('va_guide_on')); } catch (e) {}   // off until update-instructor-guide.sql is run
     guideOn = !!(g && g.on && window.VAGuide);
@@ -7350,6 +7355,7 @@ body.kiosk main { padding: 20px 22px; }
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', record: 'students_view', deleted: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory', chemcards: 'services_log' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
+    if (top === 'checks') need = 'services_log';
     if (top === 'guide') need = guideOn ? null : 'guide_off';
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
@@ -7392,6 +7398,7 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'chemcards') viewChemCards();
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
     else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name, bindDots: bindDots }); }
+    else if (top === 'checks' && CHK) CHK.view();
     else if (top === 'guide') VAGuide.view({ sb: sb, main: main, esc: esc, toast: VA.toast, errText: VA.errText, modal: VA.modal, tz: tz(), today: today, localDate: function (d) { return C.localDate(d, tz()); },
       classes: function () { return S.classes; }, color: classColor, closed: function (d) { return C.isClosed(d, S.school); },
       classNow: function () { var n = new Date(), c = myClasses().filter(function (x) { var td = today(); return n >= C.zoned(td, x.start_time, tz()) && n <= C.zoned(td, x.end_time, tz()); })[0]; return c ? c.id : null; } });
@@ -7403,6 +7410,11 @@ body.kiosk main { padding: 20px 22px; }
   window.addEventListener('hashchange', function () { route(); });
   if (isStaffLogin() && !support) { try { PREF = VA.must(await sb.rpc('va_my_prefs')) || {}; } catch (e) { PREF = {}; } }
   if (!support) await guideCheck();
+  // Service checks: students ask, an instructor checks it off (checks.js)
+  if (!support && can('services_log') && window.VAChecks) CHK = VAChecks.staff({ sb: sb, main: main, esc: esc, toast: VA.toast, errText: VA.errText, avatar: avatar, today: today,
+    classes: function () { return S.classes || []; }, time: function (iso) { return C.fmtTime(iso, tz()); }, dayName: function (d) { return d === C.addDays(today(), -1) ? 'yesterday' : C.fmtMD(d); },
+    // Instructors see the class in session first; directors, and instructors between classes, see everyone
+    mine: function () { if (can('settings') || !S.school) return []; var n = new Date(), td = today(); return myClasses().filter(function (c) { return n >= C.zoned(td, c.start_time, tz()) && n <= C.zoned(td, c.end_time, tz()); }).map(function (c) { return c.id; }); } });
   try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
   if (myEmp && !support) await loadMyClock();
   if (myEmp) document.getElementById('navmy').hidden = false;
@@ -7411,6 +7423,7 @@ body.kiosk main { padding: 20px 22px; }
   setInterval(billCheck, 600000);
   if (isDir && !support && !(BILL && BILL.state !== 'ok')) await agreeFirst();
   await reload();
+  if (CHK) CHK.start();
   VA.idle.start(who, who.name, function () { return S.school && S.school.idle_minutes; });
   document.getElementById('navws').hidden = !((can('staff') && empOn()) || myEmp);
 
@@ -7424,7 +7437,7 @@ body.kiosk main { padding: 20px 22px; }
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (top === 'desk') { deskRefresh(); return; }
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'guide', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted', 'billing'].indexOf(top) !== -1) return;
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'guide', 'checks', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted', 'billing'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);

@@ -17,6 +17,7 @@
 <script src="transcript.js"></script>
 <script src="app.js"></script>
 <script src="chem.js"></script>
+<script src="checks.js"></script>
 <style>
 body { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .app { width: 100%; max-width: 560px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
@@ -171,6 +172,7 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
   </header>
   <section id="myclient" class="myclient" hidden aria-live="polite"></section>
   <section id="mychem" hidden aria-live="polite"></section>
+  <section id="mychecks" hidden aria-live="polite"></section>
   <main id="home"><div class="loading">Loading…</div></main>
   <main id="hours" hidden></main>
   <main id="services" hidden></main>
@@ -189,6 +191,7 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
   if (!who) return;
 
   var HEAD = { home: {}, hours: {}, services: {} }, curTab = 'home';
+  var CHK = null;   // service checks (checks.js)
   var svFilter = 'all', lastSv = null, lastCls, lastSchool, lastTr = null;
   function setHead() {
     var h = HEAD[curTab] || {};
@@ -400,6 +403,13 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
   await loadAll();
   VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_student_pauses', 'va_class_moves', 'va_service_types', 'va_classes', 'va_schools', 'va_notices', 'va_absence_excuses'], loadAll);
 
+  // ---------- Service checks: ask an instructor to check practice work ----------
+  function schoolTz() { return lastSchool ? lastSchool.timezone : 'America/New_York'; }
+  if (window.VAChecks) CHK = VAChecks.student({ sb: sb, esc: VA.esc, toast: VA.toast, errText: VA.errText,
+    categories: function () { return lastSv ? lastSv.categories : []; },
+    time: function (iso) { return C.fmtTime(iso, schoolTz()); },
+    when: function (iso) { var d = C.localDate(new Date(iso), schoolTz()), t = C.localDate(new Date(), schoolTz()); return (d === t ? 'at ' : d === C.addDays(t, -1) ? 'yesterday, ' : C.fmtMD(d) + ', ') + C.fmtTime(iso, schoolTz()); } });
+
   // ---------- Clinic: the client the front desk just gave me ----------
   var myTicketId = null, ticketOff = false, picsFor = null, pics = null;
   async function loadMyChem() {
@@ -584,9 +594,10 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
       }).join('');
       body = cats || '<div class="sc"><div class="muted" style="font-size:14px">None done yet. Keep going.</div></div>';
     }
-    el.innerHTML = '<div class="fchips" role="group" aria-label="Show"><button type="button" data-sf="all"' + (svFilter === 'all' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All · ' + v.items.length + '</button>' +
+    el.innerHTML = '<div id="chkcard" style="display:flex;flex-direction:column;gap:12px" hidden></div><div class="fchips" role="group" aria-label="Show"><button type="button" data-sf="all"' + (svFilter === 'all' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>All · ' + v.items.length + '</button>' +
       '<button type="button" data-sf="need"' + (svFilter === 'need' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Needed most</button>' +
       '<button type="button" data-sf="done"' + (svFilter === 'done' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Done · ' + doneN + '</button></div>' + body;
+    if (CHK) CHK.paint();
     el.querySelectorAll('[data-sf]').forEach(function (b) { b.onclick = function () { svFilter = b.dataset.sf; renderServices(lastSv); }; });
   }
 
