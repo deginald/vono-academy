@@ -23,17 +23,34 @@
   var ON = { manikin: 'Manikin', student: 'Another student' };
   var MISSING = /function|does not exist|schema cache/i;
 
-  // Hears about service changes the moment they happen (update-live-services.sql). onPing(recordChanged)
-  function listen(sb, onPing) {
-    var last = {};
+  // Knows when a service changed (update-live-services.sql). onPing(recordChanged)
+  // Two ways, so it never depends on just one: the live connection, and a very small check every few seconds.
+  // Once the live connection has proved it works, the small check slows down.
+  function listen(sb, every, onPing) {
+    var last = {}, proved = false, off = false, on = false, next = 0;
+    function got(r, live) {
+      var had = r.student_id in last, was = last[r.student_id] || {}, rec = (was.log || null) !== (r.log_at || null), chk = (was.chk || null) !== (r.check_at || null);
+      last[r.student_id] = { log: r.log_at, chk: r.check_at };
+      if (live) { proved = true; onPing(!!r.log_at && rec); }
+      else if (had || on) { if (rec || chk) { proved = false; onPing(rec); } }
+    }
     try {
-      if (!sb.channel) return;
-      sb.channel('va-services-' + Math.random().toString(36).slice(2)).on('postgres_changes', { event: '*', schema: 'public', table: 'va_service_pings' }, function (p) {
-        var r = p && p.new; if (!r || !r.student_id) return;
-        var rec = !!r.log_at && last[r.student_id] !== r.log_at; last[r.student_id] = r.log_at;
-        onPing(rec);
-      }).subscribe();
+      if (sb.channel) sb.channel('va-services-' + Math.random().toString(36).slice(2)).on('postgres_changes', { event: '*', schema: 'public', table: 'va_service_pings' }, function (p) {
+        if (p && p.new && p.new.student_id) got(norm(p.new), true);
+      }).subscribe(function (s) { if (s && s !== 'SUBSCRIBED') proved = false; });
     } catch (e) { console.error(e); }
+    // The two ways can write the same time differently, so compare real times
+    function norm(r) { var t = function (x) { return x ? new Date(x).getTime() : null; }; return { student_id: r.student_id, log_at: t(r.log_at), check_at: t(r.check_at) }; }
+    var look = single(async function () {
+      if (off || document.hidden) return;
+      var q = sb.from('va_service_pings').select('student_id,log_at,check_at'); if (every.recent) q = q.gt('log_at', every.recent());
+      var r = await q;
+      if (r.error) { if (MISSING.test(r.error.message || '') || /permission/i.test(r.error.message || '')) off = true; return; }
+      (r.data || []).forEach(function (x) { got(norm(x), false); }); on = true;
+    });
+    setInterval(function () { if (Date.now() >= next) { next = Date.now() + (proved ? 9000 : every.ms) - 50; look(); } }, 500);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+    look();
   }
   // Runs one at a time. Asked again while running = runs once more, so the newest change is never missed.
   function single(fn) {
@@ -66,7 +83,9 @@
       bar.hidden = !show; if (show) bar.innerHTML = '<a href="#checks"><span>' + (n === 1 ? '1 service check is' : n + ' service checks are') + ' waiting</span><span>Open</span></a>';
     }
     function take(d) {
-      var t = JSON.stringify(d), changed = t !== raw; raw = t; st = d;
+      var t = JSON.stringify(d), changed = t !== raw, fin = function (q) { return q && q.on ? JSON.stringify(q.finished.filter(function (r) { return r.status === 'done'; }).map(function (r) { return [r.id, r.ok]; })) : ''; };
+      if (st && fin(st) !== fin(d)) env.changed();   // something went on or came off a record
+      raw = t; st = d;
       if (d.on) {
         var ids = {}, fresh = inClass(d.waiting).filter(function (r) { return known && !known[r.id]; });
         d.waiting.forEach(function (r) { ids[r.id] = 1; }); known = ids;
@@ -123,8 +142,9 @@
       if (fk) { var n = env.main.querySelector('.ckc[data-id="' + fk[0] + '"] [data-a="' + fk[1] + '"]:not(:disabled)') || env.main.querySelector('.ckc[data-id="' + fk[0] + '"] button'); if (n) n.focus({ preventScroll: true }); }
       window.scrollTo(0, y);
     }
-    listen(env.sb, function (rec) { poll(); if (rec) env.changed(); });
-    setInterval(poll, 5000);   // backup, if the live connection drops
+    // Only the last hour of changes are looked at, so this stays small at any school
+    listen(env.sb, { ms: 3000, recent: function () { return new Date(Date.now() - 3600000).toISOString(); } }, function (rec) { poll(); if (rec) env.changed(); });
+    setInterval(poll, 5000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
     window.addEventListener('hashchange', count);
     return { start: poll, on: function () { return !!(st && st.on); }, view: function () { ui.no = null; draw(); poll(); } };
@@ -222,9 +242,9 @@
       g('#cksend').onclick = async function () { this.disabled = true; if (await act('va_check_request', { p_type: f.type, p_on: f.on, p_qty: f.n })) { close(); env.toast('Sent. An instructor will come check it.'); } else sync(); };
       document.body.appendChild(bg); sync(); g('#cksv').focus();
     }
-    listen(env.sb, function (rec) { load(); if (rec) env.changed(); });
-    var ticks = 0;   // backup, if the live connection drops: quicker while something is waiting
-    setInterval(function () { if (used() || ++ticks % 4 === 0) load(); }, 3000);
+    listen(env.sb, { ms: 2000 }, function (rec) { load(); if (rec) env.changed(); });
+    var ticks = 0;
+    setInterval(function () { if (used() || (st && st.items.length) || ++ticks % 4 === 0) load(); }, 3000);
     document.addEventListener('visibilitychange', load);
     load();
     return { paint: paint, load: load };
