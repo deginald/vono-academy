@@ -22,6 +22,7 @@
 <script src="appts.js"></script>
 <script src="inventory.js"></script>
 <script src="chem.js"></script>
+<script src="guide.js"></script>
 <style>
 .rxl { display: flex; flex-direction: column; } .rxl > div { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); padding: 10px 0; font-size: 15px; } .rxl b { font-weight: 600; } .rxl span { color: var(--muted); text-align: right; }
 .rxout { background: var(--bg); border-radius: 12px; padding: 13px 16px; font-size: 14px; line-height: 1.5; } .rxout b { font-weight: 600; }
@@ -892,6 +893,7 @@ body.kiosk main { padding: 20px 22px; }
     <div class="mbody" id="mbody">
     <div class="school" id="schoolname"></div>
     <a class="nav" href="#dashboard" data-v="dashboard" data-p="dashboard" hidden>Dashboard</a>
+    <a class="nav" href="#guide" data-v="guide" id="navguide" hidden>Instructor Guide</a>
     <button type="button" class="navg" data-g="clinic" aria-expanded="true">Clinic<span class="gc" hidden></span><span class="chev" aria-hidden="true">▾</span></button>
     <a class="nav" href="#desk" data-v="desk" data-p="clinic" hidden>Front desk</a>
     <a class="nav" href="#clients" data-v="clients" data-p="clinic" hidden>Clients</a>
@@ -7329,6 +7331,16 @@ body.kiosk main { padding: 20px 22px; }
   }
 
   // ---------- Router ----------
+  // The Instructor Guide shows only for a school that has lessons or discussions in it, and only for logins allowed to open it
+  var guideOn = false;
+  async function guideCheck() {
+    var g = null; try { g = VA.must(await sb.rpc('va_guide_on')); } catch (e) {}   // off until update-instructor-guide.sql is run
+    guideOn = !!(g && g.on && window.VAGuide);
+    document.getElementById('navguide').hidden = !guideOn;
+    if (g && g.school_has && VA.ALL_PERMS.indexOf('guide') === -1) {
+      VA.PERMS[0].items.push(['guide', 'Instructor Guide (lessons and discussions)']); VA.ALL_PERMS.push('guide'); VA.PRESETS['Full access'].push('guide');
+    }
+  }
   var lastLogged = '';
   function route(keepScroll) {
     setPageOrient("portrait");
@@ -7336,9 +7348,11 @@ body.kiosk main { padding: 20px 22px; }
     var top = h.split('/')[0];
     var need = { dashboard: 'dashboard', students: 'students_view', student: 'students_view', summary: 'students_view', record: 'students_view', deleted: 'students_view', flags: 'flags_view', reports: 'reports', settings: 'settings', services: 'services_setup', log: 'services_log', staff: 'staff', desk: 'clinic', clients: 'clinic', closeout: 'clinic', appts: 'clinic', inventory: 'inventory', chemcards: 'services_log' }[top] || 'dashboard';
     if (top === 'myhours' && myEmp) need = null;
+    if (top === 'guide') need = guideOn ? null : 'guide_off';
     if (top === 'import') need = can('students_edit') ? 'students_edit' : 'clinic';
     if (top === 'schedule' && ((can('staff') && empOn()) || myEmp)) need = null;
     if (need && !can(need)) {
+      if (guideOn && !Array.prototype.some.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); })) { location.replace('#guide'); return; }
       if (myEmp && !Array.prototype.some.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); })) { location.replace('#myhours'); return; }
       var first = Array.prototype.find.call(document.querySelectorAll('.nav[data-p]'), function (a) { return can(a.dataset.p); });
       if (!first) { main.innerHTML = head('Welcome', '') + '<section class="card"><div class="muted">Your login doesn’t have any pages turned on yet.' + (can('clock') ? ' You can open the time clock from the menu.' : '') + ' Ask your director if you need more access.</div></section>'; return; }
@@ -7376,6 +7390,9 @@ body.kiosk main { padding: 20px 22px; }
     else if (top === 'chemcards') viewChemCards();
     else if (top === 'closeout') viewCloseout(h.split('/')[1]);
     else if (top === 'inventory') { var st0 = pendingGo === 'take' ? 'take' : h.split('/')[1] === 'reorder' ? 'reorder' : null; pendingGo = null; VAInv.view({ sb: sb, main: main, head: head, esc: esc, can: can, toast: VA.toast, errText: VA.errText, start: st0, school: S.school && S.school.name, bindDots: bindDots }); }
+    else if (top === 'guide') VAGuide.view({ sb: sb, main: main, esc: esc, toast: VA.toast, errText: VA.errText, modal: VA.modal, tz: tz(), today: today, localDate: function (d) { return C.localDate(d, tz()); },
+      classes: function () { return S.classes; }, color: classColor, closed: function (d) { return C.isClosed(d, S.school); },
+      classNow: function () { var n = new Date(), c = myClasses().filter(function (x) { var td = today(); return n >= C.zoned(td, x.start_time, tz()) && n <= C.zoned(td, x.end_time, tz()); })[0]; return c ? c.id : null; } });
     else if (top === 'appts') VAAppts.dayView(apptEnv(), h.split('/')[1]);
     else if (top === 'import') VAImport.view({ main: main, head: head, esc: esc, can: can, classes: S.classes || [], sb: sb, startKind: h.split('/')[1],
       reload: async function () { await load(); } });
@@ -7383,6 +7400,7 @@ body.kiosk main { padding: 20px 22px; }
   }
   window.addEventListener('hashchange', function () { route(); });
   if (isStaffLogin() && !support) { try { PREF = VA.must(await sb.rpc('va_my_prefs')) || {}; } catch (e) { PREF = {}; } }
+  if (!support) await guideCheck();
   try { myEmp = VA.must(await sb.rpc('va_my_employee')); } catch (e) { myEmp = null; }
   if (myEmp && !support) await loadMyClock();
   if (myEmp) document.getElementById('navmy').hidden = false;
@@ -7404,7 +7422,7 @@ body.kiosk main { padding: 20px 22px; }
     var top = (location.hash.slice(1) || 'dashboard').split('/')[0];
     var typing = document.activeElement && main.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (top === 'desk') { deskRefresh(); return; }
-    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted', 'billing'].indexOf(top) !== -1) return;
+    if (document.querySelector('.modal-bg') || typing || ['log', 'settings', 'guide', 'services', 'staff', 'reports', 'midterm', 'reportcard', 'clients', 'record', 'deleted', 'billing'].indexOf(top) !== -1) return;
     var y = window.scrollY;
     route(true);
     window.scrollTo(0, y);
