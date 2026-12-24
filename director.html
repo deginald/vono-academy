@@ -962,7 +962,9 @@ body.kiosk main { padding: 20px 22px; }
       if (k.classList.contains('navg')) { g = { el: k, items: [] }; groups.push(g); }
       else if (k.classList.contains('nav')) { if (g) { g.items.push(k); k.classList.add('ingrp'); } if (!k.hidden) shown++; }
     }
-    var fold = shown > 8 && !document.body.classList.contains('kiosk');
+    // fold the sections whenever there are a few of them (directors and instructors alike)
+    var visG = groups.filter(function (gr) { return gr.items.some(function (a) { return !a.hidden; }); }).length;
+    var fold = visG >= 2 && shown > 4 && !document.body.classList.contains('kiosk');
     side.classList.toggle('collapsible', fold);
     // the section holding the current page wins, unless you opened a different one since
     var onA = document.querySelector('#mbody a.nav.on'), hereG = null;
