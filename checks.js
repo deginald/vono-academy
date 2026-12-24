@@ -23,6 +23,29 @@
   var ON = { manikin: 'Manikin', student: 'Another student' };
   var MISSING = /function|does not exist|schema cache/i;
 
+  // Hears about service changes the moment they happen (update-live-services.sql). onPing(recordChanged)
+  function listen(sb, onPing) {
+    var last = {};
+    try {
+      if (!sb.channel) return;
+      sb.channel('va-services-' + Math.random().toString(36).slice(2)).on('postgres_changes', { event: '*', schema: 'public', table: 'va_service_pings' }, function (p) {
+        var r = p && p.new; if (!r || !r.student_id) return;
+        var rec = !!r.log_at && last[r.student_id] !== r.log_at; last[r.student_id] = r.log_at;
+        onPing(rec);
+      }).subscribe();
+    } catch (e) { console.error(e); }
+  }
+  // Runs one at a time. Asked again while running = runs once more, so the newest change is never missed.
+  function single(fn) {
+    var on = false, again = false;
+    return async function run() {
+      if (on) { again = true; return; }
+      on = true;
+      try { do { again = false; await fn(); } while (again); } catch (e) { console.error(e); }
+      on = false;
+    };
+  }
+
   // ---------- Instructors and directors ----------
   function staff(env) {
     css();
@@ -51,17 +74,17 @@
       }
       count(); return changed;
     }
-    async function poll() {
+    var poll = single(async function () {
       if (off || document.hidden || busy) return;
       var r = await env.sb.rpc('va_checks_state');
       if (r.error) { if (MISSING.test(r.error.message || '')) { off = true; st = { on: false }; if (here()) draw(); } return; }   // off until update-service-checks.sql is run
       if (!busy && take(r.data) && here()) draw();
-    }
+    });
     async function act(fn, args, msg) {
       if (busy) return; busy = true;
       var r = await env.sb.rpc(fn, args);
       if (r.error) { env.toast(env.errText(r.error), true); var again = await env.sb.rpc('va_checks_state'); if (!again.error) take(again.data); }
-      else { ui.no = null; take(r.data); if (msg) env.toast(msg); }
+      else { ui.no = null; take(r.data); if (msg) env.toast(msg); if (fn === 'va_check_ok' || fn === 'va_check_undo') env.changed(); }
       busy = false; if (here()) draw();
     }
     function when(iso) { return env.time(iso); }
@@ -100,7 +123,8 @@
       if (fk) { var n = env.main.querySelector('.ckc[data-id="' + fk[0] + '"] [data-a="' + fk[1] + '"]:not(:disabled)') || env.main.querySelector('.ckc[data-id="' + fk[0] + '"] button'); if (n) n.focus({ preventScroll: true }); }
       window.scrollTo(0, y);
     }
-    setInterval(poll, 10000);
+    listen(env.sb, function (rec) { poll(); if (rec) env.changed(); });
+    setInterval(poll, 5000);   // backup, if the live connection drops
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
     window.addEventListener('hashchange', count);
     return { start: poll, on: function () { return !!(st && st.on); }, view: function () { ui.no = null; draw(); poll(); } };
@@ -133,13 +157,15 @@
     var st = null, off = false, busy = false, told = {}, esc = env.esc;
     function used() { return st ? st.used : 0; }
     function left() { return st ? Math.max(0, st.max - st.used) : 0; }
-    function take(d) { st = d; paint(); news(); }
-    async function load() {
+    // What's on the record today: when this changes, the counts on the page are refreshed too
+    function sig(d) { return d && d.on ? JSON.stringify([d.items.filter(function (i) { return i.status === 'done'; }).map(function (i) { return [i.id, i.ok]; }), d.today]) : ''; }
+    function take(d) { var was = st; st = d; paint(); news(); if (was && sig(was) !== sig(d)) env.changed(); }
+    var load = single(async function () {
       if (off || busy || document.hidden) return;
       var r = await env.sb.rpc('va_my_checks');
       if (r.error) { if (MISSING.test(r.error.message || '')) off = true; return; }
       if (!busy) take(r.data);
-    }
+    });
     async function act(fn, args) {
       if (busy) return false; busy = true;
       var r = await env.sb.rpc(fn, args); busy = false;
@@ -196,7 +222,9 @@
       g('#cksend').onclick = async function () { this.disabled = true; if (await act('va_check_request', { p_type: f.type, p_on: f.on, p_qty: f.n })) { close(); env.toast('Sent. An instructor will come check it.'); } else sync(); };
       document.body.appendChild(bg); sync(); g('#cksv').focus();
     }
-    setInterval(load, 10000);
+    listen(env.sb, function (rec) { load(); if (rec) env.changed(); });
+    var ticks = 0;   // backup, if the live connection drops: quicker while something is waiting
+    setInterval(function () { if (used() || ++ticks % 4 === 0) load(); }, 3000);
     document.addEventListener('visibilitychange', load);
     load();
     return { paint: paint, load: load };

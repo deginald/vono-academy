@@ -7339,7 +7339,7 @@ body.kiosk main { padding: 20px 22px; }
 
   // ---------- Router ----------
   // The Instructor Guide shows only for a school that has lessons or discussions in it, and only for logins allowed to open it
-  var guideOn = false, CHK = null;
+  var guideOn = false, CHK = null, LIVE = null;
   async function guideCheck() {
     var g = null; try { g = VA.must(await sb.rpc('va_guide_on')); } catch (e) {}   // off until update-instructor-guide.sql is run
     guideOn = !!(g && g.on && window.VAGuide);
@@ -7411,7 +7411,7 @@ body.kiosk main { padding: 20px 22px; }
   if (isStaffLogin() && !support) { try { PREF = VA.must(await sb.rpc('va_my_prefs')) || {}; } catch (e) { PREF = {}; } }
   if (!support) await guideCheck();
   // Service checks: students ask, an instructor checks it off (checks.js)
-  if (!support && can('services_log') && window.VAChecks) CHK = VAChecks.staff({ sb: sb, main: main, esc: esc, toast: VA.toast, errText: VA.errText, avatar: avatar, today: today,
+  if (!support && can('services_log') && window.VAChecks) CHK = VAChecks.staff({ sb: sb, main: main, esc: esc, toast: VA.toast, errText: VA.errText, avatar: avatar, today: today, changed: function () { if (LIVE) LIVE.now(); },
     classes: function () { return S.classes || []; }, time: function (iso) { return C.fmtTime(iso, tz()); }, dayName: function (d) { return d === C.addDays(today(), -1) ? 'yesterday' : C.fmtMD(d); },
     // Instructors see the class in session first; directors, and instructors between classes, see everyone
     mine: function () { if (can('settings') || !S.school) return []; var n = new Date(), td = today(); return myClasses().filter(function (c) { return n >= C.zoned(td, c.start_time, tz()) && n <= C.zoned(td, c.end_time, tz()); }).map(function (c) { return c.id; }); } });
@@ -7443,7 +7443,7 @@ body.kiosk main { padding: 20px 22px; }
     window.scrollTo(0, y);
     setTimeout(function () { window.scrollTo(0, y); }, 400);
   }
-  VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters', 'va_live_pings'], liveRefresh);
+  LIVE = VA.live(['va_punches', 'va_service_logs', 'va_service_edits', 'va_online_removals', 'va_students', 'va_punch_edits', 'va_student_pauses', 'va_class_moves', 'va_notices', 'va_absence_excuses', 'va_midterms', 'va_reportcards', 'va_past_semesters', 'va_live_pings'], liveRefresh);
   // The front desk refreshes on its own changes right away, and every 20 seconds for the minute counters
   if (can('clinic') && !support) {
     VA.live(['va_tickets', 'va_rotation', 'va_floor', 'va_floor_checkin', 'va_appointments'], function () { return deskRefresh(); });

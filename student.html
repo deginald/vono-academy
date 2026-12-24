@@ -192,6 +192,21 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
 
   var HEAD = { home: {}, hours: {}, services: {} }, curTab = 'home';
   var CHK = null;   // service checks (checks.js)
+  // Just the services: runs the moment one is added or fixed, without reloading the whole page
+  var svTypes = null, svBusy = false, svAgain = false, svFull = null;
+  async function loadServices() {
+    if (!svTypes) return;
+    if (svBusy) { svAgain = true; return; }
+    svBusy = true;
+    try {
+      var done = {};
+      VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
+      renderServices(C.servicesSummary(svTypes, done));
+    } catch (e) { console.error(e); }
+    svBusy = false;
+    if (svAgain) { svAgain = false; loadServices(); return; }
+    clearTimeout(svFull); svFull = setTimeout(function () { if (!document.hidden) loadAll(); }, 5000);   // the transcript and the rest catch up after
+  }
   var svFilter = 'all', lastSv = null, lastCls, lastSchool, lastTr = null;
   function setHead() {
     var h = HEAD[curTab] || {};
@@ -369,6 +384,7 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
       var types = VA.must(await sb.from('va_service_types').select('*').eq('active', true).order('sort').order('created_at'));
       var done = {};
       VA.must(await sb.rpc('va_service_totals')).forEach(function (r) { done[r.service_type_id] = Number(r.total); });
+      svTypes = types;
       var svSum = C.servicesSummary(types, done);
       renderServices(svSum);
       // My transcript (unofficial copy), on the Hours tab
@@ -405,7 +421,7 @@ nav .in { width: 100%; max-width: 560px; display: grid; grid-template-columns: r
 
   // ---------- Service checks: ask an instructor to check practice work ----------
   function schoolTz() { return lastSchool ? lastSchool.timezone : 'America/New_York'; }
-  if (window.VAChecks) CHK = VAChecks.student({ sb: sb, esc: VA.esc, toast: VA.toast, errText: VA.errText,
+  if (window.VAChecks) CHK = VAChecks.student({ sb: sb, esc: VA.esc, toast: VA.toast, errText: VA.errText, changed: loadServices,
     categories: function () { return lastSv ? lastSv.categories : []; },
     time: function (iso) { return C.fmtTime(iso, schoolTz()); },
     when: function (iso) { var d = C.localDate(new Date(iso), schoolTz()), t = C.localDate(new Date(), schoolTz()); return (d === t ? 'at ' : d === C.addDays(t, -1) ? 'yesterday, ' : C.fmtMD(d) + ', ') + C.fmtTime(iso, schoolTz()); } });
